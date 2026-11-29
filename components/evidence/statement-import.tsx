@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { analyzeStatement, type RecurringCandidate } from "@/lib/evidence/csv";
 import { formatMoney } from "@/lib/engine";
+import { ownedVendor, queuedVendor } from "@/lib/domain/known-vendor";
 import { useHouse } from "@/lib/repo/house-provider";
 
 const MAX_CSV_BYTES = 2_000_000;
@@ -21,11 +22,8 @@ export function StatementImport() {
   const [note, setNote] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
 
-  const owned = (vendor: string) => {
-    const v = vendor.toLowerCase();
-    return snapshot.possessions.some((p) => p.status === "active" && (p.name.toLowerCase().includes(v) || v.includes(p.name.toLowerCase().split(" ")[0])));
-  };
-  const queued = (vendor: string) => snapshot.haunts.some((h) => h.status === "pending" && h.vendor?.toLowerCase() === vendor.toLowerCase());
+  const owned = (vendor: string) => ownedVendor(snapshot, vendor);
+  const queued = (vendor: string) => queuedVendor(snapshot, vendor);
 
   const onFile = async (file: File) => {
     setNote(null);

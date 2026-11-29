@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Possession: haunt detector",
+  "version": "0.1.0",
+  "description": "Notices checkout pages for subscriptions and free trials and sends them to your own Possession House for review. It never reads card numbers or form entries.",
+  "minimum_chrome_version": "111",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_title": "Possession",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" }
+  },
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" }
+}

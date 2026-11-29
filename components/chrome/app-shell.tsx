@@ -7,6 +7,7 @@ import { AutoCurseScan } from "@/components/curses/auto-curse-scan";
 import { CauldronRite } from "@/components/cauldron/cauldron-rite";
 import { ConfessorHost } from "@/components/confessor/confessor-host";
 import { OnboardingHost } from "@/components/onboarding/onboarding-host";
+import { ExtensionBridge } from "@/components/extension/extension-bridge";
 import { QuickSummon } from "@/components/summon/quick-summon";
 import { useUi } from "@/lib/ui-store";
 import { Header } from "./header";
@@ -56,6 +57,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <ConfessorHost />
       <CauldronRite />
       <OnboardingHost />
+      <ExtensionBridge />
 
       <div className="lg:pl-60">
         <Header onMenu={() => setMenuOpen(true)} />

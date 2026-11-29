@@ -1,0 +1,104 @@
+"use client";
+
+import Link from "next/link";
+import { CheckCircle2, Circle, ExternalLink, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
+import { PageHeader } from "@/components/shared/page-header";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { queuedVendor, ownedVendor } from "@/lib/domain/known-vendor";
+import { isJudgeMode } from "@/lib/mode";
+import { useHouse } from "@/lib/repo/house-provider";
+import { cn } from "@/lib/utils";
+
+const STEPS = [
+  "Download or clone the project, and find the folder named extension.",
+  "In Chrome (or Edge, Brave, Arc), open chrome://extensions and turn on Developer mode.",
+  "Choose Load unpacked, and select that extension folder.",
+  "Open the extension from the toolbar, enter the address of this app, and press Connect.",
+];
+
+export default function ExtensionPage() {
+  const { snapshot, apply } = useHouse();
+  const connected = snapshot.house.crossing.extensionConnected;
+
+  const simulate = async () => {
+    const vendor = "Northwind Streaming";
+    if (ownedVendor(snapshot, vendor) || queuedVendor(snapshot, vendor)) return toast("That one is already in the House or waiting as a haunt.");
+    const r = await apply({
+      type: "haunt.add",
+      haunts: [{ source: "extension", title: `${vendor} checkout`, vendor, amountMinor: 1499, currency: snapshot.house.currency, cycle: "monthly", suggestedKind: "feeder", sourceRef: "Simulated: no extension was involved" }],
+    });
+    if (r.ok) toast.success("A simulated detection arrived", { description: "Open Haunts to review it." });
+  };
+
+  return (
+    <>
+      <PageHeader
+        kicker="Browser extension that detects checkouts"
+        title="Haunt detector"
+        description="When you are about to start a subscription or a free trial, the extension notices and sends it here for review. You decide what comes in."
+      />
+
+      <Card className="mb-4">
+        <CardContent className="flex items-center gap-3">
+          {connected ? <CheckCircle2 className="size-6 text-ecto" /> : <Circle className="size-6 text-muted-foreground" />}
+          <div className="flex-1">
+            <p className="font-medium" data-testid="extension-status">{connected ? "The extension has connected to this House." : "No extension has connected yet."}</p>
+            <p className="text-xs text-muted-foreground">This reflects a real connection. It is not ticked by clicking anything on this page.</p>
+          </div>
+          <Link href="/haunts" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            Open haunts
+          </Link>
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+          <CardContent className="space-y-3">
+            <h2 className="font-display text-lg tracking-wide">Install it</h2>
+            <ol className="list-decimal space-y-1.5 pl-5 text-sm">
+              {STEPS.map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ol>
+            <p className="text-xs text-muted-foreground">It is not on the Chrome Web Store, so it loads from the project folder. You can read every file in it first.</p>
+            <Link href="/demo-store/checkout" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1")}>
+              Try it on a sample checkout <ExternalLink />
+            </Link>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="space-y-3">
+            <h2 className="flex items-center gap-2 font-display text-lg tracking-wide">
+              <ShieldCheck className="size-5 text-ecto" /> What it sees, and does not
+            </h2>
+            <ul className="list-disc space-y-1.5 pl-5 text-sm">
+              <li>It only acts on a page that looks like a checkout <em>and</em> shows a recurring charge or a trial. A normal shopping cart is ignored.</li>
+              <li>It sends the site&apos;s name, its address (without the path or anything after it), and a price and cycle if one is shown.</li>
+              <li>It never reads or sends card numbers, form entries, cookies, or the page text.</li>
+              <li>By default it does nothing until you press its button on a page. Automatic detection is optional, and asks for permission first.</li>
+              <li>It talks only to this app, in your own browser. No server in between.</li>
+              <li>Today it reports checkouts. It does not report which sites you visit, so it cannot yet tell the House that you stopped using something.</li>
+            </ul>
+          </CardContent>
+        </Card>
+      </div>
+
+      {isJudgeMode && (
+        <Card className="mt-4 border-dashed">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3">
+            <div className="max-w-xl">
+              <h2 className="font-display text-base tracking-wide">No extension installed?</h2>
+              <p className="text-sm text-muted-foreground">Simulate what it would send, to see the review flow. This is labelled as simulated and does not count as a connection.</p>
+            </div>
+            <Button variant="outline" onClick={() => void simulate()}>
+              Simulate a detection
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+    </>
+  );
+}

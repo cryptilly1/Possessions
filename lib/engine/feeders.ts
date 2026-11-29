@@ -88,7 +88,9 @@ export interface UsageContext {
 export const NO_OBSERVATION: UsageContext = { observed: [] };
 
 export function usageContext(s: Pick<HouseSnapshot, "house">): UsageContext {
-  return { observed: s.house.crossing.extensionConnected ? ["web"] : [] };
+  // The browser is only "watched" if visits are actually being reported. An installed extension that reports
+  // checkouts but not visits proves nothing about use.
+  return { observed: s.house.crossing.webVisitsObserved ? ["web"] : [] };
 }
 
 /** A confirmation from the user counts for this long before the House asks again. */

@@ -29,7 +29,7 @@ const ctx: OpContext = { now: NOW, newId: (p) => `${p}_u${++ids}` };
 /** Adobe, but with the usage facts we choose. The seed's Adobe has been confirmed unused. */
 function world(patch: Partial<Feeder>, extensionConnected = false): { s: HouseSnapshot; f: Feeder } {
   const s = buildSeed(NOW);
-  s.house.crossing.extensionConnected = extensionConnected;
+  s.house.crossing.webVisitsObserved = extensionConnected;
   s.possessions = s.possessions.map((p) => (p.id === "feeder_adobe" ? ({ ...p, ...patch } as Feeder) : p));
   return { s, f: s.possessions.find((p) => p.id === "feeder_adobe") as Feeder };
 }
@@ -84,8 +84,15 @@ describe("usageState: three honest answers", () => {
   it("only watches what a real connection provides", () => {
     expect(usageContext(buildSeed(NOW)).observed).toEqual([]);
     const s = buildSeed(NOW);
-    s.house.crossing.extensionConnected = true;
+    s.house.crossing.webVisitsObserved = true;
     expect(usageContext(s).observed).toEqual(["web"]);
+  });
+
+  it("does NOT treat an installed extension as watching your browser use", () => {
+    // The extension reports checkouts, not visits. Connected is not the same as observing.
+    const s = buildSeed(NOW);
+    s.house.crossing.extensionConnected = true;
+    expect(usageContext(s).observed).toEqual([]);
   });
 
   it("does not apply to defeated feeders", () => {

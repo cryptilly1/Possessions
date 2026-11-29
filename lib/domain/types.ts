@@ -262,6 +262,11 @@ export const houseSchema = z.object({
       houseNamed: z.boolean().default(false),
       seanceConnected: z.boolean().default(false),
       extensionConnected: z.boolean().default(false),
+      /**
+       * True only when something really reports which sites the user visits. The extension being installed is not
+       * enough: today it reports checkouts, not visits. Until visits are reported, silence in the browser proves nothing.
+       */
+      webVisitsObserved: z.boolean().default(false),
       firstSummon: z.boolean().default(false),
       ghostTourSeen: z.boolean().default(false),
     })
@@ -269,6 +274,7 @@ export const houseSchema = z.object({
       houseNamed: false,
       seanceConnected: false,
       extensionConnected: false,
+      webVisitsObserved: false,
       firstSummon: false,
       ghostTourSeen: false,
     }),

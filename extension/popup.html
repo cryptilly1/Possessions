@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Possession</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header>
+    <span class="mark" aria-hidden="true">⛧</span>
+    <h1>Possession</h1>
+  </header>
+
+  <section aria-labelledby="report-h">
+    <h2 id="report-h">This page</h2>
+    <p class="muted">Press when you are about to start a subscription or a free trial.</p>
+    <button id="report" class="primary">Haunt this page</button>
+    <p id="report-result" role="status" aria-live="polite"></p>
+  </section>
+
+  <section aria-labelledby="house-h">
+    <h2 id="house-h">Your House</h2>
+    <label for="origin">Address of your House</label>
+    <div class="row">
+      <input id="origin" type="url" placeholder="http://localhost:3000" autocomplete="off" />
+      <button id="connect">Connect</button>
+    </div>
+    <p id="house-status" class="muted" role="status" aria-live="polite"></p>
+    <p class="muted"><span id="pending">0</span> waiting to be delivered. <button id="clear" class="link">Forget them</button></p>
+  </section>
+
+  <section aria-labelledby="auto-h">
+    <h2 id="auto-h">Automatic detection</h2>
+    <label class="check"><input id="auto" type="checkbox" /> Check every page I visit</label>
+    <p class="muted">Off by default. Turning it on asks Chrome for permission to read pages. Only the site name, address, and a recurring price are ever kept. Card numbers and form entries are never read.</p>
+    <p id="auto-status" class="muted" role="status" aria-live="polite"></p>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>

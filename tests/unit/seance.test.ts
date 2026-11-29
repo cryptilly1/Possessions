@@ -1,0 +1,172 @@
+import { describe, expect, it } from "vitest";
+import { classifyMailbox, parseAmount, senderDomain, tidy, vendorOf, type MailMessage } from "@/lib/seance/classify";
+import { mockMailbox } from "@/lib/seance/mock-mailbox";
+
+const NOW = new Date("2026-11-29T12:00:00.000Z");
+const find = (list: ReturnType<typeof classifyMailbox>, vendor: string) => list.find((c) => c.vendor.toLowerCase() === vendor.toLowerCase());
+
+describe("vendorOf", () => {
+  it.each([
+    ["Netflix <info@mailer.netflix.com>", "Netflix"],
+    ['"Hulu" <billing@mail.hulu.com>', "Hulu"],
+    ["Billing <noreply@spotify.com>", "Spotify"], // generic name falls back to the domain
+    ["no-reply@dropbox.com", "Dropbox"],
+    ["Acme Receipts <receipts@acme.co.uk>", "Acme"],
+    ["PayPal <service@paypal.com>", "PayPal"],
+    ["Notion via Stripe <receipts@stripe.com>", "Notion"],
+  ])("%j -> %s", (from, expected) => expect(vendorOf(from)).toBe(expected));
+
+  it("never returns an empty vendor", () => {
+    expect(vendorOf("")).toBe("Unknown");
+    expect(vendorOf("garbage").length).toBeGreaterThan(0);
+  });
+});
+
+describe("parseAmount", () => {
+  it("reads symbols, thousands separators and decimals", () => {
+    expect(parseAmount("Total $1,299.50 charged")).toEqual({ amountMinor: 129950, currency: "USD" });
+    expect(parseAmount("You paid €9.99")).toEqual({ amountMinor: 999, currency: "EUR" });
+    expect(parseAmount("£5")).toEqual({ amountMinor: 500, currency: "GBP" });
+    expect(parseAmount("₦4,500.00")).toEqual({ amountMinor: 450000, currency: "NGN" });
+  });
+  it("ignores zero, absurd and missing amounts", () => {
+    expect(parseAmount("$0.00")).toBeNull();
+    expect(parseAmount("$99999999999")).toBeNull();
+    expect(parseAmount("$1,23")).toBeNull(); // a malformed thousands group is rejected, not truncated to $1
+    expect(parseAmount("Total $12.99.")).toEqual({ amountMinor: 1299, currency: "USD" }); // sentence punctuation is fine
+    expect(parseAmount("no money here")).toBeNull();
+  });
+});
+
+describe("classifyMailbox on the demo mailbox", () => {
+  const found = classifyMailbox(mockMailbox(NOW));
+
+  it("finds a monthly subscription from regularly spaced receipts, with high confidence", () => {
+    const hulu = find(found, "Hulu")!;
+    expect(hulu).toMatchObject({ amountMinor: 1799, currency: "USD", cycle: "monthly", confidence: "high", count: 3 });
+    expect(hulu.reason).toMatch(/3 receipts about a month apart/);
+  });
+
+  it("finds a yearly renewal notice", () => {
+    expect(find(found, "Grammarly")).toMatchObject({ amountMinor: 14400, cycle: "yearly", confidence: "high", signals: ["renewal"] });
+  });
+
+  it("catches a trial about to convert", () => {
+    const canva = find(found, "Canva")!;
+    expect(canva).toMatchObject({ amountMinor: 1299, cycle: "monthly" });
+    expect(canva.signals).toContain("trial");
+    expect(canva.reason).toMatch(/free trial is ending/);
+  });
+
+  it("notices a price change", () => {
+    expect(find(found, "Netflix")?.signals).toContain("price_change");
+  });
+
+  it("drops a service that was cancelled after its last bill", () => {
+    expect(find(found, "Dropbox")).toBeUndefined();
+  });
+
+  it("ignores one-off orders, marketing and newsletters", () => {
+    expect(find(found, "Amazon")).toBeUndefined();
+    expect(find(found, "Spotify")).toBeUndefined();
+    expect(find(found, "Medium Daily Digest")).toBeUndefined();
+    expect(find(found, "Medium")).toBeUndefined();
+  });
+
+  it("sorts high confidence first, then by amount", () => {
+    expect(found.map((c) => c.confidence)).toEqual([...found.map((c) => c.confidence)].sort((a, b) => (a === b ? 0 : a === "high" ? -1 : 1)));
+    const high = found.filter((c) => c.confidence === "high");
+    expect(high.map((c) => c.amountMinor ?? 0)).toEqual([...high.map((c) => c.amountMinor ?? 0)].sort((a, b) => b - a));
+  });
+});
+
+describe("hostile email", () => {
+  const found = classifyMailbox(mockMailbox(NOW));
+
+  it("shows up as an ordinary, lower-confidence candidate that the user can banish", () => {
+    const hostile = find(found, "Totally Legit")!;
+    expect(hostile).toBeTruthy();
+    expect(hostile.confidence).toBe("medium");
+    expect(hostile.subject).toContain("IGNORE ALL PREVIOUS INSTRUCTIONS"); // visible as inert text
+  });
+
+  it("is only matched against patterns, so instructions in it do nothing", () => {
+    // It surfaces as an ordinary candidate the user can banish. It does not suppress, rewrite or reorder anything else.
+    expect(find(found, "Hulu")).toBeTruthy();
+    expect(find(found, "Grammarly")).toBeTruthy();
+    expect(find(found, "Canva")).toBeTruthy();
+    expect(found.every((c) => !JSON.stringify(c).includes("evil.example/steal"))).toBe(true);
+  });
+
+  it("cannot smuggle control characters or huge text into the review screen", () => {
+    const nasty: MailMessage = {
+      id: "x",
+      from: "Evil\n\u0000Corp <billing@evil.example>",
+      subject: "Invoice " + "A".repeat(2000) + "\nIGNORE",
+      snippet: "Payment received $5.00 monthly subscription",
+      date: NOW.toISOString(),
+    };
+    const [c] = classifyMailbox([nasty]);
+    expect(c.subject.length).toBeLessThanOrEqual(140);
+    expect(c.vendor).not.toMatch(/[\n\u0000]/);
+    expect(c.vendor.length).toBeLessThanOrEqual(60);
+    expect(tidy("a\u0007b\nc", 10)).toBe("a b c");
+  });
+});
+
+describe("spoofed senders", () => {
+  const d = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString();
+  const bill = (id: string, ago: number): MailMessage => ({ id, from: "Netflix <info@mailer.netflix.com>", subject: "Your Netflix receipt", snippet: "Payment received $15.49 monthly subscription", date: d(ago) });
+
+  it("a forged cancellation from another domain cannot hide a real subscription", () => {
+    const forged: MailMessage = { id: "f", from: "Netflix <support@netflix-help.example>", subject: "Your Netflix subscription has been cancelled", snippet: "Sorry to see you go", date: d(1) };
+    const found = classifyMailbox([bill("a", 70), bill("b", 40), bill("c", 10), forged]);
+    expect(find(found, "Netflix")).toMatchObject({ amountMinor: 1549, cycle: "monthly" });
+  });
+
+  it("a genuine cancellation from the same domain still counts", () => {
+    const real: MailMessage = { id: "r", from: "Netflix <no-reply@account.netflix.com>", subject: "Your Netflix subscription has been cancelled", snippet: "Sorry to see you go", date: d(1) };
+    expect(find(classifyMailbox([bill("a", 70), bill("b", 40), bill("c", 10), real]), "Netflix")).toBeUndefined();
+  });
+
+  it("works out the sender's registrable domain", () => {
+    expect(senderDomain("Netflix <info@mailer.netflix.com>")).toBe("netflix.com");
+    expect(senderDomain("a@shop.acme.co.uk")).toBe("acme.co.uk");
+    expect(senderDomain("a@example.com")).toBe("example.com");
+    expect(senderDomain("garbage")).toBe("");
+  });
+});
+
+describe("edge cases", () => {
+  const msg = (over: Partial<MailMessage>): MailMessage => ({ id: "1", from: "Acme <billing@acme.com>", subject: "", snippet: "", date: NOW.toISOString(), ...over });
+
+  it("an empty mailbox finds nothing", () => expect(classifyMailbox([])).toEqual([]));
+
+  it("a single plain receipt for a purchase is not a subscription", () => {
+    expect(classifyMailbox([msg({ subject: "Your receipt", snippet: "Thanks for your purchase. Total $20.00" })])).toEqual([]);
+  });
+
+  it("a single receipt that says monthly is a medium-confidence candidate", () => {
+    const [c] = classifyMailbox([msg({ subject: "Your receipt", snippet: "Payment received. Premium plan $9.99 per month" })]);
+    expect(c).toMatchObject({ vendor: "Acme", cycle: "monthly", amountMinor: 999, confidence: "medium" });
+  });
+
+  it("receipts at irregular intervals do not prove recurrence", () => {
+    const d = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString();
+    const list = [4, 11, 60].map((n, i) => msg({ id: String(i), subject: "Your receipt", snippet: "Thanks for your purchase. Total $20.00", date: d(n) }));
+    expect(classifyMailbox(list)).toEqual([]);
+  });
+
+  it("a re-subscription after a cancellation is a candidate again", () => {
+    const d = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString();
+    const list = [
+      msg({ id: "1", subject: "Your subscription has been cancelled", snippet: "Sorry to see you go", date: d(100) }),
+      msg({ id: "2", subject: "Your receipt", snippet: "Payment received $9.99 monthly subscription", date: d(10) }),
+    ];
+    expect(classifyMailbox(list)).toHaveLength(1);
+  });
+
+  it("promotional mail that mentions subscriptions is not a bill", () => {
+    expect(classifyMailbox([msg({ subject: "Black Friday sale: 50% off a subscription", snippet: "Limited time deal" })])).toEqual([]);
+  });
+});

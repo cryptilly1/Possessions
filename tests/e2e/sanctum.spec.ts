@@ -146,7 +146,7 @@ test("first run: name the House, then the ghost tour points at the three buttons
   await stage(page, (s) => {
     s.house.name = "My House";
     s.house.plan = "basic";
-    s.house.crossing = { houseNamed: false, seanceConnected: false, extensionConnected: false, firstSummon: false, ghostTourSeen: false };
+    s.house.crossing = { houseNamed: false, seanceConnected: false, extensionConnected: false, webVisitsObserved: false, firstSummon: false, ghostTourSeen: false };
     s.possessions = []; s.evidence = []; s.curses = []; s.haunts = []; s.rites = []; s.activity = []; s.rituals = [];
   });
 
@@ -214,7 +214,7 @@ test("the Crossing leaves the sidebar once every step is real", async ({ page })
     await expect(page.getByLabel("Main").getByRole("link", { name: "Crossing" })).toBeVisible();
   }).toPass();
   await stage(page, (s) => {
-    s.house.crossing = { houseNamed: true, seanceConnected: true, extensionConnected: true, firstSummon: true, ghostTourSeen: true };
+    s.house.crossing = { houseNamed: true, seanceConnected: true, extensionConnected: true, webVisitsObserved: false, firstSummon: true, ghostTourSeen: true };
   });
   await expect(page.getByLabel("Main").getByRole("link", { name: "Crossing" })).toHaveCount(0);
 });

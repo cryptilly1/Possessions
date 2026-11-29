@@ -35,7 +35,8 @@ A 3-minute path through it:
 | Statement CSV import, found entirely in the browser | Built |
 | Haunts review, Evidence page, Sanctum, plans, onboarding, ghost tour | Built |
 | Accounts (Supabase, email and Google), RLS, private file storage | Built, local mode only |
-| Séance (Gmail), browser extension | **Not built yet** |
+| Séance: finds subscriptions in a mailbox | Built. The demo uses a built-in mailbox. Locally it connects to Gmail (read-only, metadata only, rule-based, nothing stored). **The Gmail connection is tested against a simulated Google, not a real account** |
+| Browser extension: catches subscription checkouts | Built and tested by loading the real files into Chromium. Loads unpacked (not on the Chrome Web Store). Reports checkouts only, not which sites you visit |
 | Family and Organization workspaces | **Not built.** Shown as "Arriving" |
 | Checkout and payments | **Not built.** Plans are selectable for free, limits are still enforced |
 

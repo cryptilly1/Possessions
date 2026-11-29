@@ -147,7 +147,7 @@ export function normalizeMerchant(desc: string): string {
 
 const titleCase = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase());
 
-function cycleOf(gapDays: number): BillingCycle | null {
+export function cycleOf(gapDays: number): BillingCycle | null {
   if (gapDays >= 6 && gapDays <= 8) return "weekly";
   if (gapDays >= 26 && gapDays <= 35) return "monthly";
   if (gapDays >= 84 && gapDays <= 98) return "quarterly";

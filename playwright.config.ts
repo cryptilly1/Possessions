@@ -22,6 +22,7 @@ export default defineConfig({
     env: {
       NEXT_PUBLIC_APP_MODE: "judge",
       E2E_MOCK_AI: "1",
+      NEXT_NO_DEV_FS_CACHE: "1",
     },
   },
 });
