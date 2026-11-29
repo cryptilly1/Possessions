@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Schema changed: keep the repo and RLS proof in step",
+      "trigger": "PostFileSave",
+      "description": "When a Supabase migration is saved, remind the agent that SupabaseRepo, the shared repo contract tests and the RLS verification must follow.",
+      "matcher": "supabase/migrations/.*\\.sql$",
+      "action": {
+        "type": "agent",
+        "prompt": "A Supabase migration was just saved. Before finishing: (1) check lib/repo/supabase-repo.ts still matches the tables and columns, (2) check every new table has row level security enabled and an owner-only policy using public.owns_house, (3) extend scripts/verify-supabase.mjs so a second user provably cannot read, change, delete or plant rows in the new table, and (4) add or update a case in tests/unit/repo-contract.ts. Remind the user to apply the migration in the Supabase SQL editor and then run `npm run verify:supabase`. Never claim the schema is live until that script passes."
+      }
+    }
+  ]
+}

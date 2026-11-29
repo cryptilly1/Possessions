@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "New page: vocabulary, navigation and a spine test",
+      "trigger": "PostFileCreate",
+      "description": "When a new app page is created, check it follows the steering rules and is reachable and tested.",
+      "matcher": "app/\\(app\\)/.*/page\\.tsx$",
+      "action": {
+        "type": "agent",
+        "prompt": "A new app page was created. Check against the steering in .kiro/steering: (1) the page uses the product vocabulary and states plainly what each themed word means, (2) it is reachable from lib/nav.ts, or deliberately hidden, (3) a frightening headline always comes with an obvious next action, (4) it renders an empty state, (5) decorative motion respects prefers-reduced-motion, (6) it reads data through useHouse and changes data only through apply with a HouseOp, and (7) there is a Playwright test in tests/e2e covering its main path. Fix what is missing."
+      }
+    }
+  ]
+}

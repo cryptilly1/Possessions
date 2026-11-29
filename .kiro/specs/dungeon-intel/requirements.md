@@ -1,0 +1,39 @@
+# Requirements: The Dungeon (intelligence center)
+
+The Dungeon is where the House is investigated. It is not a second dashboard: every room ends in a verdict and a next action.
+
+## Requirements
+
+### R1. Vitality
+1. THE SYSTEM SHALL compute vitality from 0 to 100 and explain every point lost (dormant spend, weakening wards, active curses, price mutations, lapsed licenses).
+2. THE SYSTEM SHALL keep vitality within 0 to 100 however many penalties apply.
+
+### R2. Feeding Room
+1. THE SYSTEM SHALL list the monthly drain per feeder and the total.
+2. WHEN a feeder has been unused for two or more months, THE SYSTEM SHALL mark it `DORMANT BUT ALIVE` and say how many months it has been paid for without use.
+3. WHEN a feeder's price rose within the last 60 days, THE SYSTEM SHALL mark it `THE CREATURE HAS GROWN` with the old and new price.
+4. THE SYSTEM SHALL give every investigated feeder a verdict with a plain next action.
+
+### R3. Verdicts
+1. WHEN a feeder is dormant AND has proof of purchase AND a known cancel path, THE SYSTEM SHALL say `SAFE TO EXORCISE` and name the date to cancel before.
+2. IF a feeder is dormant but lacks proof or a cancel path, THEN THE SYSTEM SHALL say `INVESTIGATE FIRST` and name what is missing.
+3. IF a commitment runs past today, THEN THE SYSTEM SHALL say `EXORCISE WITH CAUTION` and the date it ends.
+4. IF a feeder is in use, THEN THE SYSTEM SHALL say `LET IT LIVE`.
+
+### R4. Evidence Room
+1. THE SYSTEM SHALL show, per object, the chain of proof found and what is missing (receipt, warranty, serial, model, coverage, estimated value).
+2. THE SYSTEM SHALL label depreciated value as an estimate.
+
+### R5. Alerts
+1. THE SYSTEM SHALL derive alerts deterministically with stable ids so dismissals survive a re-scan.
+2. WHEN an alert is dismissed, THE SYSTEM SHALL hide it. WHEN snoozed, THE SYSTEM SHALL hide it until the snooze ends.
+3. THE SYSTEM SHALL sort alerts by severity, then by yearly savings.
+4. THE SYSTEM SHALL offer a re-scan that refreshes rites and recall matches.
+
+### R6. Curses
+1. THE SYSTEM SHALL match a ward to an official CPSC recall only when brand and model both appear in the recall.
+2. IF the recall service is unreachable, THEN THE SYSTEM SHALL fall back to a bundled real recall and say it is an offline copy.
+3. THE SYSTEM SHALL NOT create a curse by hand.
+
+### R7. Graveyard
+1. THE SYSTEM SHALL show each defeated feeder with months fed, lifetime spend and money recovered, and the total recovered.

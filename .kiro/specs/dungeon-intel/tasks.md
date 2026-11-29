@@ -1,0 +1,13 @@
+# Tasks: The Dungeon
+
+- [x] 1. Vitality with explained penalties, bounded 0 to 100 _R1_
+- [x] 2. Feeder verdicts (safe, investigate, caution, keep) _R3_
+- [x] 3. Alerts with deterministic ids, dismiss, snooze, resolve _R5_
+- [x] 4. Feeding Room with investigation cards _R2_
+- [x] 5. Evidence Room with proof chain and value estimate _R4_
+- [x] 6. Graveyard room and page _R7_
+- [x] 7. CPSC recall matcher, route, fixture fallback, auto-scan _R6_
+- [x] 8. Rituals derived from expiry defaults, with snooze and done state
+- [x] 9. Playwright: scenes 1 to 5 of the demo story
+- [ ] 10. Policy and usage alert buckets (declared, no rules feed them yet)
+- [ ] 11. Séance and browser-extension haunts feeding the Haunts inbox

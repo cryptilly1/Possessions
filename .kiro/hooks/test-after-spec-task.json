@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run the unit tests after each spec task",
+      "trigger": "PostTaskExec",
+      "description": "After a spec task is marked complete, run the full unit suite so a finished task is never left with a red test.",
+      "action": {
+        "type": "command",
+        "command": "npm test",
+        "timeout": 120
+      }
+    }
+  ]
+}

@@ -99,7 +99,13 @@ The automated suite uses a labelled stand-in for the document reader. The live v
 
 ## Built with Kiro
 
-The `.kiro/` directory is part of the repo: steering documents for the vocabulary and the human-gate rules, and a hook that re-runs the engine tests whenever engine code is saved.
+The [`.kiro/`](.kiro) directory is part of the repo:
+
+- **Steering** (3 documents): the vocabulary rules, the human-gate and no-secrets rules, and the project conventions. They shaped the code.
+- **Specs** (5): House, Dungeon, Rites, Confessor and the Cauldron Rite, each with requirements, design and tasks. They were written from the built system, and unbuilt work is left as open tasks.
+- **Hooks** (5): engine tests on save, a tested hook that blocks secrets from being written into source, a migration checklist, a new-page checklist, and tests after each spec task.
+
+[docs/KIRO.md](docs/KIRO.md) is an honest account of what each feature did, including what it did not do (no MCP server was used to build this).
 
 ## License
 
