@@ -52,9 +52,35 @@ export function SummonFields({
             <Input id="s-renewal" type="date" value={values.nextRenewalAt} onChange={(e) => set("nextRenewalAt", e.target.value)} />
           </Field>
         </div>
-        <Field label="Last meaningful use" htmlFor="s-used" error={errors.lastUsedAt} hint="Leave empty if you never use it. That is how dormant feeders are found.">
+        <Field label="Last meaningful use" htmlFor="s-used" error={errors.lastUsedAt} hint="Leave empty if you are not sure. The House will ask you rather than guess.">
           <Input id="s-used" type="date" value={values.lastUsedAt} onChange={(e) => set("lastUsedAt", e.target.value)} />
         </Field>
+        <fieldset className="space-y-1.5">
+          <legend className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Where do you use it?</legend>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ["web", "In the browser"],
+                ["desktop", "Desktop app"],
+                ["mobile", "On my phone"],
+              ] as const
+            ).map(([id, label]) => {
+              const on = values.usageChannels.includes(id);
+              return (
+                <label key={id} className={"flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1 text-xs transition " + (on ? "border-blood bg-blood/10" : "border-border hover:bg-accent")}>
+                  <input
+                    type="checkbox"
+                    className="size-3.5 accent-[var(--blood)]"
+                    checked={on}
+                    onChange={(e) => set("usageChannels", e.target.checked ? [...values.usageChannels, id] : values.usageChannels.filter((c) => c !== id))}
+                  />
+                  {label}
+                </label>
+              );
+            })}
+          </div>
+          <p className="text-xs text-muted-foreground">The House can only watch your browser, and only with the extension. For apps and phones it asks you before it calls anything unused.</p>
+        </fieldset>
         <Field label="Cancel page" htmlFor="s-cancel" error={errors.cancelUrl}>
           <Input id="s-cancel" type="url" placeholder="https://" value={values.cancelUrl} onChange={(e) => set("cancelUrl", e.target.value)} />
         </Field>

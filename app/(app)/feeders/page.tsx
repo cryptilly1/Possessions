@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Pencil } from "lucide-react";
 import { Creature } from "@/components/art/creature";
+import { UsageQuestion } from "@/components/dungeon/usage-question";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +22,7 @@ import {
   mutation,
   nextRenewal,
   daysUntil,
+  usageContext,
 } from "@/lib/engine";
 import type { Feeder } from "@/lib/domain/types";
 import { BADGE_TONE, creatureFor } from "@/lib/presentation";
@@ -59,7 +61,7 @@ export default function FeedersPage() {
         <ul className="grid gap-3">
           {sorted.map((f) => {
             const c = creatureFor(f, now, snapshot);
-            const badges = feederBadges(f, now);
+            const badges = feederBadges(f, now, usageContext(snapshot));
             const mut = mutation(f, now);
             const idle = monthsWithoutUse(f, now);
             const renewal = nextRenewal(f, now);
@@ -104,6 +106,7 @@ export default function FeedersPage() {
                           </div>
                         )}
                       </dl>
+                      {v.needsUsageAnswer && <UsageQuestion feeder={f} />}
                       {v.kind !== "keep" && (
                         <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
                           <span className="font-display tracking-wider text-blood">{v.headline}</span> · {v.action}

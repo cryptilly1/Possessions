@@ -9,5 +9,8 @@
 - [x] 7. CPSC recall matcher, route, fixture fallback, auto-scan _R6_
 - [x] 8. Rituals derived from expiry defaults, with snooze and done state
 - [x] 9. Playwright: scenes 1 to 5 of the demo story
+- [x] 9b. "Can't tell" instead of "dormant" when use is unobservable; user confirmation with 60-day expiry; `usage.report` op; question UI _R2.2 to R2.5_
+- [ ] 9c. Browser extension reports web visits as observed use (needs the extension)
+- [ ] 9d. Optional local helper for desktop apps (frontmost-app sampling, mapped by the user, sends only a last-used date)
 - [ ] 10. Policy and usage alert buckets (declared, no rules feed them yet)
 - [ ] 11. Séance and browser-extension haunts feeding the Haunts inbox

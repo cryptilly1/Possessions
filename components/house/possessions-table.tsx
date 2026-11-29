@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Possession } from "@/lib/domain/types";
 import { creatureFor, KIND_LABEL, SUBTYPE_LABEL, summarize, TONE_CLASS } from "@/lib/presentation";
+import { usageContext } from "@/lib/engine";
 import { useHouse } from "@/lib/repo/house-provider";
 import { useUi } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
@@ -77,7 +78,7 @@ export function PossessionsTable() {
         <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card" data-testid="possessions">
           {rows.map((p) => {
             const c = creatureFor(p, now, snapshot);
-            const s = summarize(p, now);
+            const s = summarize(p, now, usageContext(snapshot));
             return (
               <li key={p.id} className="flex items-center gap-3 px-3 py-2.5" data-testid={`possession-${p.id}`}>
                 <Creature kind={c.kind} state={c.state} className="size-10" />

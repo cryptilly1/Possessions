@@ -41,6 +41,11 @@ export type HouseOp =
   | { type: "possession.delete"; id: string }
   | { type: "evidence.add"; evidence: Omit<Evidence, "id" | "houseId" | "uploadedAt"> & { id?: string } }
   | { type: "evidence.link"; evidenceId: string; possessionId: string }
+  /**
+   * The user tells the House whether they use a feeder. "used" resets the clock. "unused" is a confirmation
+   * that lets the House call it dormant even though it cannot see every place the service is used.
+   */
+  | { type: "usage.report"; id: string; answer: "used" | "unused" }
   | { type: "evidence.delete"; id: string }
   | {
       type: "ritual.setState";
@@ -195,6 +200,26 @@ export function applyOp(s: HouseSnapshot, op: HouseOp, ctx: OpContext = defaultC
           p.id === op.possessionId && !p.evidenceIds.includes(op.evidenceId)
             ? { ...p, evidenceIds: [...p.evidenceIds, op.evidenceId] }
             : p,
+        ),
+      });
+    }
+
+    case "usage.report": {
+      const target = s.possessions.find((p) => p.id === op.id);
+      if (target?.kind !== "feeder") return fail("Only a feeder has usage to report.");
+      const next =
+        op.answer === "used"
+          ? { ...target, lastUsedAt: now, lastUsedSource: "manual" as const, usageAttestedAt: undefined }
+          : { ...target, usageAttestedAt: now };
+      return done({
+        ...s,
+        possessions: s.possessions.map((p) => (p.id === op.id ? next : p)),
+        activity: log(
+          s,
+          ctx,
+          "usage",
+          op.answer === "used" ? `You confirmed you still use ${target.name}.` : `You confirmed you have not used ${target.name} lately.`,
+          target.id,
         ),
       });
     }

@@ -100,6 +100,7 @@ The automated suite uses a labelled stand-in for the document reader. The live v
 ## How it works
 
 - **Engine** (`lib/engine`): pure, deterministic, tested. The language model explains; it never computes or invents a number.
+- **It asks instead of guessing**: the House can only watch your browser, so a service you use as a desktop or phone app is never called "unused" on silence. It says `CAN'T TELL IF YOU USE IT` and asks you. Only your confirmation, or full visibility of where you use it, unlocks `SAFE TO EXORCISE`.
 - **Human gates**: agents propose and prepare. A rite cannot reach `done` without approval, and high-risk rites cannot be approved or executed by an agent. This is enforced in the reducer, not the UI.
 - **Confirm before save**: the Confessor's write tools only return proposals. A card asks you to confirm.
 - **Privacy**: Sanctum controls which categories the Confessor can read. Tools refuse hidden categories.

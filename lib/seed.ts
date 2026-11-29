@@ -32,6 +32,10 @@ export function buildSeed(now: Date = new Date()): HouseSnapshot {
       startedAt: iso(monthsAgo(11)),
       nextRenewalAt: iso(inDays(12)),
       lastUsedAt: iso(monthsAgo(9)),
+      // Adobe runs as a desktop app, which the House cannot see. The user confirmed it sits unused,
+      // which is what lets the House call it dormant rather than "can't tell".
+      usageChannels: ["desktop"],
+      usageAttestedAt: iso(daysAgo(20)),
       priceHistory: [{ at: iso(monthsAgo(11)), amountMinor: 1999 }],
       cancelUrl: "https://account.adobe.com/plans",
       cancelSteps: [
@@ -57,6 +61,7 @@ export function buildSeed(now: Date = new Date()): HouseSnapshot {
       startedAt: iso(monthsAgo(30)),
       nextRenewalAt: iso(inDays(21)),
       lastUsedAt: iso(daysAgo(1)),
+      usageChannels: ["web", "mobile"],
       priceHistory: [
         { at: iso(monthsAgo(30)), amountMinor: 1099 },
         { at: iso(daysAgo(20)), amountMinor: 1299 },

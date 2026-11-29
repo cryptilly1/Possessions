@@ -23,6 +23,10 @@ export const licenseSubtype = z.enum([
 ]);
 export const relicSubtype = z.enum(["insurance", "contract", "certificate", "tax", "other"]);
 
+/** Where a person uses a service. The House can only watch some of these, and says so. */
+export const usageChannel = z.enum(["web", "desktop", "mobile"]);
+export type UsageChannel = z.infer<typeof usageChannel>;
+
 const priceChange = z.object({ at: isoDate, amountMinor: minor });
 export type PriceChange = z.infer<typeof priceChange>;
 
@@ -49,6 +53,12 @@ export const feederSchema = z.object({
   startedAt: isoDate,
   nextRenewalAt: isoDate.optional(),
   lastUsedAt: isoDate.nullable().optional(),
+  /** Where the user says they use it. Empty means "not told yet", which is different from "never". */
+  usageChannels: z.array(usageChannel).optional(),
+  /** How lastUsedAt was learned: the user said so, or the browser extension saw a visit. */
+  lastUsedSource: z.enum(["manual", "web"]).optional(),
+  /** When the user confirmed "I haven't used this". Lets the House call a feeder dormant when it cannot watch every channel. */
+  usageAttestedAt: isoDate.optional(),
   /** Chronological price points. The first entry is the original price. */
   priceHistory: z.array(priceChange).default([]),
   trialEndsAt: isoDate.optional(),

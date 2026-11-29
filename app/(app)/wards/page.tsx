@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { expiryStatus, formatDate, wardStatus } from "@/lib/engine";
+import { expiryStatus, formatDate, usageContext, wardStatus } from "@/lib/engine";
 import type { License, Possession, Relic, Ward } from "@/lib/domain/types";
 import { creatureFor, SUBTYPE_LABEL, summarize, TONE_CLASS } from "@/lib/presentation";
 import { useHouse } from "@/lib/repo/house-provider";
@@ -28,7 +28,7 @@ export default function WardsPage() {
 
   const Row = ({ p }: { p: Ward | License | Relic }) => {
     const c = creatureFor(p, now, snapshot);
-    const s = summarize(p, now);
+    const s = summarize(p, now, usageContext(snapshot));
     const evidence = snapshot.evidence.filter((e) => e.possessionId === p.id).length;
     const detail =
       p.kind === "ward"

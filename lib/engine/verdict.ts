@@ -1,5 +1,5 @@
 import type { Feeder, HouseSnapshot } from "@/lib/domain/types";
-import { feederMonthly, isDormant, monthsWithoutUse, nextRenewal } from "./feeders";
+import { feederMonthly, monthsWithoutUse, nextRenewal, unobservedChannels, usageContext, usageState, validAttestation } from "./feeders";
 import { formatMoney } from "./money";
 import { formatDate, toDate } from "./time";
 
@@ -17,6 +17,8 @@ export interface Verdict {
   savesPerYearMinor: number;
   /** Titles of the evidence that supports this verdict. */
   evidenceFound: string[];
+  /** True when the House cannot tell whether the feeder is used and the user should say so. */
+  needsUsageAnswer: boolean;
 }
 
 const HEADLINE: Record<VerdictKind, string> = {
@@ -40,7 +42,11 @@ export function feederVerdict(f: Feeder, s: HouseSnapshot, now: Date): Verdict {
   const cancelBefore = renewal ? formatDate(renewal) : undefined;
   const currency = f.currency;
 
+  const ctx = usageContext(s);
+  const usage = usageState(f, now, ctx);
+
   const common = {
+    needsUsageAnswer: false,
     savesPerMonthMinor: monthly,
     savesPerYearMinor: yearly,
     evidenceFound,
@@ -61,7 +67,7 @@ export function feederVerdict(f: Feeder, s: HouseSnapshot, now: Date): Verdict {
     };
   }
 
-  if (!isDormant(f, now)) {
+  if (usage === "in_use") {
     return {
       ...common,
       kind: "keep",
@@ -76,7 +82,27 @@ export function feederVerdict(f: Feeder, s: HouseSnapshot, now: Date): Verdict {
   }
 
   const idle = monthsWithoutUse(f, now);
-  const idleText = `You've paid for this for ${idle} month${idle === 1 ? "" : "s"} without opening the service.`;
+
+  if (usage === "unknown") {
+    // Never call something wasteful that we cannot see being used.
+    const hidden = unobservedChannels(f, ctx);
+    const where = hidden.length
+      ? `your ${hidden.map((c) => (c === "desktop" ? "desktop app" : c === "mobile" ? "phone" : "browser")).join(" and ")}`
+      : "how you use it, since an app or a phone leaves no trace in a browser";
+    return {
+      ...common,
+      needsUsageAnswer: true,
+      kind: "investigate",
+      headline: "CAN'T TELL IF YOU USE IT",
+      action: `Tell the House: do you still use ${f.name}?`,
+      reason: `There is no recorded use of ${f.name} for ${idle} month${idle === 1 ? "" : "s"}, but the House cannot see ${where}. It will not call this wasteful until you say so.`,
+      savesPerMonthMinor: 0,
+      savesPerYearMinor: 0,
+    };
+  }
+
+  const confirmed = validAttestation(f, now);
+  const idleText = `You've paid for this for ${idle} month${idle === 1 ? "" : "s"} without opening the service.${confirmed ? ` You confirmed on ${formatDate(confirmed)} that you have not used it.` : ""}`;
 
   if (f.commitmentEndsAt && toDate(f.commitmentEndsAt).getTime() > now.getTime()) {
     return {

@@ -165,6 +165,16 @@ export function runRepoContract(name: string, make: () => Promise<HouseRepo>) {
       expect(s.house.alertStates["ward:ward_macbook"]).toBeUndefined();
     });
 
+    it("records what the user says about usage, and keeps it after a reload", async () => {
+      await must({ type: "usage.report", id: "feeder_netflix", answer: "unused" });
+      let netflix = (await repo.load()).possessions.find((p) => p.id === "feeder_netflix") as Feeder;
+      expect(netflix.usageAttestedAt).toBeTruthy();
+      await must({ type: "usage.report", id: "feeder_netflix", answer: "used" });
+      netflix = (await repo.load()).possessions.find((p) => p.id === "feeder_netflix") as Feeder;
+      expect(netflix).toMatchObject({ lastUsedSource: "manual" });
+      expect(netflix.usageAttestedAt).toBeUndefined();
+    });
+
     it("clears every record but keeps the House, and the clearing is persisted", async () => {
       const cleared = await must({ type: "house.clear" });
       expect(cleared.possessions).toHaveLength(0);

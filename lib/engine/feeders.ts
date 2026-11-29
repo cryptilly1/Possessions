@@ -1,4 +1,4 @@
-import type { BillingCycle, Feeder, HouseSnapshot } from "@/lib/domain/types";
+import type { BillingCycle, Feeder, HouseSnapshot, UsageChannel } from "@/lib/domain/types";
 import { isFeeder } from "@/lib/domain/types";
 import { addDays, addMonths, daysUntil, monthsBetween, toDate } from "./time";
 
@@ -77,8 +77,60 @@ export function monthsWithoutUse(f: Feeder, now: Date): number {
   return monthsBetween(f.lastUsedAt ?? f.startedAt, now);
 }
 
-export function isDormant(f: Feeder, now: Date): boolean {
-  return f.status === "active" && monthsWithoutUse(f, now) >= DORMANT_MONTHS;
+/**
+ * What the House can actually observe. The browser extension sees visits to a service's website, and nothing
+ * else: not a desktop app, not a phone. Nothing here is guessed.
+ */
+export interface UsageContext {
+  observed: readonly UsageChannel[];
+}
+
+export const NO_OBSERVATION: UsageContext = { observed: [] };
+
+export function usageContext(s: Pick<HouseSnapshot, "house">): UsageContext {
+  return { observed: s.house.crossing.extensionConnected ? ["web"] : [] };
+}
+
+/** A confirmation from the user counts for this long before the House asks again. */
+export const ATTESTATION_DAYS = 60;
+
+/** The date the user confirmed non-use, if that confirmation still counts. Any use recorded after it voids it. */
+export function validAttestation(f: Feeder, now: Date): Date | null {
+  if (!f.usageAttestedAt) return null;
+  const at = toDate(f.usageAttestedAt);
+  const lastUse = f.lastUsedAt ? toDate(f.lastUsedAt).getTime() : -Infinity;
+  const age = now.getTime() - at.getTime();
+  return at.getTime() >= lastUse && age >= 0 && age <= ATTESTATION_DAYS * 86_400_000 ? at : null;
+}
+
+export type UsageState = "in_use" | "dormant" | "unknown";
+
+/**
+ * Is this feeder being used? Three honest answers, not two.
+ *
+ *   in_use   used within the last two months
+ *   dormant  unused for two months AND the House has a reason to be sure: the user confirmed it recently,
+ *            or every place the user says they use it is a place the House can watch
+ *   unknown  unused on record, but the House cannot see how it is really used
+ *
+ * "Unknown" matters: a Mac app, a phone app or a smart TV leaves no trace in the browser. Calling that
+ * "dormant" would tell someone to cancel a service they use every day.
+ */
+export function usageState(f: Feeder, now: Date, ctx: UsageContext): UsageState {
+  if (f.status !== "active") return "in_use";
+  if (monthsWithoutUse(f, now) < DORMANT_MONTHS) return "in_use";
+
+  const attested = validAttestation(f, now) !== null;
+  const channels = f.usageChannels ?? [];
+  const fullyObserved = channels.length > 0 && channels.every((c) => ctx.observed.includes(c));
+  return attested || fullyObserved ? "dormant" : "unknown";
+}
+
+export const isDormant = (f: Feeder, now: Date, ctx: UsageContext): boolean => usageState(f, now, ctx) === "dormant";
+
+/** Channels the user said they use that the House has no way to see. */
+export function unobservedChannels(f: Feeder, ctx: UsageContext): UsageChannel[] {
+  return (f.usageChannels ?? []).filter((c) => !ctx.observed.includes(c));
 }
 
 export interface Mutation {
@@ -105,21 +157,24 @@ export function mutation(f: Feeder, now: Date): Mutation | null {
   };
 }
 
-export type FeederBadge = "MUTATION" | "DORMANT_BUT_ALIVE" | "RITUAL_SOON" | "FEEDING" | "DEFEATED";
+export type FeederBadge = "MUTATION" | "DORMANT_BUT_ALIVE" | "USAGE_UNKNOWN" | "RITUAL_SOON" | "FEEDING" | "DEFEATED";
 
 export const BADGE_LABEL: Record<FeederBadge, string> = {
   MUTATION: "THE CREATURE HAS GROWN",
   DORMANT_BUT_ALIVE: "DORMANT BUT ALIVE",
+  USAGE_UNKNOWN: "CAN'T TELL IF YOU USE IT",
   RITUAL_SOON: "RENEWAL RITUAL SOON",
   FEEDING: "FEEDING",
   DEFEATED: "DEFEATED",
 };
 
-export function feederBadges(f: Feeder, now: Date): FeederBadge[] {
+export function feederBadges(f: Feeder, now: Date, ctx: UsageContext): FeederBadge[] {
   if (f.status === "defeated") return ["DEFEATED"];
   const badges: FeederBadge[] = [];
   if (mutation(f, now)) badges.push("MUTATION");
-  if (isDormant(f, now)) badges.push("DORMANT_BUT_ALIVE");
+  const usage = usageState(f, now, ctx);
+  if (usage === "dormant") badges.push("DORMANT_BUT_ALIVE");
+  if (usage === "unknown") badges.push("USAGE_UNKNOWN");
   if (f.nextRenewalAt) {
     const d = daysUntil(f.nextRenewalAt, now);
     if (d >= 0 && d <= RITUAL_SOON_DAYS) badges.push("RITUAL_SOON");

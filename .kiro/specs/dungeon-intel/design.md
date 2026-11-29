@@ -15,6 +15,9 @@ The engine decides. The language model explains. Every number on every Dungeon s
 | `proposeRites`, `newProposals` | rites to put on the board, never duplicated |
 | `computeRituals` | one omen per target at the earliest default still ahead |
 
+## Why "can't tell" exists
+`usageState` returns `in_use`, `dormant` or `unknown`, never a bare boolean. The House can only observe the browser, and only with the extension installed. A desktop app, a phone app or a smart TV leaves no trace there, so "no recorded use" must not be read as "unused". `dormant` needs a reason: the user confirmed it (valid 60 days, voided by any later use), or every channel the user says they use is one the House watches. Otherwise the answer is `unknown`, the verdict asks a question, no savings are claimed, vitality is untouched, and no rite is proposed. A wrong "cancel this" is the most expensive mistake the product can make, so the default is to ask.
+
 ## Why verdicts need evidence
 A dormant feeder is only `SAFE TO EXORCISE` when the Dungeon can show a receipt and a cancel path. Otherwise it says what to find first. This is why Evidence is a first-class object and why the Cauldron Rite feeds the verdicts.
 

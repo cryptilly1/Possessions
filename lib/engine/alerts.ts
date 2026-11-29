@@ -1,6 +1,6 @@
 import type { HouseSnapshot } from "@/lib/domain/types";
 import { isLicense, isRelic, isWard } from "@/lib/domain/types";
-import { activeFeeders, feederMonthly, isDormant, monthsWithoutUse, mutation } from "./feeders";
+import { activeFeeders, feederMonthly, monthsWithoutUse, mutation, usageContext, usageState } from "./feeders";
 import { formatMoney } from "./money";
 import { formatDate, toDate } from "./time";
 import { expiryStatus, wardStatus, WARD_SEVERE_DAYS } from "./wards";
@@ -57,7 +57,20 @@ export function deriveAlerts(s: HouseSnapshot, now: Date): Alert[] {
         askPrompt: `${f.name} just got more expensive. Is it still worth keeping?`,
       });
     }
-    if (isDormant(f, now)) {
+    const usage = usageState(f, now, usageContext(s));
+    if (usage === "unknown") {
+      out.push({
+        id: `usage:${f.id}`,
+        category: "usage",
+        severity: "info",
+        title: `CAN'T TELL IF YOU USE ${f.name.toUpperCase()}`,
+        body: verdict.reason,
+        possessionId: f.id,
+        href: `/dungeon?room=feeding#${f.id}`,
+        askPrompt: `Do I still use ${f.name}? Help me decide.`,
+      });
+    }
+    if (usage === "dormant") {
       const safe = verdict.kind === "safe_to_exorcise";
       const idle = monthsWithoutUse(f, now);
       out.push({

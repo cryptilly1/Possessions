@@ -1,6 +1,6 @@
 import type { HouseSnapshot } from "@/lib/domain/types";
 import { isLicense, isWard } from "@/lib/domain/types";
-import { activeFeeders, feederMonthly, isDormant, monthlyDrain, mutation } from "./feeders";
+import { activeFeeders, feederMonthly, isDormant, monthlyDrain, mutation, usageContext } from "./feeders";
 import { wardStatus } from "./wards";
 
 export type VitalityLevel = "thriving" | "strained" | "failing" | "critical";
@@ -31,7 +31,9 @@ const LEVELS: { min: number; level: VitalityLevel; label: string }[] = [
 export function vitality(s: HouseSnapshot, now: Date): Vitality {
   const feeders = activeFeeders(s);
   const totalMonthly = feeders.reduce((n, f) => n + feederMonthly(f), 0);
-  const dormantMonthly = feeders.filter((f) => isDormant(f, now)).reduce((n, f) => n + feederMonthly(f), 0);
+  const usage = usageContext(s);
+  // Only confident dormancy costs vitality. "Can't tell" is not evidence of waste.
+  const dormantMonthly = feeders.filter((f) => isDormant(f, now, usage)).reduce((n, f) => n + feederMonthly(f), 0);
   const dormantShare = totalMonthly === 0 ? 0 : dormantMonthly / totalMonthly;
 
   const wards = s.possessions.filter(isWard);

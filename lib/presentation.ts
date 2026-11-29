@@ -9,6 +9,9 @@ import {
   BADGE_LABEL,
   feederBadges,
   formatMoney,
+  NO_OBSERVATION,
+  usageContext,
+  type UsageContext,
   type FeederBadge,
 } from "@/lib/engine";
 
@@ -19,7 +22,7 @@ export function creatureFor(p: Possession, now: Date, s?: HouseSnapshot): { kind
       const kind = FEEDER_CREATURE[p.subtype];
       if (p.status === "defeated") return { kind, state: "defeated" };
       if (mutation(p, now)) return { kind, state: "grown" };
-      if (isDormant(p, now)) return { kind, state: "dormant" };
+      if (isDormant(p, now, s ? usageContext(s) : NO_OBSERVATION)) return { kind, state: "dormant" };
       return { kind, state: "feeding" };
     }
     case "ward": {
@@ -39,7 +42,7 @@ export function creatureFor(p: Possession, now: Date, s?: HouseSnapshot): { kind
 }
 
 /** One-line summary for lists: what it costs or when it ends, and a status in the House's voice. */
-export function summarize(p: Possession, now: Date): { value: string; status: string; tone: "blood" | "ember" | "ecto" | "spectre" | "muted" } {
+export function summarize(p: Possession, now: Date, ctx: UsageContext): { value: string; status: string; tone: "blood" | "ember" | "ecto" | "spectre" | "muted" } {
   switch (p.kind) {
     case "feeder": {
       if (p.status === "defeated") {
@@ -49,12 +52,12 @@ export function summarize(p: Possession, now: Date): { value: string; status: st
           tone: "muted",
         };
       }
-      const badge = feederBadges(p, now)[0];
+      const badge = feederBadges(p, now, ctx)[0];
       const per = { weekly: "wk", monthly: "mo", quarterly: "qtr", yearly: "yr" }[p.cycle];
       return {
         value: `${formatMoney(p.amountMinor, p.currency)} / ${per}`,
         status: BADGE_LABEL[badge],
-        tone: badge === "FEEDING" ? "blood" : badge === "MUTATION" ? "spectre" : "ember",
+        tone: badge === "FEEDING" ? "blood" : badge === "MUTATION" ? "spectre" : badge === "USAGE_UNKNOWN" ? "muted" : "ember",
       };
     }
     case "ward": {
@@ -89,6 +92,7 @@ export const TONE_CLASS = {
 export const BADGE_TONE: Record<FeederBadge, string> = {
   MUTATION: "border-spectre/50 bg-spectre/10 text-spectre",
   DORMANT_BUT_ALIVE: "border-ember/50 bg-ember/10 text-ember",
+  USAGE_UNKNOWN: "border-border bg-muted text-muted-foreground",
   RITUAL_SOON: "border-ember/40 bg-ember/10 text-ember",
   FEEDING: "border-blood/50 bg-blood/10 text-blood",
   DEFEATED: "border-border bg-muted text-muted-foreground",

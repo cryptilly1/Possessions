@@ -21,6 +21,7 @@ import {
   mutation,
   newProposals,
   parseMoney,
+  usageContext,
   vitality,
   wardStatus,
   estimatedValueMinor,
@@ -72,19 +73,19 @@ describe("feeding room", () => {
   it("flags Adobe as dormant, paid for 9 months without use", () => {
     const adobe = feeder(seed(), "feeder_adobe");
     expect(monthsWithoutUse(adobe, NOW)).toBe(9);
-    expect(isDormant(adobe, NOW)).toBe(true);
-    expect(feederBadges(adobe, NOW)).toContain("DORMANT_BUT_ALIVE");
+    expect(isDormant(adobe, NOW, usageContext(seed()))).toBe(true);
+    expect(feederBadges(adobe, NOW, usageContext(seed()))).toContain("DORMANT_BUT_ALIVE");
   });
 
   it("does not flag feeders in use", () => {
-    expect(isDormant(feeder(seed(), "feeder_spotify"), NOW)).toBe(false);
-    expect(isDormant(feeder(seed(), "feeder_calm"), NOW)).toBe(false);
+    expect(isDormant(feeder(seed(), "feeder_spotify"), NOW, usageContext(seed()))).toBe(false);
+    expect(isDormant(feeder(seed(), "feeder_calm"), NOW, usageContext(seed()))).toBe(false);
   });
 
   it("detects the Netflix mutation", () => {
     const m = mutation(feeder(seed(), "feeder_netflix"), NOW);
     expect(m).toMatchObject({ fromMinor: 1099, toMinor: 1299, pctIncrease: 18 });
-    expect(feederBadges(feeder(seed(), "feeder_netflix"), NOW)[0]).toBe("MUTATION");
+    expect(feederBadges(feeder(seed(), "feeder_netflix"), NOW, usageContext(seed()))[0]).toBe("MUTATION");
   });
 
   it("ignores old or non-increasing price changes", () => {
@@ -96,7 +97,7 @@ describe("feeding room", () => {
   });
 
   it("flags a ritual soon within 14 days", () => {
-    expect(feederBadges(feeder(seed(), "feeder_spotify"), NOW)).toContain("RITUAL_SOON");
+    expect(feederBadges(feeder(seed(), "feeder_spotify"), NOW, usageContext(seed()))).toContain("RITUAL_SOON");
   });
 
   it("computes lifetime spend across a price change", () => {

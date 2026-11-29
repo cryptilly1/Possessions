@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Creature } from "@/components/art/creature";
+import { UsageQuestion } from "./usage-question";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,6 +18,7 @@ import {
   monthlyDrain,
   monthsActive,
   monthsWithoutUse,
+  usageContext,
 } from "@/lib/engine";
 import { BADGE_TONE, creatureFor } from "@/lib/presentation";
 import { useHouse } from "@/lib/repo/house-provider";
@@ -34,7 +36,7 @@ export function FeedingRoom() {
   const { snapshot, now } = useHouse();
   const drain = monthlyDrain(snapshot);
   const feeders = drain.lines.map((l) => l.feeder);
-  const needsAttention = feeders.filter((f) => feederVerdict(f, snapshot, now).kind !== "keep" || feederBadges(f, now)[0] === "MUTATION");
+  const needsAttention = feeders.filter((f) => feederVerdict(f, snapshot, now).kind !== "keep" || feederBadges(f, now, usageContext(snapshot))[0] === "MUTATION");
 
   return (
     <div className="space-y-6">
@@ -77,7 +79,7 @@ function Investigation({ feeder: f }: { feeder: Feeder }) {
   const { snapshot, now } = useHouse();
   const v = feederVerdict(f, snapshot, now);
   const c = creatureFor(f, now, snapshot);
-  const badges = feederBadges(f, now);
+  const badges = feederBadges(f, now, usageContext(snapshot));
   const rite = snapshot.rites.find((r) => r.id === `rite:exorcise:${f.id}`);
 
   return (
@@ -103,7 +105,14 @@ function Investigation({ feeder: f }: { feeder: Feeder }) {
         <dl className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
           <Row label="Cost" value={`${formatMoney(feederMonthly(f), f.currency)} / month`} />
           <Row label="Active for" value={`${monthsActive(f, now)} months`} />
-          <Row label="Last meaningful usage" value={f.lastUsedAt ? `${formatDate(f.lastUsedAt)} (${monthsWithoutUse(f, now)} months ago)` : "Never"} />
+          <Row
+            label="Last meaningful usage"
+            value={
+              f.lastUsedAt
+                ? `${formatDate(f.lastUsedAt)} (${monthsWithoutUse(f, now)} months ago${f.lastUsedSource === "manual" ? ", you told us" : f.lastUsedSource === "web" ? ", seen in your browser" : ""})`
+                : "Nothing recorded"
+            }
+          />
           <Row label="Estimated lifetime spend" value={formatMoney(lifetimeSpend(f, now), f.currency)} />
         </dl>
 
@@ -117,6 +126,8 @@ function Investigation({ feeder: f }: { feeder: Feeder }) {
             <p className="mt-2 text-xs text-muted-foreground">Evidence: {v.evidenceFound.join(", ")}</p>
           )}
         </div>
+
+        {v.needsUsageAnswer && <UsageQuestion feeder={f} />}
 
         <div className="flex flex-wrap gap-2">
           {rite && rite.status !== "done" && rite.status !== "rejected" ? (

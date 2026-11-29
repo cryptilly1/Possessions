@@ -10,12 +10,15 @@ The Dungeon is where the House is investigated. It is not a second dashboard: ev
 
 ### R2. Feeding Room
 1. THE SYSTEM SHALL list the monthly drain per feeder and the total.
-2. WHEN a feeder has been unused for two or more months, THE SYSTEM SHALL mark it `DORMANT BUT ALIVE` and say how many months it has been paid for without use.
-3. WHEN a feeder's price rose within the last 60 days, THE SYSTEM SHALL mark it `THE CREATURE HAS GROWN` with the old and new price.
-4. THE SYSTEM SHALL give every investigated feeder a verdict with a plain next action.
+2. WHEN a feeder has no recorded use for two or more months AND the House has a reason to be sure it is unused, THE SYSTEM SHALL mark it `DORMANT BUT ALIVE` and say how many months it has been paid for without use. A reason is either the user's confirmation within the last 60 days, or that every place the user says they use it is a place the House can watch.
+3. IF a feeder has no recorded use for two or more months but the House cannot see how it is used, THEN THE SYSTEM SHALL say `CAN'T TELL IF YOU USE IT`, SHALL NOT call it wasteful, SHALL NOT dock vitality, SHALL NOT propose an exorcism, and SHALL ask the user whether they still use it.
+4. THE SYSTEM SHALL treat "no use recorded" and "never used" as different things, because a desktop app or a phone leaves no trace in a browser.
+5. WHEN the user says they still use a feeder, THE SYSTEM SHALL reset its clock. WHEN the user says they have not touched it, THE SYSTEM SHALL record that confirmation, with its date, and use it for 60 days unless a later use is recorded.
+6. WHEN a feeder's price rose within the last 60 days, THE SYSTEM SHALL mark it `THE CREATURE HAS GROWN` with the old and new price.
+7. THE SYSTEM SHALL give every investigated feeder a verdict with a plain next action.
 
 ### R3. Verdicts
-1. WHEN a feeder is dormant AND has proof of purchase AND a known cancel path, THE SYSTEM SHALL say `SAFE TO EXORCISE` and name the date to cancel before.
+1. WHEN a feeder is confidently dormant AND has proof of purchase AND a known cancel path, THE SYSTEM SHALL say `SAFE TO EXORCISE` and name the date to cancel before.
 2. IF a feeder is dormant but lacks proof or a cancel path, THEN THE SYSTEM SHALL say `INVESTIGATE FIRST` and name what is missing.
 3. IF a commitment runs past today, THEN THE SYSTEM SHALL say `EXORCISE WITH CAUTION` and the date it ends.
 4. IF a feeder is in use, THEN THE SYSTEM SHALL say `LET IT LIVE`.

@@ -1,5 +1,5 @@
 import type { NewPossession, PossessionPatch } from "@/lib/domain/ops";
-import type { BillingCycle, Possession, PossessionKind } from "@/lib/domain/types";
+import type { BillingCycle, Possession, PossessionKind, UsageChannel } from "@/lib/domain/types";
 import { addMonths } from "@/lib/engine/time";
 import { parseMoney } from "@/lib/engine/money";
 
@@ -15,6 +15,7 @@ export interface SummonValues {
   startedAt: string;
   nextRenewalAt: string;
   lastUsedAt: string;
+  usageChannels: UsageChannel[];
   cancelUrl: string;
   // ward
   provider: string;
@@ -38,6 +39,7 @@ export const emptyValues = (today: Date = new Date()): SummonValues => ({
   startedAt: today.toISOString().slice(0, 10),
   nextRenewalAt: "",
   lastUsedAt: "",
+  usageChannels: [],
   cancelUrl: "",
   provider: "",
   startsAt: today.toISOString().slice(0, 10),
@@ -184,6 +186,7 @@ export function buildPossession(
         startedAt: dateToIso(v.startedAt),
         nextRenewalAt: v.nextRenewalAt ? dateToIso(v.nextRenewalAt) : undefined,
         lastUsedAt: v.lastUsedAt ? dateToIso(v.lastUsedAt) : null,
+        usageChannels: v.usageChannels,
         cancelUrl: opt(v.cancelUrl),
         priceHistory: [],
       },
@@ -275,6 +278,7 @@ export function valuesFromPossession(p: Possession): SummonValues {
         startedAt: day(p.startedAt),
         nextRenewalAt: day(p.nextRenewalAt),
         lastUsedAt: day(p.lastUsedAt),
+        usageChannels: p.usageChannels ?? [],
         cancelUrl: p.cancelUrl ?? "",
       };
     case "ward":
