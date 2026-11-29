@@ -1,0 +1,284 @@
+import { z } from "zod";
+
+/** ISO-8601 date or datetime string. Dates are stored as strings so snapshots serialise cleanly. */
+export const isoDate = z.string().min(8);
+
+/** Money is always integer minor units (cents, kobo). Never floats. */
+export const minor = z.number().int().nonnegative();
+
+export const currencyCode = z.string().length(3);
+
+export const billingCycle = z.enum(["weekly", "monthly", "quarterly", "yearly"]);
+export type BillingCycle = z.infer<typeof billingCycle>;
+
+export const feederSubtype = z.enum(["streaming", "software", "apps", "cloud", "fitness", "news", "other"]);
+export const wardSubtype = z.enum(["electronics", "appliances", "vehicle", "furniture", "other"]);
+export const licenseSubtype = z.enum([
+  "passport",
+  "drivers_license",
+  "work_permit",
+  "visa",
+  "professional",
+  "other",
+]);
+export const relicSubtype = z.enum(["insurance", "contract", "certificate", "tax", "other"]);
+
+const priceChange = z.object({ at: isoDate, amountMinor: minor });
+export type PriceChange = z.infer<typeof priceChange>;
+
+const base = {
+  id: z.string(),
+  houseId: z.string(),
+  name: z.string().min(1),
+  notes: z.string().optional(),
+  brand: z.string().optional(),
+  model: z.string().optional(),
+  serial: z.string().optional(),
+  createdAt: isoDate,
+  evidenceIds: z.array(z.string()).default([]),
+};
+
+export const feederSchema = z.object({
+  ...base,
+  kind: z.literal("feeder"),
+  subtype: feederSubtype,
+  status: z.enum(["active", "defeated"]),
+  amountMinor: minor,
+  currency: currencyCode,
+  cycle: billingCycle,
+  startedAt: isoDate,
+  nextRenewalAt: isoDate.optional(),
+  lastUsedAt: isoDate.nullable().optional(),
+  /** Chronological price points. The first entry is the original price. */
+  priceHistory: z.array(priceChange).default([]),
+  trialEndsAt: isoDate.optional(),
+  /** Contract lock-in: cancelling earlier carries a penalty. */
+  commitmentEndsAt: isoDate.optional(),
+  cancelUrl: z.string().optional(),
+  cancelSteps: z.array(z.string()).optional(),
+  defeatedAt: isoDate.optional(),
+  /** Spend avoided over the next 12 months at the moment of exorcism. */
+  recoveredMinor: minor.optional(),
+});
+export type Feeder = z.infer<typeof feederSchema>;
+
+export const wardSchema = z.object({
+  ...base,
+  kind: z.literal("ward"),
+  subtype: wardSubtype,
+  status: z.enum(["active", "expired"]),
+  provider: z.string().optional(),
+  startsAt: isoDate,
+  expiresAt: isoDate,
+  purchasePriceMinor: minor.optional(),
+  currency: currencyCode.optional(),
+});
+export type Ward = z.infer<typeof wardSchema>;
+
+export const licenseSchema = z.object({
+  ...base,
+  kind: z.literal("license"),
+  subtype: licenseSubtype,
+  status: z.enum(["active", "expired"]),
+  holder: z.string().optional(),
+  number: z.string().optional(),
+  expiresAt: isoDate,
+});
+export type License = z.infer<typeof licenseSchema>;
+
+export const relicSchema = z.object({
+  ...base,
+  kind: z.literal("relic"),
+  subtype: relicSubtype,
+  status: z.enum(["active", "expired"]),
+  expiresAt: isoDate.optional(),
+});
+export type Relic = z.infer<typeof relicSchema>;
+
+export const possessionSchema = z.discriminatedUnion("kind", [
+  feederSchema,
+  wardSchema,
+  licenseSchema,
+  relicSchema,
+]);
+export type Possession = z.infer<typeof possessionSchema>;
+export type PossessionKind = Possession["kind"];
+
+export const extractedFields = z.object({
+  vendor: z.string().optional(),
+  productName: z.string().optional(),
+  amountMinor: minor.optional(),
+  currency: currencyCode.optional(),
+  purchaseDate: isoDate.optional(),
+  renewalDate: isoDate.optional(),
+  warrantyMonths: z.number().int().positive().optional(),
+  serial: z.string().optional(),
+  model: z.string().optional(),
+  cycle: billingCycle.optional(),
+  suggestedKind: z.enum(["feeder", "ward", "license", "relic"]).optional(),
+});
+export type ExtractedFields = z.infer<typeof extractedFields>;
+
+export const evidenceSchema = z.object({
+  id: z.string(),
+  houseId: z.string(),
+  title: z.string(),
+  fileName: z.string(),
+  mime: z.string(),
+  uploadedAt: isoDate,
+  possessionId: z.string().optional(),
+  /** Blob URL (judge) or storage path (local). */
+  url: z.string().optional(),
+  extracted: extractedFields.optional(),
+  note: z.string().optional(),
+});
+export type Evidence = z.infer<typeof evidenceSchema>;
+
+export const ritualCategory = z.enum(["money", "compliance", "safety", "seat"]);
+export type RitualCategory = z.infer<typeof ritualCategory>;
+
+export const ritualSchema = z.object({
+  id: z.string(),
+  houseId: z.string(),
+  possessionId: z.string().optional(),
+  label: z.string(),
+  dueAt: isoDate,
+  category: ritualCategory,
+  status: z.enum(["pending", "done", "snoozed"]),
+  snoozedUntil: isoDate.optional(),
+  origin: z.enum(["user", "derived"]),
+});
+export type Ritual = z.infer<typeof ritualSchema>;
+
+export const curseSchema = z.object({
+  id: z.string(),
+  houseId: z.string(),
+  possessionId: z.string(),
+  recallNumber: z.string(),
+  title: z.string(),
+  hazard: z.string(),
+  remedy: z.string().optional(),
+  url: z.string().optional(),
+  recallDate: isoDate.optional(),
+  matchedAt: isoDate,
+  status: z.enum(["active", "dismissed", "resolved"]),
+});
+export type Curse = z.infer<typeof curseSchema>;
+
+export const haunt = z.object({
+  id: z.string(),
+  houseId: z.string(),
+  source: z.enum(["extension", "seance", "import"]),
+  title: z.string(),
+  vendor: z.string().optional(),
+  amountMinor: minor.optional(),
+  currency: currencyCode.optional(),
+  cycle: billingCycle.optional(),
+  suggestedKind: z.enum(["feeder", "ward", "license", "relic"]).default("feeder"),
+  detectedAt: isoDate,
+  status: z.enum(["pending", "approved", "dismissed"]),
+  sourceRef: z.string().optional(),
+});
+export type Haunt = z.infer<typeof haunt>;
+
+export const riteType = z.enum(["exorcise", "renew_prep", "claim_prep", "report"]);
+export type RiteType = z.infer<typeof riteType>;
+export const riteStatus = z.enum(["todo", "doing", "review", "done", "rejected"]);
+export type RiteStatus = z.infer<typeof riteStatus>;
+
+export const riteSchema = z.object({
+  id: z.string(),
+  houseId: z.string(),
+  type: riteType,
+  possessionId: z.string().optional(),
+  title: z.string(),
+  verdict: z.string(),
+  detail: z.string().optional(),
+  /** High risk rites can only be executed by a human click after approval. */
+  risk: z.enum(["low", "high"]),
+  status: riteStatus,
+  createdAt: isoDate,
+  approvedAt: isoDate.optional(),
+  executedAt: isoDate.optional(),
+  /** Agent inbox: a run paused for a human reply. */
+  inbox: z
+    .object({
+      question: z.string(),
+      options: z.array(z.string()).optional(),
+      answer: z.string().optional(),
+    })
+    .optional(),
+});
+export type Rite = z.infer<typeof riteSchema>;
+
+export const activitySchema = z.object({
+  id: z.string(),
+  houseId: z.string(),
+  at: isoDate,
+  kind: z.string(),
+  text: z.string(),
+  possessionId: z.string().optional(),
+});
+export type Activity = z.infer<typeof activitySchema>;
+
+export const planId = z.enum(["basic", "pro", "family", "org"]);
+export type PlanId = z.infer<typeof planId>;
+
+export const alertState = z.object({
+  state: z.enum(["dismissed", "snoozed", "resolved"]),
+  until: isoDate.optional(),
+});
+export type AlertState = z.infer<typeof alertState>;
+
+export const aiCategory = z.enum(["feeders", "wards", "licenses", "curses", "dungeon"]);
+export type AiCategory = z.infer<typeof aiCategory>;
+
+export const houseSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  currency: currencyCode,
+  createdAt: isoDate,
+  plan: planId,
+  settings: z.object({
+    ritualDefaults: z.array(z.number().int().positive()).default([1, 3, 7, 14, 30]),
+    aiPrivacy: z.object({
+      enabled: z.boolean().default(true),
+      categories: z.array(aiCategory).default(["feeders", "wards", "licenses", "curses", "dungeon"]),
+    }),
+  }),
+  alertStates: z.record(z.string(), alertState).default({}),
+  crossing: z
+    .object({
+      houseNamed: z.boolean().default(false),
+      seanceConnected: z.boolean().default(false),
+      extensionConnected: z.boolean().default(false),
+      firstSummon: z.boolean().default(false),
+      ghostTourSeen: z.boolean().default(false),
+    })
+    .default({
+      houseNamed: false,
+      seanceConnected: false,
+      extensionConnected: false,
+      firstSummon: false,
+      ghostTourSeen: false,
+    }),
+});
+export type House = z.infer<typeof houseSchema>;
+
+/** Everything the engine and the Confessor need to reason about a House. */
+export const houseSnapshotSchema = z.object({
+  house: houseSchema,
+  possessions: z.array(possessionSchema),
+  evidence: z.array(evidenceSchema),
+  rituals: z.array(ritualSchema),
+  curses: z.array(curseSchema),
+  haunts: z.array(haunt),
+  rites: z.array(riteSchema),
+  activity: z.array(activitySchema),
+});
+export type HouseSnapshot = z.infer<typeof houseSnapshotSchema>;
+
+export const isFeeder = (p: Possession): p is Feeder => p.kind === "feeder";
+export const isWard = (p: Possession): p is Ward => p.kind === "ward";
+export const isLicense = (p: Possession): p is License => p.kind === "license";
+export const isRelic = (p: Possession): p is Relic => p.kind === "relic";

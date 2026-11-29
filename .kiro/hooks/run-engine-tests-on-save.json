@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run engine tests when engine code is saved",
+      "trigger": "PostFileSave",
+      "description": "The engine is the source of truth for every number. Re-run its tests whenever it changes.",
+      "matcher": "lib/(engine|domain)/.*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "npx vitest run tests/unit/engine.test.ts",
+        "timeout": 60
+      }
+    }
+  ]
+}

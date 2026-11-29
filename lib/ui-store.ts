@@ -1,0 +1,59 @@
+import { create } from "zustand";
+
+interface UiState {
+  confessorOpen: boolean;
+  summonOpen: boolean;
+  searchOpen: boolean;
+  /** Set by the layout from the current path. Opening the Dungeon closes the Confessor dock. */
+  inDungeon: boolean;
+  /** Optional seed text for the Confessor, used by "Ask the Confessor" buttons. */
+  confessorPrompt: string | null;
+  /** The ghost tour is showing. */
+  tourOpen: boolean;
+  startTour: () => void;
+  endTour: () => void;
+  /** Bumped to ask the Cauldron to open its file picker (keyboard and button path for evidence upload). */
+  pickNonce: number;
+  /** Quick Summon can open straight to a type, or edit an existing possession. */
+  summonPreset: { kind?: "feeder" | "ward" | "license" | "relic"; editId?: string } | null;
+
+  openConfessor: (prompt?: string) => void;
+  closeConfessor: () => void;
+  toggleConfessor: () => void;
+  requestEvidencePick: () => void;
+  openSummon: (preset?: UiState["summonPreset"]) => void;
+  closeSummon: () => void;
+  setSearchOpen: (open: boolean) => void;
+  setInDungeon: (inDungeon: boolean) => void;
+  clearConfessorPrompt: () => void;
+}
+
+export const useUi = create<UiState>((set, get) => ({
+  confessorOpen: false,
+  summonOpen: false,
+  searchOpen: false,
+  inDungeon: false,
+  confessorPrompt: null,
+  summonPreset: null,
+  pickNonce: 0,
+  tourOpen: false,
+  startTour: () => set({ tourOpen: true }),
+  endTour: () => set({ tourOpen: false }),
+
+  requestEvidencePick: () => set((s) => ({ pickNonce: s.pickNonce + 1 })),
+
+  // Inside the Dungeon the Confessor opens as an embedded sheet, so the dock and the Dungeon never fight for space.
+  openConfessor: (prompt) => set({ confessorOpen: true, confessorPrompt: prompt ?? null }),
+  closeConfessor: () => set({ confessorOpen: false }),
+  toggleConfessor: () => (get().confessorOpen ? get().closeConfessor() : get().openConfessor()),
+  openSummon: (preset) => set({ summonOpen: true, summonPreset: preset ?? null }),
+  closeSummon: () => set({ summonOpen: false, summonPreset: null }),
+  setSearchOpen: (searchOpen) => set({ searchOpen }),
+  setInDungeon: (inDungeon) =>
+    set((s) => {
+      // Entering the Dungeon closes an open dock. The embedded sheet is a separate surface.
+      if (inDungeon && !s.inDungeon) return { inDungeon, confessorOpen: false };
+      return { inDungeon };
+    }),
+  clearConfessorPrompt: () => set({ confessorPrompt: null }),
+}));

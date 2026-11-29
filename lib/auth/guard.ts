@@ -1,0 +1,50 @@
+import type { AppMode } from "@/lib/mode";
+
+export type AuthDecision = "continue" | "to-login" | "to-home" | "unauthorized";
+
+/** Pages anyone may see. Everything else needs a session in local mode. */
+const PUBLIC_ROOTS = ["/login", "/auth"];
+
+/** Exact match or a real path segment below it, so "/loginx" and "/authority" are not public. */
+const isPublic = (path: string) => PUBLIC_ROOTS.some((root) => path === root || path.startsWith(root + "/"));
+
+/**
+ * What the proxy does with a request.
+ *  - judge mode has no accounts, so everything continues.
+ *  - local mode: pages need a session, the AI and account APIs return 401 so keys are never spent for strangers.
+ */
+export function authDecision({ mode, path, hasUser }: { mode: AppMode; path: string; hasUser: boolean }): AuthDecision {
+  if (mode !== "local") return "continue";
+  if (path.startsWith("/api/")) return hasUser ? "continue" : "unauthorized";
+  if (isPublic(path)) return hasUser && path === "/login" ? "to-home" : "continue";
+  return hasUser ? "continue" : "to-login";
+}
+
+/**
+ * Only same-site paths may be used as a post-login destination. Anything else, including protocol-relative
+ * URLs (//evil.com), backslash tricks and absolute URLs, falls back to the House. This prevents open redirects.
+ */
+export function safeNext(next: string | null | undefined, fallback = "/house"): string {
+  if (!next) return fallback;
+  if (!next.startsWith("/") || next.startsWith("//") || next.includes("\\") || /[\u0000-\u001f]/.test(next)) return fallback;
+  try {
+    const u = new URL(next, "http://localhost");
+    if (u.origin !== "http://localhost") return fallback;
+    if (u.pathname.startsWith("/login") || u.pathname.startsWith("/auth/")) return fallback;
+    return u.pathname + u.search + u.hash;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Plain-language messages for the errors Supabase Auth returns. */
+export function friendlyAuthError(message: string | undefined | null): string {
+  const m = (message ?? "").toLowerCase();
+  if (m.includes("invalid login credentials")) return "That email and password do not match.";
+  if (m.includes("email not confirmed")) return "Confirm your email first. Check your inbox for the link.";
+  if (m.includes("already registered") || m.includes("already been registered")) return "An account with that email already exists. Try signing in.";
+  if (m.includes("password") && m.includes("least")) return "Use a longer password: at least 8 characters.";
+  if (m.includes("rate limit") || m.includes("too many")) return "Too many attempts. Wait a minute and try again.";
+  if (m.includes("fetch") || m.includes("network")) return "Could not reach the server. Check your connection.";
+  return message?.trim() || "Something went wrong. Try again.";
+}
