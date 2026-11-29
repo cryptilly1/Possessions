@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
-import { CauldronScene } from "@/components/art/cauldron-scene";
+import { NightScene } from "@/components/haunt/approach";
 import { Field } from "@/components/shared/field";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -167,9 +167,14 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-black p-4">
-      <CauldronScene mood="idle" className="absolute inset-0 size-full object-cover opacity-40 blur-[2px]" />
-      <div className="relative z-10 w-full max-w-sm rounded-xl border border-border bg-card/95 p-6 shadow-2xl backdrop-blur">
+    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-black p-4 lg:justify-start lg:pl-[7vw]">
+      <div aria-hidden className="login-night absolute inset-0">
+        <NightScene />
+        <div className="login-fog" />
+        <div className="login-lightning" />
+        <div className="approach-vignette" />
+      </div>
+      <div className="relative z-10 w-full max-w-sm rounded-xl border border-[#e8862a]/30 bg-card/90 p-6 shadow-[0_0_60px_-12px_rgba(232,134,42,0.45)] backdrop-blur">
         <p className="mb-4 text-center font-display text-sm tracking-[0.3em] text-muted-foreground">
           <span className="text-blood">⛧</span> POSSESSION
         </p>

@@ -30,7 +30,8 @@ function tree(x: number, y: number, h: number, lean: number): string {
 
 const FENCE = Array.from({ length: 34 }, (_, i) => 120 + i * 40).filter((x) => x < 700 || x > 900);
 
-function Scene() {
+/** The moonlit House on its hill. Shared by the approach and the login page. */
+export function NightScene() {
   return (
     <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" className="h-full w-full" aria-hidden focusable="false">
       <defs>
@@ -205,13 +206,13 @@ export function Approach() {
       <div className={phase === "leaving" ? "approach-fade h-full w-full" : "h-full w-full"}>
         {gate ? (
           <div className="approach-still h-full w-full">
-            <Scene />
+            <NightScene />
           </div>
         ) : (
           <>
             <div className="approach-zoom h-full w-full">
               <div className="approach-bob h-full w-full">
-                <Scene />
+                <NightScene />
               </div>
             </div>
             <div className="approach-light" />
