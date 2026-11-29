@@ -45,3 +45,7 @@ next-env.d.ts
 # NOTE: .kiro/ is intentionally tracked (judges must see it)
 /playwright-report/
 /test-results/
+
+# Personal House exports (Sanctum > Export) must never be committed
+possession-*.json
+/exports/

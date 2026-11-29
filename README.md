@@ -77,6 +77,14 @@ npm run verify:supabase        # proves RLS isolates users and the file bucket i
 
 Secrets are read only on the server and are never committed. Only `.env.example` is tracked.
 
+## MCP server
+
+Possession ships a **read-only MCP server** so an agent such as Kiro can investigate a House: what is draining it, what is safe to exorcise, which wards are weakening. It exposes no write or approve tools, so the human-gate rule holds across MCP, and it honours your AI-privacy settings. See [docs/MCP.md](docs/MCP.md).
+
+```bash
+npm run mcp -- path/to/possession-export.json   # export from Sanctum
+```
+
 ## Tests
 
 ```bash

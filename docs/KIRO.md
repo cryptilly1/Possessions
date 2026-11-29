@@ -9,7 +9,7 @@ This is an account of what Kiro's features actually did in this repository, incl
 | **Steering** | 3 always-on documents | Used from the first commit. They shaped the code. |
 | **Specs** | 5 specs (requirements, design, tasks) | Written from the built system, after the code. They document it. They did not drive it. |
 | **Hooks** | 5 hooks, one with a tested script | Registered. The secret-blocking hook is real and tested. |
-| **MCP** | None configured in the repo | Not used to build the app. See below for what it could add. |
+| **MCP** | Possession ships a read-only MCP server | Built and tested. Not used to build the app. |
 | **Agent** | The whole build, in the IDE | Planned and implemented task by task with tests after each. |
 
 ## Steering: the rules that changed the code
@@ -44,25 +44,11 @@ Hooks activate at the start of a session, so they were registered late in this b
 
 ## MCP
 
-**No MCP server was used to build this app, and none is configured in the repository.** Kiro protects `.kiro/settings/` from agent writes, so the agent could not add a project config, and it did not work around that.
+**Possession ships an MCP server** ([`mcp/server.ts`](../mcp/server.ts), documented in [MCP.md](MCP.md)). It gives an agent such as Kiro read-only tools over a House, using the same deterministic engine as the app, so the verdicts and numbers match exactly. It exposes no write or approve tool, so agents can investigate but only a human can exorcise. It is tested over a real stdio MCP connection.
 
-Browser verification here used the Playwright test runner directly (50 end-to-end tests) plus a screenshot script, not an MCP server.
+**No MCP server was used to *build* this app.** Kiro protects `.kiro/settings/` from agent writes, so this repository does not ship a Kiro MCP config, and the agent did not work around that. Browser verification here used the Playwright test runner (50 end-to-end tests) and a screenshot script.
 
-Where one would help: a browser MCP lets Kiro drive the running app, which would make a good beat in the demo video (for example, asking Kiro to drop a receipt onto the page and report what the cauldron found). To try it, create `.kiro/settings/mcp.json` yourself:
-
-```json
-{
-  "mcpServers": {
-    "playwright": {
-      "command": "npx",
-      "args": ["-y", "@playwright/mcp@latest", "--headless"],
-      "disabled": false
-    }
-  }
-}
-```
-
-If you use it, say what it did in the Devpost write-up. If you do not, do not claim it.
+To connect Kiro to the Possession server yourself, add the snippet in [MCP.md](MCP.md) to `.kiro/settings/mcp.json`. A browser MCP such as `@playwright/mcp` would also make a good demo beat, letting Kiro drive the running app. Only claim what you actually do on camera.
 
 ## What the process caught
 
