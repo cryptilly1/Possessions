@@ -1,36 +1,106 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Possession
 
-## Getting Started
+**A haunted intelligence system for everything that quietly drains your money or leaves you exposed.**
 
-First, run the development server:
+Subscriptions become **feeders**. Warranties become **wards**. Recalls become **curses**. Receipts become **evidence**. The **Dungeon** investigates, and you **exorcise** what should not survive.
+
+The horror vocabulary is the information architecture, not a skin: each term maps to a real concept (see [docs/PRODUCT.md](docs/PRODUCT.md)), and every scary headline ships with an obvious next action.
+
+> Built for the Kiroween hackathon, Costume Contest category.
+
+## Try it (no login)
+
+The hosted demo needs no account. It opens a seeded House that lives only in your browser. **Reset demo** in the sidebar restores the story.
+
+A 3-minute path through it:
+
+1. **The House** (`/house`): vitality, monthly drain ($50.96), and something moving.
+2. **Enter the Dungeon**, then the **Feeding Room**: Adobe Creative Cloud has been paid for 9 months without use. Verdict: `SAFE TO EXORCISE`, with a cancel-before date.
+3. **Rites** (`/dungeon/rites`): approve, let the agent prepare the packet, then execute. Only a human can execute a high-risk rite. The money lands in the **Graveyard**.
+4. **Wards** (`/wards`): the MacBook's warranty expires in 18 days.
+5. **Curses** (`/curses`): a laptop adapter matched to a real CPSC recall.
+6. **The Cauldron Rite**: drag any receipt image onto the page. The app becomes an underground dungeon, the Exorcist stirs while the document is actually read, details rise as gems, and a prefilled form appears.
+7. **The Confessor** (header button): ask what is draining you, what you can exorcise, or say "I just bought…".
+
+## What is real
+
+| Area | Status |
+|---|---|
+| House, Quick Summon, Feeders, Wards, Curses, Rituals, Graveyard | Built |
+| Dungeon: Feeding, Evidence and Graveyard rooms, alerts, re-scan | Built |
+| Rites board with agent inbox and human-only execution | Built |
+| Confessor (Groq, tools, streaming, confirm-before-save, voice input) | Built. Falls back to deterministic answers if the model is down or rate limited |
+| Real recall matching against the CPSC API | Built |
+| Cauldron Rite: drag a receipt, vision-model OCR, review form | Built. PDFs are read as text. Scanned PDFs are not supported |
+| Statement CSV import, found entirely in the browser | Built |
+| Haunts review, Evidence page, Sanctum, plans, onboarding, ghost tour | Built |
+| Accounts (Supabase, email and Google), RLS, private file storage | Built, local mode only |
+| Séance (Gmail), browser extension | **Not built yet** |
+| Family and Organization workspaces | **Not built.** Shown as "Arriving" |
+| Checkout and payments | **Not built.** Plans are selectable for free, limits are still enforced |
+
+Nothing is marked "connected" unless a real connection exists.
+
+## Two run modes, one codebase
+
+`NEXT_PUBLIC_APP_MODE` picks the mode:
+
+- **`judge`** (default, the hosted demo): no accounts, no database. The seeded House is kept in browser storage.
+- **`local`**: real Supabase accounts, database and storage, with row level security. Every page requires a session, and the AI, curse, extraction and account endpoints return 401 without one.
+
+The UI talks to a `HouseRepo` interface. Every change is a plain data operation applied by one pure reducer, so the demo store and the Supabase store cannot drift apart.
+
+## Run it locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local     # fill in what you have; nothing is required for demo mode
+npm run dev                    # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+For `local` mode: create a Supabase project, run `supabase/migrations/0001_init.sql` in its SQL editor, set the Supabase variables and `NEXT_PUBLIC_APP_MODE=local`, then:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run verify:supabase        # proves RLS isolates users and the file bucket is private
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Environment
 
-## Learn More
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_APP_MODE` | `judge` or `local` |
+| `GROQ_API_KEY`, `GROQ_CHAT_MODEL`, `GROQ_VISION_MODEL` | Confessor and document reading. Without a key the app uses deterministic answers |
+| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Optional fallback model |
+| `CONFESS_RATE_LIMIT`, `CONFESS_RATE_WINDOW_SECONDS`, `EXTRACT_RATE_LIMIT` | Per-IP limits |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Local mode |
+| `SUPABASE_SERVICE_ROLE_KEY` | Local mode, server only. Used for account deletion. Never set it on the public demo |
 
-To learn more about Next.js, take a look at the following resources:
+Secrets are read only on the server and are never committed. Only `.env.example` is tracked.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Tests
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm test               # unit tests (Vitest)
+npm run e2e            # end-to-end (Playwright, demo mode, deterministic AI)
+npm run typecheck && npm run lint
+```
 
-## Deploy on Vercel
+The unit tests cover the engine (drain, dormancy, mutations, wards, verdicts, vitality, alerts, rites, rituals), the reducer, both repositories against one shared contract, the Confessor's tools and privacy gating, the API routes, the Cauldron's state machine, CSV analysis, and the auth guard. The end-to-end suite walks the demo story.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The automated suite uses a labelled stand-in for the document reader. The live vision model was verified separately by hand with real images.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## How it works
+
+- **Engine** (`lib/engine`): pure, deterministic, tested. The language model explains; it never computes or invents a number.
+- **Human gates**: agents propose and prepare. A rite cannot reach `done` without approval, and high-risk rites cannot be approved or executed by an agent. This is enforced in the reducer, not the UI.
+- **Confirm before save**: the Confessor's write tools only return proposals. A card asks you to confirm.
+- **Privacy**: Sanctum controls which categories the Confessor can read. Tools refuse hidden categories.
+- **Prompt-injection hygiene**: document text, names and notes are treated as data, trimmed, and wrapped in rules that tell the model to ignore instructions inside them.
+
+## Built with Kiro
+
+The `.kiro/` directory is part of the repo: steering documents for the vocabulary and the human-gate rules, and a hook that re-runs the engine tests whenever engine code is saved.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
