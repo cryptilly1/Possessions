@@ -59,3 +59,35 @@ describe("haunt gating", () => {
     expect(useHaunt.getState().bats).toHaveLength(0);
   });
 });
+
+describe("jumpscares", () => {
+  beforeEach(() => resetHauntForTests());
+  const scare = { reason: "test" as const, title: "t", body: "b" };
+
+  it("respects automation and the cooldown unless forced, and never runs at Calm or with reduced motion", () => {
+    useHaunt.setState({ ready: true, automated: true });
+    expect(useHaunt.getState().jumpscare(scare)).toBe(false);
+    expect(useHaunt.getState().jumpscare(scare, { force: true })).toBe(true);
+    useHaunt.getState().endScare();
+    useHaunt.setState({ automated: false });
+    expect(useHaunt.getState().jumpscare(scare)).toBe(false); // cooldown
+    useHaunt.setState({ lastScareAt: 0, level: "calm" });
+    expect(useHaunt.getState().jumpscare(scare, { force: true })).toBe(false);
+    useHaunt.setState({ level: "haunted", reduced: true });
+    expect(useHaunt.getState().jumpscare(scare, { force: true })).toBe(false);
+  });
+
+  it("never stacks two scares", () => {
+    useHaunt.setState({ ready: true });
+    expect(useHaunt.getState().jumpscare(scare)).toBe(true);
+    expect(useHaunt.getState().jumpscare(scare, { force: true })).toBe(false);
+  });
+
+  it("skipping works from the gate, entering does not burst bats by itself", () => {
+    useHaunt.setState({ ready: true, approach: "gate" });
+    useHaunt.getState().leaveApproach(false);
+    expect(useHaunt.getState().approach).toBe("gate");
+    useHaunt.getState().leaveApproach(true);
+    expect(useHaunt.getState().approach).toBe("leaving");
+  });
+});

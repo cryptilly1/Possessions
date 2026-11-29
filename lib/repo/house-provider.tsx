@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { cue } from "@/lib/haunt/audio";
 import { toast } from "sonner";
 import type { HouseOp, OpResult } from "@/lib/domain/ops";
 import type { HouseSnapshot } from "@/lib/domain/types";
@@ -86,6 +87,7 @@ export function HouseProvider({ children, repoFactory = createRepo }: { children
       setNow(new Date());
       for (const ev of result.events) {
         if (ev.type === "exorcism.completed") {
+          cue.exorcism();
           toast.success(`${ev.name} defeated`, {
             description: `${formatMoney(ev.recoveredMinor, ev.currency)} a year recovered.`,
           });

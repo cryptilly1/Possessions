@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { play, preload } from "@/lib/haunt/audio";
 import { useHaunt } from "@/lib/haunt/store";
 
 /** Stars at fixed positions so server and client agree. */
@@ -151,14 +152,33 @@ export function Approach() {
   const phase = useHaunt((s) => s.approach);
   const leave = useHaunt((s) => s.leaveApproach);
   const finish = useHaunt((s) => s.finishApproach);
+  const enter = useHaunt((s) => s.enterHouse);
+  const enterRef = React.useRef<HTMLButtonElement>(null);
 
-  // Timeline: walk up for 4.6s, the door opens, fade out.
+  // The gate: a still night until the visitor chooses to walk in. Their click is what lets the House speak.
+  React.useEffect(() => {
+    if (phase !== "gate") return;
+    enterRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") leave(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [phase, leave]);
+
+  // Timeline: walk up for 4.6s, thunder, the door creaks open, fade out.
   React.useEffect(() => {
     if (phase !== "walking") return;
+    preload(["bats", "wings", "door", "thunder"]);
+    const steps = play("footsteps", { volume: 0.75, duration: 4.8 });
+    play("owl", { volume: 0.3, at: 0.4, reverb: 0.6, pan: -0.7, duration: 3 });
+    play("thunder", { volume: 0.85, at: 1.95, reverb: 0.3 });
+    play("door", { volume: 0.8, at: 3.7, reverb: 0.5 });
     const t = window.setTimeout(() => leave(false), 4600);
     const onKey = () => leave(true);
     window.addEventListener("keydown", onKey);
     return () => {
+      steps.stop(0.3);
       window.clearTimeout(t);
       window.removeEventListener("keydown", onKey);
     };
@@ -171,6 +191,7 @@ export function Approach() {
   }, [phase, finish]);
 
   if (phase === "idle" || phase === "done") return null;
+  const gate = phase === "gate";
 
   return (
     <div
@@ -179,24 +200,48 @@ export function Approach() {
       data-phase={phase}
       role="dialog"
       aria-label="Approaching the House"
-      onClick={() => leave(true)}
+      onClick={() => !gate && leave(true)}
     >
       <div className={phase === "leaving" ? "approach-fade h-full w-full" : "h-full w-full"}>
-        <div className="approach-zoom h-full w-full">
-          <div className="approach-bob h-full w-full">
+        {gate ? (
+          <div className="approach-still h-full w-full">
             <Scene />
           </div>
-        </div>
-        <div className="approach-light" />
-        <div className="approach-lightning" />
+        ) : (
+          <>
+            <div className="approach-zoom h-full w-full">
+              <div className="approach-bob h-full w-full">
+                <Scene />
+              </div>
+            </div>
+            <div className="approach-light" />
+            <div className="approach-lightning" />
+          </>
+        )}
         <div className="pointer-events-none absolute inset-x-0 top-[14%] flex flex-col items-center gap-3 text-center">
-          <p className="approach-title font-display text-3xl tracking-[0.5em] text-[#ece6cf] md:text-5xl">POSSESSION</p>
-          <p className="approach-sub font-display text-sm tracking-[0.3em] text-[#c9bfa3]/80 md:text-base">
+          <p className={(gate ? "approach-title-still" : "approach-title") + " font-display text-3xl tracking-[0.5em] text-[#ece6cf] md:text-5xl"}>POSSESSION</p>
+          <p className={(gate ? "approach-sub-still" : "approach-sub") + " font-display text-sm tracking-[0.3em] text-[#c9bfa3]/80 md:text-base"}>
             Someone left the door open…
           </p>
         </div>
         <div className="approach-vignette" />
       </div>
+      {gate && (
+        <div className="absolute inset-x-0 bottom-[12%] flex flex-col items-center gap-3">
+          <button
+            ref={enterRef}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              enter();
+            }}
+            className="approach-enter font-display rounded-sm border border-[#e8862a]/60 bg-black/50 px-7 py-3 text-sm tracking-[0.35em] text-[#ece6cf] uppercase hover:bg-[#e8862a]/15 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e8862a]"
+          >
+            Enter, if you dare
+          </button>
+          <p className="text-[0.7rem] tracking-[0.2em] text-white/50 uppercase">Best with sound on</p>
+        </div>
+      )}
       <button
         type="button"
         onClick={(e) => {

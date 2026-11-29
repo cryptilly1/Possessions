@@ -24,9 +24,11 @@ test("the approach plays the first time the app opens and Skip drops you into th
   await expect(page.getByTestId("approach")).toHaveCount(0);
 });
 
-test("the approach ends on its own with bats pouring out of the door", async ({ page }) => {
+test("entering walks up to the House, then bats pour out of the door", async ({ page }) => {
   await page.goto("/house?haunt=1");
-  await expect(page.getByTestId("approach")).toBeVisible();
+  await expect(page.getByTestId("approach")).toHaveAttribute("data-phase", "gate");
+  await page.getByRole("button", { name: "Enter, if you dare" }).click();
+  await expect(page.getByTestId("approach")).toHaveAttribute("data-phase", "walking");
   await expect(page.getByTestId("bat").first()).toBeVisible({ timeout: 9000 });
   await expect(page.getByTestId("approach")).toBeHidden({ timeout: 4000 });
 });
@@ -54,12 +56,12 @@ test("opening the Dungeon for the first time releases bats", async ({ page }) =>
   await expect(page.getByTestId("bat").first()).toBeVisible();
 });
 
-test("Scare me in the Sanctum fires bats on demand, and the fright level persists", async ({ page }) => {
+test("Release the bats fires on demand, and the fright level persists", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("possession:approach", "1"));
   await page.goto("/sanctum?haunt=1");
   await page.getByRole("tab", { name: /appearance/i }).click();
   await page.getByRole("radio", { name: "terrifying" }).click();
-  await page.getByRole("button", { name: "Scare me" }).click();
+  await page.getByRole("button", { name: "Release the bats" }).click();
   await expect(page.getByTestId("bat").first()).toBeVisible();
   await page.reload();
   await page.getByRole("tab", { name: /appearance/i }).click();
@@ -84,4 +86,32 @@ test("Replay the approach in the Sanctum plays the welcome scene again", async (
   await expect(page.getByTestId("approach")).toBeVisible();
   await page.getByTestId("approach").getByRole("button", { name: "Skip" }).click();
   await expect(page.getByTestId("approach")).toBeHidden({ timeout: 5000 });
+});
+
+test("Scare me: the face comes out of the dark, then the House apologises and gives one clear next step", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("possession:approach", "1"));
+  await page.goto("/sanctum?haunt=1");
+  await page.getByRole("tab", { name: /appearance/i }).click();
+  await page.getByRole("button", { name: "Scare me" }).click();
+  const scare = page.getByTestId("jumpscare");
+  await expect(scare).toHaveAttribute("data-phase", "face");
+  await expect(scare).toHaveAttribute("data-phase", "card", { timeout: 6000 });
+  await expect(page.getByRole("alertdialog")).toContainText("Got you.");
+  await page.getByRole("button", { name: "Fair enough" }).click();
+  await expect(scare).toHaveCount(0);
+});
+
+test("reduced motion never gets a jumpscare, even on request", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => localStorage.setItem("possession:approach", "1"));
+  await page.goto("/sanctum?haunt=1");
+  await page.getByRole("tab", { name: /appearance/i }).click();
+  await expect(page.getByRole("button", { name: "Scare me" })).toBeDisabled();
+});
+
+test("the header mutes the House, and the choice persists", async ({ page }) => {
+  await page.goto("/house");
+  await page.getByRole("button", { name: "Mute the House" }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Let the House speak" })).toBeVisible();
 });

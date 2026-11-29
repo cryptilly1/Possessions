@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import * as React from "react";
+import { cue, play } from "@/lib/haunt/audio";
 import { FileText, SkipForward, X } from "lucide-react";
 import { toast } from "sonner";
 import { CauldronScene, POT, type SceneMood } from "@/components/art/cauldron-scene";
@@ -145,6 +146,17 @@ export function CauldronRite() {
   }, [phase === "closed"]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const positions = arcPositions(gems.length, POT.x, POT.y);
+  // The pot boils for as long as the ritual runs; a drop of chains when it starts, a laugh if it chokes.
+  const boiling = phase === "absorbing" || phase === "stirring" || phase === "emitting";
+  React.useEffect(() => {
+    if (!boiling) return;
+    const v = play("cauldron", { volume: 0.55, loop: true, fadeIn: 0.6, reverb: 0.3 });
+    return () => v.stop(0.8);
+  }, [boiling]);
+  React.useEffect(() => {
+    if (phase === "error") cue.laugh();
+  }, [phase]);
+
   const caption = CAPTION[phase];
   const animating = phase === "absorbing" || phase === "stirring" || phase === "emitting";
 

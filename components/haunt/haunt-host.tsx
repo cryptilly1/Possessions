@@ -2,9 +2,11 @@
 
 import { usePathname } from "next/navigation";
 import * as React from "react";
+import { cue } from "@/lib/haunt/audio";
 import { hauntEnabled, useHaunt } from "@/lib/haunt/store";
 import { Approach } from "./approach";
 import { BatOverlay } from "./bats";
+import { Jumpscare } from "./jumpscare";
 
 const DUNGEON_KEY = "possession:dungeon-visits";
 
@@ -41,8 +43,30 @@ export function HauntHost() {
     } catch {
       // Without storage, treat every visit as the first.
     }
-    if (visits === 0 || level === "terrifying" || Math.random() < 1 / 3) burst("dungeon");
+    if (visits === 0 || level === "terrifying" || Math.random() < 1 / 3) {
+      burst("dungeon");
+      cue.dungeon();
+    }
   }, [pathname, enabled, level, burst]);
+
+  // `?scare=1` fires the jumpscare on demand, for recording the demo. It still needs one click first, for audio.
+  React.useEffect(() => {
+    if (!ready) return;
+    if (!new URLSearchParams(window.location.search).has("scare")) return;
+    const go = () => {
+      window.removeEventListener("pointerdown", go);
+      window.setTimeout(
+        () =>
+          useHaunt.getState().jumpscare(
+            { reason: "test", title: "Got you.", body: "That is the worst it gets. Scares only come from real things: a recall on something you own, or a House left alone too long.", action: { label: "Fair enough" } },
+            { force: true },
+          ),
+        900,
+      );
+    };
+    window.addEventListener("pointerdown", go);
+    return () => window.removeEventListener("pointerdown", go);
+  }, [ready]);
 
   // Ambient flock. Rare, never while the tab is hidden.
   React.useEffect(() => {
@@ -63,6 +87,7 @@ export function HauntHost() {
     <>
       <Approach />
       <BatOverlay />
+      <Jumpscare />
     </>
   );
 }

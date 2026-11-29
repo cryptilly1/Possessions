@@ -252,3 +252,32 @@ html[data-approach="pending"] body > *:not(.approach-root) { visibility: hidden;
 }
 .drawer-omen[data-omen="dire"] .drawer-omen-glow { animation-duration: 1.6s; }
 @media (prefers-reduced-motion: reduce) { .drawer-omen-glow { animation: none; } }
+
+/* ---------- Approach gate ---------- */
+.approach-still { animation: approach-bob 3.6s ease-in-out infinite alternate; }
+.approach-title-still { text-shadow: 0 0 28px rgba(236, 230, 207, 0.35); animation: approach-text-in 1.6s ease 0.2s both; }
+.approach-sub-still { animation: approach-text-in 1.6s ease 0.9s both; }
+@keyframes approach-text-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.approach-enter { box-shadow: 0 0 40px -8px rgba(232, 134, 42, 0.6); animation: approach-text-in 1.4s ease 1.4s both, pulse-slow 3s ease-in-out 2.8s infinite; }
+
+/* ---------- Jumpscare ---------- */
+.jumpscare-face canvas { image-rendering: auto; filter: blur(0.5px) contrast(1.15); }
+/* One red swell under the face. Not a strobe. */
+.jumpscare-red { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: 0;
+  background: radial-gradient(circle at 50% 50%, transparent 30%, rgba(120, 0, 0, 0.85) 100%);
+  animation: scare-red 1.6s ease-out 0.5s forwards; }
+@keyframes scare-red { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0.6; } }
+.jumpscare-after { animation: scare-after 0.5s ease-out both; }
+@keyframes scare-after { from { opacity: 0; } to { opacity: 1; } }
+.jumpscare-card { animation: scare-card 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.1s both; box-shadow: 0 0 60px -10px color-mix(in oklch, var(--blood) 60%, transparent); }
+@keyframes scare-card { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
+
+/* ---------- Idle creep: the room closes in ---------- */
+.idle-creep { position: fixed; inset: 0; z-index: 75; pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, transparent 10%, rgba(0, 0, 0, 0.92) 75%);
+  animation: creep 6.5s ease-in forwards; }
+@keyframes creep { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .approach-still, .approach-enter, .approach-title-still, .approach-sub-still { animation: none !important; }
+}

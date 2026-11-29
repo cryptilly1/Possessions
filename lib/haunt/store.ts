@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { cue, readSoundPref, setSoundEnabled, startAmbient, stopAmbient, unlock } from "./audio";
 
 /**
  * Fright level controls every scare. Calm is a plain app. Haunted is the default.
@@ -83,7 +84,20 @@ export function makeBurst(kind: BurstKind, level: FrightLevel): Bat[] {
   }
 }
 
-export type ApproachPhase = "idle" | "walking" | "leaving" | "done";
+export type ApproachPhase = "idle" | "gate" | "walking" | "leaving" | "done";
+
+/** What a jumpscare is about, and the easy next step shown the moment it ends. */
+export interface Scare {
+  id: number;
+  reason: "curse" | "idle" | "test";
+  title: string;
+  body: string;
+  action?: { label: string; href?: string };
+}
+export type ScareInput = Omit<Scare, "id">;
+
+/** At most one unrequested jumpscare in this window. */
+export const SCARE_COOLDOWN_MS = 120_000;
 
 interface HauntState {
   level: FrightLevel;
@@ -95,6 +109,11 @@ interface HauntState {
   /** The walk up to the House. Plays the first time this browser opens the app. */
   approach: ApproachPhase;
   bats: Bat[];
+  sound: boolean;
+  scare: Scare | null;
+  /** The idle scare is building: heartbeat, darkening. Moving cancels it. */
+  creeping: boolean;
+  lastScareAt: number;
   /** Increments with every burst so the overlay restarts its animation. */
   burstKey: number;
   /** A one-shot red vignette that goes with a scare. */
@@ -108,6 +127,12 @@ interface HauntState {
   /** Sanctum's "Replay the approach". Plays on request, whatever the fright level. */
   replayApproach: () => void;
   clearBats: () => void;
+  setSound: (on: boolean) => void;
+  /** The click that opens the House. Unlocks audio and starts the walk. */
+  enterHouse: () => void;
+  jumpscare: (s: ScareInput, opts?: { force?: boolean }) => boolean;
+  endScare: () => void;
+  setCreeping: (on: boolean) => void;
 }
 
 export const hauntEnabled = (s: Pick<HauntState, "ready" | "level" | "reduced" | "automated">) =>
@@ -132,6 +157,10 @@ export const useHaunt = create<HauntState>((set, get) => ({
   ready: false,
   approach: "idle",
   bats: [],
+  sound: true,
+  scare: null,
+  creeping: false,
+  lastScareAt: 0,
   burstKey: 0,
   flashKey: 0,
 
@@ -158,22 +187,61 @@ export const useHaunt = create<HauntState>((set, get) => ({
     } else {
       document.documentElement.removeAttribute("data-approach");
     }
-    set({ ...next, approach: play ? "walking" : "done" });
+    set({ ...next, sound: readSoundPref(), approach: play ? "gate" : "done" });
+    // Any first click or key unlocks audio, so ambience can start even when the approach is skipped.
+    const first = () => {
+      window.removeEventListener("pointerdown", first, true);
+      window.removeEventListener("keydown", first, true);
+      if (unlock() && hauntEnabled(get())) startAmbient();
+    };
+    window.addEventListener("pointerdown", first, true);
+    window.addEventListener("keydown", first, true);
   },
 
   leaveApproach: (skipped) => {
-    if (get().approach !== "walking") return;
+    const ph = get().approach;
+    if (ph !== "walking" && !(ph === "gate" && skipped)) return;
     if (typeof document !== "undefined") document.documentElement.removeAttribute("data-approach");
     set({ approach: "leaving" });
-    if (!skipped) get().burst("enter");
+    if (!skipped) get().burst("enter", { force: true });
   },
 
   finishApproach: () => set({ approach: "done" }),
 
   replayApproach: () => {
     if (get().approach === "walking" || get().approach === "leaving") return;
+    unlock();
     set({ approach: "walking" });
   },
+
+  enterHouse: () => {
+    if (get().approach !== "gate") return;
+    unlock();
+    set({ approach: "walking" });
+  },
+
+  setSound: (on) => {
+    setSoundEnabled(on);
+    set({ sound: on });
+    if (on && hauntEnabled(get())) startAmbient();
+    if (!on) stopAmbient();
+  },
+
+  jumpscare: (input, opts) => {
+    const st = get();
+    if (st.scare) return false;
+    // A jumpscare is fast motion. Reduced motion and Calm never get one, even on request.
+    if (!st.ready || st.reduced || st.level === "calm") return false;
+    if (!opts?.force) {
+      if (st.automated) return false;
+      if (Date.now() - st.lastScareAt < SCARE_COOLDOWN_MS) return false;
+    }
+    set({ scare: { ...input, id: Date.now() }, lastScareAt: Date.now(), creeping: false });
+    return true;
+  },
+
+  endScare: () => set({ scare: null }),
+  setCreeping: (creeping) => set({ creeping }),
 
   setLevel: (level) => {
     try {
@@ -188,6 +256,8 @@ export const useHaunt = create<HauntState>((set, get) => ({
     const s = get();
     const allowed = opts?.force ? s.ready && !s.reduced && s.level !== "calm" : hauntEnabled(s);
     if (!allowed) return;
+    if (kind === "cross") cue.batCross();
+    else cue.batBurst();
     set((cur) => ({
       bats: makeBurst(kind, cur.level),
       burstKey: cur.burstKey + 1,
@@ -201,5 +271,5 @@ export const useHaunt = create<HauntState>((set, get) => ({
 /** Test seam: lets unit tests start from a clean store. */
 export function resetHauntForTests() {
   initialised = false;
-  useHaunt.setState({ level: "haunted", reduced: false, automated: false, ready: false, approach: "idle", bats: [], burstKey: 0, flashKey: 0 });
+  useHaunt.setState({ level: "haunted", reduced: false, automated: false, ready: false, approach: "idle", bats: [], burstKey: 0, flashKey: 0, scare: null, creeping: false, lastScareAt: 0, sound: true });
 }

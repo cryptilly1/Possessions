@@ -3,6 +3,7 @@
 import { ScanSearch } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
+import { useHaunt } from "@/lib/haunt/store";
 import { Button } from "@/components/ui/button";
 import type { Curse } from "@/lib/domain/types";
 import { ownedObjects } from "@/lib/curses/cpsc";
@@ -35,7 +36,20 @@ export function useCurseScan() {
         const data = (await res.json()) as { curses: Omit<Curse, "houseId">[]; checked: number; live: boolean };
         const known = new Set(snapshot.curses.map((c) => c.id));
         const fresh = data.curses.filter((c) => !known.has(c.id));
-        if (fresh.length) await apply({ type: "curse.upsert", curses: fresh });
+        if (fresh.length) {
+          const r = await apply({ type: "curse.upsert", curses: fresh });
+          // A recall on something you own is the one thing worth a real fright. Then the way out, at once.
+          const first = fresh[0];
+          const owner = snapshot.possessions.find((p) => p.id === first.possessionId);
+          if (r.ok && owner) {
+            useHaunt.getState().jumpscare({
+              reason: "curse",
+              title: fresh.length === 1 ? `Your ${owner.name} is cursed.` : `${fresh.length} of your things are cursed.`,
+              body: `${first.title}. ${first.remedy ?? first.hazard}`,
+              action: { label: "See what to do", href: "/curses" },
+            });
+          }
+        }
         if (!opts?.quiet) {
           toast(fresh.length ? `${fresh.length} new curse${fresh.length === 1 ? "" : "s"} detected` : "No new curses", {
             description: `Checked ${data.checked} object${data.checked === 1 ? "" : "s"} against CPSC recalls${data.live ? "" : " (offline copy)"}.`,

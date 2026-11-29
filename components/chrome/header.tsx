@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, MessageCircleWarning, Plus, Search } from "lucide-react";
+import { Menu, MessageCircleWarning, Plus, Search, Volume2, VolumeX } from "lucide-react";
+import { useHaunt } from "@/lib/haunt/store";
 import { VitalityVial } from "@/components/art/vitality-vial";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useHouse, useIntel } from "@/lib/repo/house-provider";
@@ -72,8 +73,21 @@ export function Header({ onMenu }: { onMenu: () => void }) {
           <Plus /> <span className="hidden sm:inline">Quick Summon</span>
           <span className="sm:hidden">Summon</span>
         </Button>
+        <SoundToggle />
         <ThemeToggle />
       </div>
     </header>
+  );
+}
+
+function SoundToggle() {
+  const sound = useHaunt((s) => s.sound);
+  const setSound = useHaunt((s) => s.setSound);
+  const calm = useHaunt((s) => s.level === "calm");
+  if (calm) return null;
+  return (
+    <Button variant="ghost" size="icon" aria-label={sound ? "Mute the House" : "Let the House speak"} aria-pressed={!sound} title={sound ? "Mute" : "Sound on"} onClick={() => setSound(!sound)}>
+      {sound ? <Volume2 /> : <VolumeX />}
+    </Button>
   );
 }
