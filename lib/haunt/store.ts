@@ -92,7 +92,7 @@ interface HauntState {
   /** Browser automation (Playwright) opens pages without scares, unless the URL has ?haunt=1. */
   automated: boolean;
   ready: boolean;
-  /** The walk up to the House that opens a session. */
+  /** The walk up to the House. Plays the first time this browser opens the app. */
   approach: ApproachPhase;
   bats: Bat[];
   /** Increments with every burst so the overlay restarts its animation. */
@@ -105,6 +105,8 @@ interface HauntState {
   /** Ends the walk. The door opens and bats pour out, unless the visitor skipped. */
   leaveApproach: (skipped: boolean) => void;
   finishApproach: () => void;
+  /** Sanctum's "Replay the approach". Plays on request, whatever the fright level. */
+  replayApproach: () => void;
   clearBats: () => void;
 }
 
@@ -142,16 +144,16 @@ export const useHaunt = create<HauntState>((set, get) => ({
     const next = { level: readLevel(), reduced: mq.matches, automated: navigator.webdriver === true && !forced, ready: true };
     let seen = false;
     try {
-      seen = window.sessionStorage.getItem(APPROACH_KEY) === "1";
+      seen = window.localStorage.getItem(APPROACH_KEY) === "1";
     } catch {
       seen = false;
     }
     const play = hauntEnabled(next) && !seen;
     if (play) {
       try {
-        window.sessionStorage.setItem(APPROACH_KEY, "1");
+        window.localStorage.setItem(APPROACH_KEY, "1");
       } catch {
-        // Without storage the walk may repeat on reload. Harmless.
+        // Without storage the walk may repeat on the next visit. Harmless.
       }
     } else {
       document.documentElement.removeAttribute("data-approach");
@@ -167,6 +169,11 @@ export const useHaunt = create<HauntState>((set, get) => ({
   },
 
   finishApproach: () => set({ approach: "done" }),
+
+  replayApproach: () => {
+    if (get().approach === "walking" || get().approach === "leaving") return;
+    set({ approach: "walking" });
+  },
 
   setLevel: (level) => {
     try {

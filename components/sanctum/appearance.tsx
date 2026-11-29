@@ -22,6 +22,7 @@ export function AppearanceSection() {
   const level = useHaunt((s) => s.level);
   const setLevel = useHaunt((s) => s.setLevel);
   const burst = useHaunt((s) => s.burst);
+  const replayApproach = useHaunt((s) => s.replayApproach);
   const LEVEL_HINT: Record<FrightLevel, string> = {
     calm: "No bats, no approach scene, no startles.",
     haunted: "Bats now and then, and the walk up to the House.",
@@ -55,6 +56,11 @@ export function AppearanceSection() {
             Scare me
           </Button>
         </div>
+      </Row>
+      <Row label="Welcome scene" hint="The walk up to the House plays the first time you open the app.">
+        <Button size="sm" variant="outline" onClick={replayApproach}>
+          Replay the approach
+        </Button>
       </Row>
       <Row label="Motion" hint="Creatures, flames, bats and the cauldron follow your device setting. Reduced motion turns every scare off.">
         <span className="text-sm text-muted-foreground" data-testid="motion-state">

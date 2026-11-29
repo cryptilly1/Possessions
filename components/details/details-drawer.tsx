@@ -1,0 +1,330 @@
+"use client";
+
+import Link from "next/link";
+import { Bell, ExternalLink, FileText, MessageCircle, Pencil, Skull, Swords } from "lucide-react";
+import * as React from "react";
+import { Creature } from "@/components/art/creature";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import type { Feeder, HouseSnapshot, Possession } from "@/lib/domain/types";
+import {
+  computeRituals,
+  estimatedValueMinor,
+  expiryStatus,
+  feederMonthly,
+  feederVerdict,
+  formatDate,
+  formatMoney,
+  isVisible,
+  lifetimeSpend,
+  monthsActive,
+  nextRenewal,
+  usageContext,
+  usageState,
+  wardStatus,
+} from "@/lib/engine";
+import { creatureFor, KIND_LABEL, SUBTYPE_LABEL, summarize, TONE_CLASS } from "@/lib/presentation";
+import { useHouse } from "@/lib/repo/house-provider";
+import { useUi } from "@/lib/ui-store";
+import { cn } from "@/lib/utils";
+import { DrawerOmen, omenFor } from "./drawer-omen";
+
+const CYCLE: Record<Feeder["cycle"], string> = { weekly: "week", monthly: "month", quarterly: "quarter", yearly: "year" };
+const USAGE: Record<ReturnType<typeof usageState>, string> = {
+  in_use: "In use",
+  dormant: "Dormant",
+  unknown: "The House can't tell",
+};
+
+function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
+  const shown = rows.filter(([, v]) => v !== undefined && v !== null && v !== "");
+  if (shown.length === 0) return null;
+  return (
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+      {shown.map(([k, v]) => (
+        <div key={k} className="min-w-0">
+          <dt className="text-[0.65rem] uppercase tracking-[0.16em] text-muted-foreground">{k}</dt>
+          <dd className="truncate tabular-nums">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Block({ title, icon: Icon, count, children }: { title: string; icon: React.ElementType; count?: number; children: React.ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h3 className="flex items-center gap-2 font-display text-sm tracking-[0.14em] text-muted-foreground uppercase">
+        <Icon className="size-3.5" /> {title}
+        {count !== undefined && <span className="text-xs tabular-nums">{count}</span>}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+function FeederBody({ f, snapshot, now }: { f: Feeder; snapshot: HouseSnapshot; now: Date }) {
+  const v = feederVerdict(f, snapshot, now);
+  const renewal = nextRenewal(f, now);
+  const history = f.priceHistory ?? [];
+  const tone = v.kind === "safe_to_exorcise" ? "border-blood/60 bg-blood/10" : v.kind === "keep" ? "border-ecto/40 bg-ecto/5" : "border-ember/50 bg-ember/10";
+  return (
+    <>
+      <div className={cn("rounded-md border p-3", tone)} data-testid="drawer-verdict">
+        <p className="font-display text-sm tracking-[0.18em]">{v.headline}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{v.reason}</p>
+        <p className="mt-2 text-sm">{v.action}</p>
+      </div>
+      <Facts
+        rows={[
+          ["Costs", `${formatMoney(f.amountMinor, f.currency)} / ${CYCLE[f.cycle]}`],
+          ["Drain", `${formatMoney(feederMonthly(f), f.currency)} / month`],
+          ["Lifetime consumed", formatMoney(lifetimeSpend(f, now), f.currency)],
+          ["Fed for", `${monthsActive(f, now)} months`],
+          ["Started", formatDate(f.startedAt)],
+          ["Next renewal", f.status === "active" && renewal ? formatDate(renewal) : undefined],
+          ["Usage", f.status === "active" ? USAGE[usageState(f, now, usageContext(snapshot))] : undefined],
+          ["Last used", f.lastUsedAt ? formatDate(f.lastUsedAt) : undefined],
+          ["Trial ends", f.trialEndsAt ? formatDate(f.trialEndsAt) : undefined],
+          ["Locked in until", f.commitmentEndsAt ? formatDate(f.commitmentEndsAt) : undefined],
+          ["Recovered", f.recoveredMinor ? formatMoney(f.recoveredMinor, f.currency) : undefined],
+        ]}
+      />
+      {history.length > 1 && (
+        <Block title="Price history" icon={Bell}>
+          <ol className="space-y-1 text-sm">
+            {history.map((h, i) => (
+              <li key={h.at + i} className="flex justify-between gap-2 tabular-nums">
+                <span className="text-muted-foreground">{formatDate(h.at)}</span>
+                <span>{formatMoney(h.amountMinor, f.currency)}</span>
+              </li>
+            ))}
+          </ol>
+        </Block>
+      )}
+      {(f.cancelUrl || f.cancelSteps?.length) && f.status === "active" ? (
+        <Block title="The way out" icon={Swords}>
+          {f.cancelSteps?.length ? (
+            <ol className="list-decimal space-y-1 pl-5 text-sm">
+              {f.cancelSteps.map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ol>
+          ) : null}
+          {f.cancelUrl && (
+            <a href={f.cancelUrl} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-sm text-blood underline-offset-4 hover:underline">
+              Cancellation page <ExternalLink className="size-3" />
+            </a>
+          )}
+        </Block>
+      ) : null}
+    </>
+  );
+}
+
+function ProtectionBody({ p, now }: { p: Exclude<Possession, Feeder>; now: Date }) {
+  if (p.kind === "ward") {
+    const st = wardStatus(p, now);
+    const value = estimatedValueMinor(p, now);
+    return (
+      <>
+        <p className="text-sm text-muted-foreground">{st.message}</p>
+        <Facts
+          rows={[
+            ["Provider", p.provider],
+            ["Covered from", formatDate(p.startsAt)],
+            ["Expires", formatDate(p.expiresAt)],
+            ["Days left", st.daysLeft >= 0 ? String(st.daysLeft) : undefined],
+            ["Paid", p.purchasePriceMinor !== undefined && p.currency ? formatMoney(p.purchasePriceMinor, p.currency) : undefined],
+            ["Est. value now", value !== null && p.currency ? formatMoney(value, p.currency) : undefined],
+          ]}
+        />
+      </>
+    );
+  }
+  const st = expiryStatus(p, now);
+  return (
+    <Facts
+      rows={[
+        ["Holder", p.kind === "license" ? p.holder : undefined],
+        ["Number", p.kind === "license" ? p.number : undefined],
+        ["Expires", p.expiresAt ? formatDate(p.expiresAt) : "No expiry"],
+        ["Status", st.state === "none" ? undefined : st.state],
+      ]}
+    />
+  );
+}
+
+/** One place to read everything the House knows about a possession. */
+export function DetailsDrawer() {
+  const { snapshot, now } = useHouse();
+  const detailId = useUi((s) => s.detailId);
+  const close = useUi((s) => s.closeDetails);
+  const openSummon = useUi((s) => s.openSummon);
+  const openConfessor = useUi((s) => s.openConfessor);
+
+  const p = detailId ? snapshot.possessions.find((x) => x.id === detailId) : undefined;
+  // Keep the last item while the sheet animates closed.
+  const [shown, setShown] = React.useState<Possession | undefined>(p);
+  if (p && p !== shown) setShown(p);
+  const item = p ?? shown;
+
+  return (
+    <Sheet open={!!p} onOpenChange={(o) => !o && close()}>
+      <SheetContent side="right" className="details-drawer w-full gap-0 p-0 sm:max-w-md" data-testid="details-drawer">
+        {item && <DrawerBody p={item} snapshot={snapshot} now={now} onClose={close} onEdit={() => {
+          close();
+          openSummon({ editId: item.id });
+        }} onAsk={() => {
+          close();
+          openConfessor(`Tell me about ${item.name}. What should I do with it?`);
+        }} />}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function DrawerBody({
+  p,
+  snapshot,
+  now,
+  onClose,
+  onEdit,
+  onAsk,
+}: {
+  p: Possession;
+  snapshot: HouseSnapshot;
+  now: Date;
+  onClose: () => void;
+  onEdit: () => void;
+  onAsk: () => void;
+}) {
+  const c = creatureFor(p, now, snapshot);
+  const s = summarize(p, now, usageContext(snapshot));
+  const evidence = snapshot.evidence.filter((e) => e.possessionId === p.id || p.evidenceIds.includes(e.id));
+  const rituals = computeRituals(snapshot, now).filter((r) => r.possessionId === p.id && r.status !== "done" && isVisible(r, now));
+  const curses = snapshot.curses.filter((x) => x.possessionId === p.id && x.status === "active");
+  const rites = snapshot.rites.filter((r) => r.possessionId === p.id && r.status !== "done" && r.status !== "rejected");
+  const activity = snapshot.activity
+    .filter((a) => a.possessionId === p.id)
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 6);
+  const omen = omenFor(p, now, snapshot);
+
+  return (
+    <div className="flex h-full flex-col">
+      <header className="flex items-start gap-3 border-b border-border p-5 pr-12">
+        <Creature kind={c.kind} state={c.state} className="size-14 shrink-0" />
+        <div className="min-w-0">
+          <SheetTitle className="font-display text-xl tracking-wide">{p.name}</SheetTitle>
+          <SheetDescription>
+            {KIND_LABEL[p.kind]} · {SUBTYPE_LABEL[p.subtype] ?? p.subtype}
+            {p.brand ? ` · ${p.brand}` : ""}
+          </SheetDescription>
+          <Badge variant="outline" className={cn("mt-2 text-[0.62rem] tracking-wider", TONE_CLASS[s.tone])}>
+            {s.status}
+          </Badge>
+        </div>
+      </header>
+
+      <div className="flex-1 space-y-6 overflow-y-auto p-5">
+        {p.kind === "feeder" ? <FeederBody f={p} snapshot={snapshot} now={now} /> : <ProtectionBody p={p} now={now} />}
+
+        {(p.model || p.serial) && (
+          <Facts
+            rows={[
+              ["Model", p.model],
+              ["Serial", p.serial],
+            ]}
+          />
+        )}
+        {p.notes && <p className="whitespace-pre-wrap rounded-md border border-border bg-muted/30 p-3 text-sm">{p.notes}</p>}
+
+        {curses.length > 0 && (
+          <Block title="Curses" icon={Skull} count={curses.length}>
+            <ul className="space-y-2">
+              {curses.map((x) => (
+                <li key={x.id} className="rounded-md border border-blood/50 bg-blood/10 p-3 text-sm">
+                  <p className="font-medium">{x.title}</p>
+                  <p className="mt-1 text-muted-foreground">{x.hazard}</p>
+                  {x.remedy && <p className="mt-1">{x.remedy}</p>}
+                </li>
+              ))}
+            </ul>
+          </Block>
+        )}
+
+        <Block title="Evidence" icon={FileText} count={evidence.length}>
+          {evidence.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No receipts yet. Drop one anywhere to feed the Cauldron.</p>
+          ) : (
+            <ul className="space-y-1 text-sm">
+              {evidence.map((e) => (
+                <li key={e.id} className="flex justify-between gap-2">
+                  <span className="truncate">{e.title}</span>
+                  <span className="shrink-0 text-muted-foreground">{formatDate(e.uploadedAt)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Block>
+
+        {rituals.length > 0 && (
+          <Block title="Rituals" icon={Bell} count={rituals.length}>
+            <ul className="space-y-1 text-sm">
+              {rituals.map((r) => (
+                <li key={r.id} className="flex justify-between gap-2">
+                  <span className="truncate">{r.label}</span>
+                  <span className="shrink-0 text-muted-foreground">{formatDate(r.dueAt)}</span>
+                </li>
+              ))}
+            </ul>
+          </Block>
+        )}
+
+        {rites.length > 0 && (
+          <Block title="Rites" icon={Swords} count={rites.length}>
+            <ul className="space-y-1 text-sm">
+              {rites.map((r) => (
+                <li key={r.id} className="flex justify-between gap-2">
+                  <span className="truncate">{r.title}</span>
+                  <span className="shrink-0 text-xs uppercase tracking-wider text-muted-foreground">{r.status}</span>
+                </li>
+              ))}
+            </ul>
+          </Block>
+        )}
+
+        {activity.length > 0 && (
+          <Block title="Recent movement" icon={Bell}>
+            <ol className="space-y-2 border-l border-border pl-3 text-sm">
+              {activity.map((a) => (
+                <li key={a.id}>
+                  <p>{a.text}</p>
+                  <p className="text-xs text-muted-foreground">{formatDate(a.at)}</p>
+                </li>
+              ))}
+            </ol>
+          </Block>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={onEdit}>
+            <Pencil /> Edit
+          </Button>
+          <Button size="sm" variant="outline" onClick={onAsk}>
+            <MessageCircle /> Ask the Confessor
+          </Button>
+          {p.kind === "feeder" && p.status === "active" && (
+            <Link href={`/dungeon?room=feeding#${p.id}`} onClick={onClose} className={buttonVariants({ size: "sm" })}>
+              <Swords /> Investigate
+            </Link>
+          )}
+        </div>
+      </div>
+
+      <DrawerOmen omen={omen} />
+    </div>
+  );
+}

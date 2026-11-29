@@ -14,6 +14,10 @@ interface UiState {
   endTour: () => void;
   /** Bumped to ask the Cauldron to open its file picker (keyboard and button path for evidence upload). */
   pickNonce: number;
+  /** The possession shown in the details drawer, or null when it is closed. */
+  detailId: string | null;
+  openDetails: (id: string) => void;
+  closeDetails: () => void;
   /** Quick Summon can open straight to a type, or edit an existing possession. */
   summonPreset: { kind?: "feeder" | "ward" | "license" | "relic"; editId?: string } | null;
 
@@ -37,6 +41,9 @@ export const useUi = create<UiState>((set, get) => ({
   summonPreset: null,
   pickNonce: 0,
   tourOpen: false,
+  detailId: null,
+  openDetails: (detailId) => set({ detailId, searchOpen: false }),
+  closeDetails: () => set({ detailId: null }),
   startTour: () => set({ tourOpen: true }),
   endTour: () => set({ tourOpen: false }),
 

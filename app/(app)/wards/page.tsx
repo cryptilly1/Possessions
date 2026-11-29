@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 export default function WardsPage() {
   const { snapshot, now } = useHouse();
   const openSummon = useUi((s) => s.openSummon);
+  const openDetails = useUi((s) => s.openDetails);
   const wards = snapshot.possessions.filter((p): p is Ward => p.kind === "ward");
   const seals = snapshot.possessions.filter((p): p is License | Relic => p.kind === "license" || p.kind === "relic");
 
@@ -44,7 +45,11 @@ export default function WardsPage() {
             <Creature kind={c.kind} state={c.state} className="size-14" title={`${p.name}, ${c.state}`} />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display text-lg tracking-wide">{p.name}</h2>
+                <h2 className="font-display text-lg tracking-wide">
+                  <button type="button" onClick={() => openDetails(p.id)} className="text-left underline-offset-4 hover:underline focus-visible:underline">
+                    {p.name}
+                  </button>
+                </h2>
                 <Badge variant="outline" className={cn("text-[0.62rem] tracking-wider", TONE_CLASS[s.tone])}>
                   {s.status}
                 </Badge>

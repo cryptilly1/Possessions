@@ -143,7 +143,8 @@ function Scene() {
 }
 
 /**
- * The approach: once per session, the app opens on a moonlit walk up to the House.
+ * The approach: the first time this browser opens the app, it starts on a moonlit walk up to the House.
+ * Sanctum can replay it.
  * Click, any key or Skip jumps straight in. Reduced motion and Calm skip it (see the store).
  */
 export function Approach() {

@@ -28,6 +28,7 @@ export function matchesQuery(p: Possession, q: string): boolean {
 export function PossessionsTable() {
   const { snapshot, now, apply } = useHouse();
   const openSummon = useUi((s) => s.openSummon);
+  const openDetails = useUi((s) => s.openDetails);
   const [tab, setTab] = React.useState<Tab>("all");
   const [query, setQuery] = React.useState("");
   const [toDelete, setToDelete] = React.useState<Possession | null>(null);
@@ -83,7 +84,14 @@ export function PossessionsTable() {
               <li key={p.id} className="flex items-center gap-3 px-3 py-2.5" data-testid={`possession-${p.id}`}>
                 <Creature kind={c.kind} state={c.state} className="size-10" />
                 <div className="min-w-0 flex-1">
-                  <p className={cn("truncate font-medium", p.status !== "active" && "text-muted-foreground")}>{p.name}</p>
+                  <button
+                    type="button"
+                    onClick={() => openDetails(p.id)}
+                    className={cn("block max-w-full truncate text-left font-medium underline-offset-4 hover:underline focus-visible:underline", p.status !== "active" && "text-muted-foreground")}
+                    aria-label={`View details for ${p.name}`}
+                  >
+                    {p.name}
+                  </button>
                   <p className="truncate text-xs text-muted-foreground">
                     {KIND_LABEL[p.kind]} · {SUBTYPE_LABEL[p.subtype] ?? p.subtype}
                   </p>

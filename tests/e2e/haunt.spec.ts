@@ -9,7 +9,7 @@ test("automated sessions get no approach scene and no bats by default", async ({
   await expect(page.getByTestId("bat")).toHaveCount(0);
 });
 
-test("the approach plays once per session and Skip drops you into the House", async ({ page }) => {
+test("the approach plays the first time the app opens and Skip drops you into the House", async ({ page }) => {
   await page.goto("/house?haunt=1");
   const approach = page.getByTestId("approach");
   await expect(approach).toBeVisible();
@@ -46,7 +46,7 @@ test("reduced motion turns every scare off", async ({ page }) => {
 });
 
 test("opening the Dungeon for the first time releases bats", async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem("possession:approach", "1"));
+  await page.addInitScript(() => localStorage.setItem("possession:approach", "1"));
   await page.goto("/house?haunt=1");
   await expect(page.getByTestId("monthly-drain")).toBeVisible();
   await page.getByRole("link", { name: "The Dungeon", exact: true }).first().click();
@@ -55,7 +55,7 @@ test("opening the Dungeon for the first time releases bats", async ({ page }) =>
 });
 
 test("Scare me in the Sanctum fires bats on demand, and the fright level persists", async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem("possession:approach", "1"));
+  await page.addInitScript(() => localStorage.setItem("possession:approach", "1"));
   await page.goto("/sanctum?haunt=1");
   await page.getByRole("tab", { name: /appearance/i }).click();
   await page.getByRole("radio", { name: "terrifying" }).click();
@@ -73,4 +73,15 @@ test("pages carry their own scenery", async ({ page }) => {
   await expect(page.getByTestId("scenery-house")).toBeVisible();
   await page.goto("/curses");
   await expect(page.getByTestId("scenery-curses")).toBeVisible();
+});
+
+test("Replay the approach in the Sanctum plays the welcome scene again", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("possession:approach", "1"));
+  await page.goto("/sanctum");
+  await page.getByRole("tab", { name: /appearance/i }).click();
+  await expect(page.getByTestId("approach")).toHaveCount(0);
+  await page.getByRole("button", { name: "Replay the approach" }).click();
+  await expect(page.getByTestId("approach")).toBeVisible();
+  await page.getByTestId("approach").getByRole("button", { name: "Skip" }).click();
+  await expect(page.getByTestId("approach")).toBeHidden({ timeout: 5000 });
 });

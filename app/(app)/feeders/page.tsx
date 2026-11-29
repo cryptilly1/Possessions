@@ -34,6 +34,7 @@ export default function FeedersPage() {
   const { snapshot, now } = useHouse();
   const { drain } = useIntel();
   const openSummon = useUi((s) => s.openSummon);
+  const openDetails = useUi((s) => s.openDetails);
   const feeders = snapshot.possessions.filter((p): p is Feeder => p.kind === "feeder" && p.status === "active");
   const sorted = [...feeders].sort((a, b) => feederMonthly(b) - feederMonthly(a));
 
@@ -73,7 +74,11 @@ export default function FeedersPage() {
                     <Creature kind={c.kind} state={c.state} className="size-16" title={`${f.name}, ${c.state}`} />
                     <div className="min-w-0 flex-1 space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="font-display text-lg tracking-wide">{f.name}</h2>
+                        <h2 className="font-display text-lg tracking-wide">
+                          <button type="button" onClick={() => openDetails(f.id)} className="text-left underline-offset-4 hover:underline focus-visible:underline">
+                            {f.name}
+                          </button>
+                        </h2>
                         {badges.map((b) => (
                           <Badge key={b} variant="outline" className={cn("text-[0.62rem] tracking-wider", BADGE_TONE[b])}>
                             {BADGE_LABEL[b]}

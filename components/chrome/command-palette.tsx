@@ -17,13 +17,6 @@ import { ALL_NAV } from "@/lib/nav";
 import { useHouseContext } from "@/lib/repo/house-provider";
 import { useUi } from "@/lib/ui-store";
 
-const KIND_PAGE = {
-  feeder: "/feeders",
-  ward: "/wards",
-  license: "/wards",
-  relic: "/wards",
-} as const;
-
 const KIND_LABEL = {
   feeder: "Feeder",
   ward: "Ward",
@@ -40,6 +33,7 @@ export function CommandPalette() {
   const openSummon = useUi((s) => s.openSummon);
   const openConfessor = useUi((s) => s.openConfessor);
   const requestEvidencePick = useUi((s) => s.requestEvidencePick);
+  const openDetails = useUi((s) => s.openDetails);
 
   const run = (fn: () => void) => {
     setOpen(false);
@@ -93,7 +87,7 @@ export function CommandPalette() {
                 <CommandItem
                   key={p.id}
                   value={`possession ${p.name} ${p.brand ?? ""} ${KIND_LABEL[p.kind]} ${p.id}`}
-                  onSelect={() => go(KIND_PAGE[p.kind])}
+                  onSelect={() => run(() => openDetails(p.id))}
                 >
                   {p.name}
                   <span className="ml-auto text-xs text-muted-foreground">{KIND_LABEL[p.kind]}</span>

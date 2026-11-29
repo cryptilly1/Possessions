@@ -234,3 +234,21 @@ html[data-approach="pending"] body > *:not(.approach-root) { visibility: hidden;
   .haunt-toast::before { display: none; }
   .haunt-toast[data-type="error"]::after { height: 14px; }
 }
+
+/* ---------- Details drawer ---------- */
+.details-drawer {
+  background:
+    linear-gradient(180deg, color-mix(in oklch, var(--crypt) 60%, var(--popover)) 0%, var(--popover) 30%);
+  box-shadow: -24px 0 60px -20px rgba(0, 0, 0, 0.9);
+}
+.drawer-omen { --omen: #e8862a; background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.55)); }
+.drawer-omen[data-omen="uneasy"] { --omen: #e0a030; }
+.drawer-omen[data-omen="dire"] { --omen: #d8321e; }
+.drawer-omen-glow {
+  position: absolute; inset: auto 10% -40% 10%; height: 120%; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--omen) 45%, transparent), transparent);
+  filter: blur(14px);
+  animation: flicker 3.4s linear infinite;
+}
+.drawer-omen[data-omen="dire"] .drawer-omen-glow { animation-duration: 1.6s; }
+@media (prefers-reduced-motion: reduce) { .drawer-omen-glow { animation: none; } }
