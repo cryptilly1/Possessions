@@ -1,0 +1,236 @@
+/* ======================================================================
+   Haunting. Everything here is decorative and stops for reduced motion.
+   ====================================================================== */
+
+/* ---------- Bats ---------- */
+.bat-fly,
+.bat-cross {
+  position: fixed;
+  color: #0a0612;
+  opacity: 0;
+  will-change: transform, opacity;
+  /* A pale violet rim so the silhouette reads against a dark app. */
+  filter: drop-shadow(0 0 2px rgba(190, 170, 255, 0.85)) drop-shadow(0 0 10px rgba(120, 90, 220, 0.45));
+}
+.bat-fly {
+  left: var(--x);
+  top: var(--y);
+  width: 4rem;
+  animation: bat-out var(--dur) cubic-bezier(0.3, 0.1, 0.9, 0.6) var(--delay) forwards;
+}
+.bat-shape { display: block; height: auto; }
+.bat-eye { filter: drop-shadow(0 0 2px var(--blood)); }
+@keyframes bat-out {
+  0% { transform: translate(-50%, -50%) translate(0, 0) scale(0.05) rotate(0deg); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(var(--s)) rotate(var(--rot)); opacity: 1; }
+}
+.bat-wing-l { animation: flap-l 0.2s ease-in-out infinite alternate; }
+.bat-wing-r { animation: flap-r 0.2s ease-in-out infinite alternate; }
+@keyframes flap-l { from { transform: rotate(20deg) scaleY(1); } to { transform: rotate(-32deg) scaleY(0.72); } }
+@keyframes flap-r { from { transform: rotate(-20deg) scaleY(1); } to { transform: rotate(32deg) scaleY(0.72); } }
+
+.bat-cross { left: 0; animation: bat-cross var(--dur) linear var(--delay) forwards; }
+.bat-cross-rtl { left: auto; right: 0; animation-name: bat-cross-rtl; }
+@keyframes bat-cross {
+  0% { transform: translate(-18vw, 0); opacity: 1; }
+  25% { transform: translate(22vw, var(--bob)); }
+  50% { transform: translate(52vw, calc(var(--bob) * -1)); }
+  75% { transform: translate(82vw, var(--bob)); }
+  100% { transform: translate(120vw, 0); opacity: 1; }
+}
+@keyframes bat-cross-rtl {
+  0% { transform: translate(18vw, 0); opacity: 1; }
+  25% { transform: translate(-22vw, var(--bob)); }
+  50% { transform: translate(-52vw, calc(var(--bob) * -1)); }
+  75% { transform: translate(-82vw, var(--bob)); }
+  100% { transform: translate(-120vw, 0); opacity: 1; }
+}
+
+/* One slow swell of red haze behind the burst. It never flashes quickly. */
+.scare-vignette {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(190, 170, 235, 0.18) 0%, rgba(70, 0, 14, 0.55) 70%, rgba(20, 0, 4, 0.88) 100%);
+  animation: vignette 2.1s ease-out forwards;
+}
+@keyframes vignette { 0% { opacity: 0; } 14% { opacity: 1; } 70% { opacity: 0.7; } 100% { opacity: 0; } }
+
+/* ---------- The approach ---------- */
+html[data-approach="pending"] body { background: #030208; }
+html[data-approach="pending"] body > *:not(.approach-root) { visibility: hidden; }
+
+.approach-zoom { transform-origin: 50% 74%; animation: approach-zoom 4.6s cubic-bezier(0.45, 0, 0.75, 1) forwards; }
+@keyframes approach-zoom { from { transform: scale(1); } to { transform: scale(3.6); } }
+.approach-bob { animation: approach-bob 0.9s ease-in-out infinite alternate; }
+@keyframes approach-bob { from { transform: translateY(0) rotate(-0.15deg); } to { transform: translateY(-7px) rotate(0.15deg); } }
+
+.approach-light {
+  position: absolute; inset: 0; opacity: 0; pointer-events: none;
+  background: radial-gradient(circle at 50% 74%, #fff0b8 0%, #ffb347 9%, rgba(255, 140, 40, 0.35) 28%, transparent 55%);
+  animation: approach-light 4.6s ease-in forwards;
+}
+@keyframes approach-light { 0%, 70% { opacity: 0; } 100% { opacity: 0.95; } }
+
+.approach-lightning { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: #cfd6ff; animation: lightning 0.7s ease-out 1.9s 1 forwards; }
+@keyframes lightning { 0% { opacity: 0; } 12% { opacity: 0.42; } 100% { opacity: 0; } }
+
+.approach-vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 55%, transparent 38%, rgba(0, 0, 0, 0.78) 100%); }
+
+.approach-title { opacity: 0; animation: approach-text 4s ease 0.4s forwards; text-shadow: 0 0 28px rgba(236, 230, 207, 0.35); }
+.approach-sub { opacity: 0; animation: approach-text 3s ease 1.5s forwards; }
+@keyframes approach-text {
+  0% { opacity: 0; transform: translateY(10px); }
+  22% { opacity: 1; transform: none; }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.approach-root[data-phase="leaving"] { pointer-events: none; animation: approach-out 1.2s ease-in forwards; }
+@keyframes approach-out { from { opacity: 1; } to { opacity: 0; } }
+
+.ap-star { animation: twinkle 3s ease-in-out infinite alternate; }
+@keyframes twinkle { from { opacity: 0.25; } to { opacity: 1; } }
+.ap-flicker { animation: flicker 3.1s linear infinite; }
+.ap-flicker-b { animation: flicker 4.3s linear infinite 0.8s; }
+.ap-door { animation: pulse-slow 1.8s ease-in-out infinite; }
+.ap-cloud { animation: ap-cloud 36s ease-in-out infinite alternate; }
+@keyframes ap-cloud { from { transform: translateX(-70px); } to { transform: translateX(70px); } }
+.ap-fog-a { animation: ap-fog 16s ease-in-out infinite alternate; }
+.ap-fog-b { animation: ap-fog 22s ease-in-out infinite alternate-reverse; }
+@keyframes ap-fog { from { transform: translateX(-60px); } to { transform: translateX(60px); } }
+.ap-figure { opacity: 0; animation: ap-figure 4.6s steps(1, end) forwards; }
+@keyframes ap-figure { 0%, 52% { opacity: 0; } 53%, 66% { opacity: 1; } 67%, 100% { opacity: 0; } }
+
+/* ---------- Page scenery ---------- */
+.scenery {
+  position: fixed;
+  inset: auto 0 0 0;
+  height: 38vh;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+@media (min-width: 1024px) { .scenery { left: 15rem; } }
+.scenery-graveyard { height: 46vh; }
+.scenery-house, .scenery-curses { inset: 0; height: auto; }
+.scenery-graveyard > svg { position: absolute; inset: 0; opacity: 0.85; }
+
+.fog-bank { position: absolute; inset: auto 0 -4rem 0; height: 11rem; }
+.fog-bank-tall { height: 17rem; }
+.fog-puff {
+  position: absolute; bottom: 0; width: 62%; height: 100%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(150, 140, 190, 0.3), transparent);
+  filter: blur(18px);
+  animation: fog-rise 26s ease-in-out infinite alternate;
+}
+.fog-puff-a { left: -12%; }
+.fog-puff-b { left: 30%; opacity: 0.8; animation-duration: 34s; animation-delay: -9s; }
+.fog-puff-c { left: 60%; animation-duration: 41s; animation-delay: -20s; }
+@keyframes fog-rise {
+  from { transform: translate(-9%, 14%) scale(1); }
+  to { transform: translate(11%, -12%) scale(1.18); }
+}
+
+.wisp {
+  position: absolute; bottom: 14%; width: 2rem; height: 3rem; border-radius: 50% 50% 45% 55%; opacity: 0;
+  background: radial-gradient(circle at 40% 35%, rgba(225, 255, 238, 0.7), rgba(120, 255, 200, 0.16) 60%, transparent 72%);
+  filter: blur(1.5px);
+  animation: wisp 12s ease-in-out infinite;
+}
+.wisp-a { left: 22%; }
+.wisp-b { left: 66%; animation-delay: -6s; animation-duration: 15s; }
+@keyframes wisp {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.7); }
+  20% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate(34px, -150px) scale(1.25); }
+}
+
+.moon {
+  position: absolute; top: 4.6rem; right: 25%; width: 5.5rem; height: 5.5rem; border-radius: 50%; opacity: 0.55;
+  background: radial-gradient(circle at 35% 35%, #f3eed8, #c9c2a6);
+  box-shadow: 0 0 80px 26px rgba(236, 230, 207, 0.16), 0 0 220px 90px rgba(236, 230, 207, 0.06);
+  animation: pulse-slow 9s ease-in-out infinite;
+}
+.scenery-branch { position: absolute; top: 3.6rem; right: 0; width: 17rem; opacity: 0.8; }
+
+.web { position: absolute; width: 12rem; opacity: 0.65; }
+.web-tr { top: 3.4rem; right: 0; transform: scaleX(-1); }
+.spider-thread {
+  position: absolute; top: 3.4rem; right: 7.5rem; width: 1px; height: 3rem;
+  background: rgba(207, 200, 232, 0.6);
+  animation: spider-drop 16s ease-in-out infinite;
+}
+.spider { position: absolute; top: 100%; left: 50%; width: 1.8rem; transform: translate(-50%, -3px); }
+@keyframes spider-drop { 0%, 8% { height: 1.5rem; } 24%, 68% { height: 9rem; } 90%, 100% { height: 1.5rem; } }
+
+/* ---------- Notifications: parchment seals, mist and drips ---------- */
+[data-sonner-toaster] [data-sonner-toast].haunt-toast {
+  --tone: var(--spectre);
+  position: relative;
+  overflow: visible;
+  padding: 0.85rem 1rem 0.85rem 0.9rem;
+  gap: 0.7rem;
+  color: var(--foreground);
+  font-family: var(--font-body), system-ui, sans-serif;
+  background:
+    linear-gradient(180deg, color-mix(in oklch, var(--tone) 9%, var(--popover)) 0%, var(--popover) 70%);
+  border: 1px solid color-mix(in oklch, var(--tone) 50%, transparent);
+  border-radius: 5px 16px 6px 14px / 14px 6px 16px 5px;
+  box-shadow:
+    0 14px 38px -10px rgba(0, 0, 0, 0.85),
+    0 0 30px -8px color-mix(in oklch, var(--tone) 70%, transparent),
+    inset 0 1px 0 color-mix(in oklch, var(--foreground) 12%, transparent),
+    inset 0 -14px 24px -18px color-mix(in oklch, var(--tone) 60%, transparent);
+}
+[data-sonner-toaster] [data-sonner-toast].haunt-toast[data-type="success"] { --tone: var(--ecto); }
+[data-sonner-toaster] [data-sonner-toast].haunt-toast[data-type="error"] { --tone: var(--blood); }
+[data-sonner-toaster] [data-sonner-toast].haunt-toast[data-type="warning"] { --tone: var(--ember); }
+[data-sonner-toaster] [data-sonner-toast].haunt-toast[data-type="info"] { --tone: var(--spectre); }
+
+/* A puff of mist that gathers as the notice appears, then thins out. */
+.haunt-toast::before {
+  content: ""; position: absolute; inset: -26px -18px; z-index: -1; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in oklch, var(--tone) 38%, transparent), transparent);
+  opacity: 0; animation: toast-mist 1.5s ease-out forwards;
+}
+@keyframes toast-mist { 0% { opacity: 0.95; transform: scale(0.55); } 100% { opacity: 0; transform: scale(1.35); } }
+
+/* The seal on the left of every notice. */
+.haunt-toast [data-icon] {
+  flex: none; width: 2rem; height: 2rem; margin: 0;
+  display: grid; place-items: center; border-radius: 50%;
+  color: var(--tone);
+  background: radial-gradient(circle at 35% 30%, color-mix(in oklch, var(--tone) 38%, transparent), color-mix(in oklch, var(--tone) 12%, transparent));
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--tone) 55%, transparent), 0 0 14px -2px color-mix(in oklch, var(--tone) 65%, transparent);
+}
+.haunt-toast[data-type="success"] [data-icon] svg { animation: flicker 2.6s linear infinite; }
+.haunt-toast[data-type="info"] [data-icon] svg { animation: drift 3.6s ease-in-out infinite; }
+.haunt-toast[data-type="error"] [data-icon] svg { animation: toast-shake 0.5s ease-in-out 0.1s 1; }
+@keyframes toast-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-2px) rotate(-6deg); } 50% { transform: translateX(2px) rotate(6deg); } 80% { transform: translateX(-1px); } }
+
+.haunt-toast [data-title] { font-family: var(--font-display), serif; font-weight: 600; letter-spacing: 0.03em; }
+.haunt-toast [data-description] { color: var(--muted-foreground); }
+
+/* Blood runs down from the bottom edge of an error. */
+.haunt-toast[data-type="error"]::after {
+  content: ""; position: absolute; left: 1.6rem; bottom: -0.2rem; width: 5px; height: 0; border-radius: 0 0 5px 5px; pointer-events: none;
+  background: linear-gradient(var(--blood), color-mix(in oklch, var(--blood) 70%, black));
+  box-shadow: 0 0 6px color-mix(in oklch, var(--blood) 70%, transparent);
+  animation: toast-drip 2.4s cubic-bezier(0.5, 0, 0.9, 0.6) 0.5s forwards;
+}
+@keyframes toast-drip { 0% { height: 0; } 55% { height: 18px; } 100% { height: 26px; opacity: 0.85; } }
+
+.haunt-toast [data-button] {
+  border-radius: 4px; background: color-mix(in oklch, var(--tone) 22%, transparent); color: var(--foreground);
+  border: 1px solid color-mix(in oklch, var(--tone) 50%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bat-wing-l, .bat-wing-r, .approach-zoom, .approach-bob, .approach-lightning, .ap-star, .ap-flicker, .ap-flicker-b,
+  .ap-door, .ap-cloud, .ap-fog-a, .ap-fog-b, .fog-puff, .wisp, .moon, .spider-thread,
+  .haunt-toast::before, .haunt-toast::after, .haunt-toast [data-icon] svg { animation: none !important; }
+  .haunt-toast::before { display: none; }
+  .haunt-toast[data-type="error"]::after { height: 14px; }
+}

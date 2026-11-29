@@ -1,0 +1,68 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import * as React from "react";
+import { hauntEnabled, useHaunt } from "@/lib/haunt/store";
+import { Approach } from "./approach";
+import { BatOverlay } from "./bats";
+
+const DUNGEON_KEY = "possession:dungeon-visits";
+
+/**
+ * Owns the scares: reads the visitor's settings, runs the approach scene, and fires bats
+ * when a room opens or, now and then, as a flock that crosses the screen.
+ */
+export function HauntHost() {
+  const pathname = usePathname();
+  const init = useHaunt((s) => s.init);
+  const ready = useHaunt((s) => s.ready);
+  const level = useHaunt((s) => s.level);
+  const reduced = useHaunt((s) => s.reduced);
+  const automated = useHaunt((s) => s.automated);
+  const burst = useHaunt((s) => s.burst);
+  const enabled = hauntEnabled({ ready, level, reduced, automated });
+  const lastPath = React.useRef<string | null>(null);
+
+  React.useEffect(() => {
+    init();
+  }, [init]);
+
+  // The Dungeon: the first visit each session always startles. After that it happens 1 time in 3,
+  // or every time at Terrifying. The first page of a session is covered by the approach scene.
+  React.useEffect(() => {
+    const prev = lastPath.current;
+    lastPath.current = pathname;
+    if (!enabled || prev === null || prev === pathname) return;
+    if (pathname !== "/dungeon") return;
+    let visits = 0;
+    try {
+      visits = Number(window.sessionStorage.getItem(DUNGEON_KEY) ?? "0");
+      window.sessionStorage.setItem(DUNGEON_KEY, String(visits + 1));
+    } catch {
+      // Without storage, treat every visit as the first.
+    }
+    if (visits === 0 || level === "terrifying" || Math.random() < 1 / 3) burst("dungeon");
+  }, [pathname, enabled, level, burst]);
+
+  // Ambient flock. Rare, never while the tab is hidden.
+  React.useEffect(() => {
+    if (!enabled) return;
+    let timer: number;
+    const schedule = () => {
+      const [min, max] = level === "terrifying" ? [25_000, 50_000] : [50_000, 95_000];
+      timer = window.setTimeout(() => {
+        if (document.visibilityState === "visible") burst("cross");
+        schedule();
+      }, min + Math.random() * (max - min));
+    };
+    schedule();
+    return () => window.clearTimeout(timer);
+  }, [enabled, level, burst]);
+
+  return (
+    <>
+      <Approach />
+      <BatOverlay />
+    </>
+  );
+}

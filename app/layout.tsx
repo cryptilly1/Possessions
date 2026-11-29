@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Cinzel, Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "next-themes";
+import { HauntHost } from "@/components/haunt/haunt-host";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
+import "./haunt.css";
 
 const display = Cinzel({ variable: "--font-display", subsets: ["latin"], weight: ["400", "600", "700"] });
 const body = Geist({ variable: "--font-body", subsets: ["latin"] });
@@ -19,12 +21,20 @@ export const viewport: Viewport = {
   themeColor: "#0d0b14",
 };
 
+// Hold the page behind a black cover until the approach scene decides whether to play.
+// Mirrors the rules in components/haunt/approach.tsx: once per session, not for automation, reduced motion or Calm.
+const APPROACH_GUARD = `try{var d=document.documentElement,w=navigator.webdriver===true&&location.search.indexOf("haunt")<0,r=matchMedia("(prefers-reduced-motion: reduce)").matches,f=localStorage.getItem("possession:fright"),s=sessionStorage.getItem("possession:approach");if(!w&&!r&&f!=="calm"&&!s)d.setAttribute("data-approach","pending")}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${display.variable} ${body.variable} ${mono.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: APPROACH_GUARD }} />
+      </head>
       <body className="grain">
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
           <TooltipProvider delay={300}>{children}</TooltipProvider>
+          <HauntHost />
           <Toaster position="bottom-center" />
         </ThemeProvider>
       </body>

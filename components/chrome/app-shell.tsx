@@ -10,6 +10,8 @@ import { OnboardingHost } from "@/components/onboarding/onboarding-host";
 import { ExtensionBridge } from "@/components/extension/extension-bridge";
 import { QuickSummon } from "@/components/summon/quick-summon";
 import { useUi } from "@/lib/ui-store";
+import { Scenery } from "@/components/haunt/scenery";
+import { CommandPalette } from "./command-palette";
 import { Header } from "./header";
 import { HouseGate } from "./house-gate";
 import { Sidebar } from "./sidebar";
@@ -52,14 +54,16 @@ function Shell({ children }: { children: React.ReactNode }) {
         </SheetContent>
       </Sheet>
 
+      <Scenery />
       <QuickSummon />
+      <CommandPalette />
       <AutoCurseScan />
       <ConfessorHost />
       <CauldronRite />
       <OnboardingHost />
       <ExtensionBridge />
 
-      <div className="lg:pl-60">
+      <div className="relative z-[1] lg:pl-60">
         <Header onMenu={() => setMenuOpen(true)} />
         <main id="main" className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8">
           {children}

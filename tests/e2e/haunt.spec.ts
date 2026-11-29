@@ -1,0 +1,76 @@
+import { expect, test } from "@playwright/test";
+
+// Automation opens pages without scares so other suites stay calm. `?haunt=1` turns them on.
+
+test("automated sessions get no approach scene and no bats by default", async ({ page }) => {
+  await page.goto("/house");
+  await expect(page.getByTestId("monthly-drain")).toBeVisible();
+  await expect(page.getByTestId("approach")).toHaveCount(0);
+  await expect(page.getByTestId("bat")).toHaveCount(0);
+});
+
+test("the approach plays once per session and Skip drops you into the House", async ({ page }) => {
+  await page.goto("/house?haunt=1");
+  const approach = page.getByTestId("approach");
+  await expect(approach).toBeVisible();
+  await expect(approach).toContainText(/someone left the door open/i);
+  await approach.getByRole("button", { name: "Skip" }).click();
+  await expect(approach).toBeHidden({ timeout: 5000 });
+  await expect(page.getByTestId("monthly-drain")).toBeVisible();
+  await expect(page.locator("html")).not.toHaveAttribute("data-approach", "pending");
+
+  await page.reload();
+  await expect(page.getByTestId("monthly-drain")).toBeVisible();
+  await expect(page.getByTestId("approach")).toHaveCount(0);
+});
+
+test("the approach ends on its own with bats pouring out of the door", async ({ page }) => {
+  await page.goto("/house?haunt=1");
+  await expect(page.getByTestId("approach")).toBeVisible();
+  await expect(page.getByTestId("bat").first()).toBeVisible({ timeout: 9000 });
+  await expect(page.getByTestId("approach")).toBeHidden({ timeout: 4000 });
+});
+
+test("Calm turns the approach and the bats off", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("possession:fright", "calm"));
+  await page.goto("/house?haunt=1");
+  await expect(page.getByTestId("monthly-drain")).toBeVisible();
+  await expect(page.getByTestId("approach")).toHaveCount(0);
+});
+
+test("reduced motion turns every scare off", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/house?haunt=1");
+  await expect(page.getByTestId("monthly-drain")).toBeVisible();
+  await expect(page.getByTestId("approach")).toHaveCount(0);
+});
+
+test("opening the Dungeon for the first time releases bats", async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("possession:approach", "1"));
+  await page.goto("/house?haunt=1");
+  await expect(page.getByTestId("monthly-drain")).toBeVisible();
+  await page.getByRole("link", { name: "The Dungeon", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/dungeon$/);
+  await expect(page.getByTestId("bat").first()).toBeVisible();
+});
+
+test("Scare me in the Sanctum fires bats on demand, and the fright level persists", async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("possession:approach", "1"));
+  await page.goto("/sanctum?haunt=1");
+  await page.getByRole("tab", { name: /appearance/i }).click();
+  await page.getByRole("radio", { name: "terrifying" }).click();
+  await page.getByRole("button", { name: "Scare me" }).click();
+  await expect(page.getByTestId("bat").first()).toBeVisible();
+  await page.reload();
+  await page.getByRole("tab", { name: /appearance/i }).click();
+  await expect(page.getByRole("radio", { name: "terrifying" })).toHaveAttribute("aria-checked", "true");
+});
+
+test("pages carry their own scenery", async ({ page }) => {
+  await page.goto("/graveyard");
+  await expect(page.getByTestId("scenery-graveyard")).toBeVisible();
+  await page.goto("/house");
+  await expect(page.getByTestId("scenery-house")).toBeVisible();
+  await page.goto("/curses");
+  await expect(page.getByTestId("scenery-curses")).toBeVisible();
+});

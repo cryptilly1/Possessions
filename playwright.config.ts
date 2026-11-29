@@ -23,6 +23,7 @@ export default defineConfig({
       NEXT_PUBLIC_APP_MODE: "judge",
       E2E_MOCK_AI: "1",
       NEXT_NO_DEV_FS_CACHE: "1",
+      NEXT_DIST_DIR: ".next-e2e",
     },
   },
 });
