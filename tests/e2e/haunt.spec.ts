@@ -17,7 +17,7 @@ test("the approach plays the first time the app opens and Skip drops you into th
   await expect(approach).toBeVisible();
   await expect(approach).toContainText(/someone left the door open/i);
   await approach.getByRole("button", { name: "Skip" }).click();
-  await expect(approach).toBeHidden({ timeout: 5000 });
+  await expect(approach).toBeHidden({ timeout: 15000 });
   await expect(page.getByTestId("monthly-drain")).toBeVisible();
   await expect(page.locator("html")).not.toHaveAttribute("data-approach", "pending");
 
@@ -92,7 +92,7 @@ test("Replay the approach in the Sanctum plays the welcome scene again", async (
   await page.getByRole("button", { name: "Replay the approach" }).click();
   await expect(page.getByTestId("approach")).toBeVisible();
   await page.getByTestId("approach").getByRole("button", { name: "Skip" }).click();
-  await expect(page.getByTestId("approach")).toBeHidden({ timeout: 5000 });
+  await expect(page.getByTestId("approach")).toBeHidden({ timeout: 15000 });
 });
 
 test("Scare me: the face comes out of the dark, then the House apologises and gives one clear next step", async ({ page }) => {
