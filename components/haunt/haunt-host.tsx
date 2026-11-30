@@ -84,7 +84,7 @@ export function HauntHost() {
   }, [enabled, level, burst]);
 
   // The sample store plays a vendor's ordinary website. Nothing haunts it but the Exorcist.
-  if (pathname.startsWith("/demo-store")) return null;
+  if (pathname.startsWith("/demo-store") || pathname.startsWith("/certificate")) return null;
 
   return (
     <>

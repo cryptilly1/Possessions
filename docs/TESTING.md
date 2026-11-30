@@ -271,7 +271,7 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
 - [ ] Say **"Mirror, mirror on the wall"** with nothing after it. The mirror opens with the toast "The mirror is listening… Ask your question." Ask within 9 s without repeating the wake phrase.
 - [ ] A sentence with one stray "mirror" does **not** wake it. It needs "mirror" twice, or "mirror … on the wall".
 - [ ] Typing "mirror mirror what's due" in the box sends only "what's due".
-- [ ] ⚠️ **"Mirror, mirror, open the Dungeon" does not navigate today.** It opens the mirror and asks the question. With the live model you may get a "dungeon →" button, but you still have to click it. In fixed-reply mode you get the help text. The nearest thing today is **"Mirror, mirror, house summary"**, then click **Enter the Dungeon**. Voice navigation is proposed (9.4).
+- [ ] ⚠️ **"Mirror, mirror, open the Dungeon" does not navigate today.** It opens the mirror and asks the question. With the live model you may get a "dungeon →" button, but you still have to click it. In fixed-reply mode you get the help text. The nearest thing today is **"Mirror, mirror, house summary"**, then click **Enter the Dungeon**. Voice navigation is proposed (9.3).
 
 ### 3.6 AI privacy
 
@@ -323,6 +323,25 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
   - Views: All, Today, This week, Overdue, Money, Safety, Compliance.
   - Snooze for 1 or 7 days, and **Done**.
 - [ ] **Graveyard** (`/graveyard`): Dropbox Plus with $143.88 recovered, and joke epitaphs.
+
+### 4.4b Death certificates
+
+- [ ] In **Graveyard** (`/graveyard`), press **Death certificate** on Dropbox Plus. A parchment certificate opens with:
+  - "Certificate of Death", with "Dropbox Plus" in red
+  - born and died dates
+  - "25 months, $299.75" fed upon its host, and "$143.88 a year" returned to the living
+  - cause of death "Starvation. Unused for 13 months."
+  - an epitaph, a wax seal, "The Exorcist, officiating", and a number like PSN-XXXXXX
+- [ ] **Download image** saves `death-certificate-dropbox-plus.png` (2400 × 1600).
+- [ ] **Copy share link** gives `…/certificate?d=…`. **Share** appears where the browser supports it.
+- [ ] Open the link in a **private window**:
+  - The certificate shows with no House and no login, even in local mode.
+  - There is no approach scene, and nothing is created in that browser.
+  - The page has **Find your own feeders**. A broken link says "This certificate could not be read".
+- [ ] Exorcise Adobe on the Rites board. The "defeated" toast has a **Death certificate** button. The cause reads "Starvation. Unused for 9 months."
+- [ ] Exorcise **Northwind** with the live Exorcist (Part 6), then open its certificate. It lists the tricks it tried on the way out, and the epitaph reads "It tried N tricks on the way out. None worked."
+- [ ] A feeder that was still in use but grew in price gets "Greed. It grew from $X to $Y."
+- [ ] The link holds only what is printed: no account, no other possessions, no confirmation numbers.
 
 ### 4.5 Curses (`/curses`)
 
@@ -558,7 +577,7 @@ Expected: one haunt for Hulu (monthly, $7.99). The grocery charge is ignored.
 ### 8.4 Automated tests
 
 ```bash
-npm test                              # 448 unit tests
+npm test                              # 454 unit tests
 npm run typecheck && npm run lint
 E2E_PORT=3100 npx playwright test     # end-to-end, demo mode, fixed AI replies
 ```
@@ -568,7 +587,7 @@ E2E_PORT=3100 npx playwright test     # end-to-end, demo mode, fixed AI replies
 
 ### 8.5 Kiro artifacts
 
-- [ ] `.kiro/specs/` has 10 specs, `.kiro/steering/` has 3 documents, and `.kiro/hooks/` has 5 hooks.
+- [ ] `.kiro/specs/` has 11 specs, `.kiro/steering/` has 3 documents, and `.kiro/hooks/` has 5 hooks.
 - [ ] Try the secret-blocking hook: ask Kiro to write a fake key into a source file. It is blocked.
 
 ---
@@ -577,12 +596,7 @@ E2E_PORT=3100 npx playwright test     # end-to-end, demo mode, fixed AI replies
 
 These are next, in this order. The steps are how each will be tested once built. Until then they will not work.
 
-### 9.1 Shareable death certificates
-
-- [ ] After an exorcism, a **death certificate** for the subscription: name, date of death, cause (e.g. "Unused for 9 months"), money saved, and the tricks it tried on the way out.
-- [ ] Download it as an image or share a link. It reveals no private details beyond what is on the certificate.
-
-### 9.2 Quality and release
+### 9.1 Quality and release
 
 - [ ] Automated accessibility checks (axe) on every main page.
 - [ ] A workspace switcher placeholder for Family and Organization (marked "Arriving").
@@ -594,12 +608,12 @@ These are next, in this order. The steps are how each will be tested once built.
   - Google sign-in returns to the Vercel domain
 - [ ] A spending cap on the Groq key, a demo video script under 3 minutes, the Devpost text, and the repo made public with the MIT license.
 
-### 9.3 Polish already noted
+### 9.2 Polish already noted
 
 - [ ] The house front looks too dark from the gate during the walk.
 - [ ] The title overlaps the house at the start of the walk.
 
-### 9.4 Proposed: voice navigation ("Mirror, mirror, open the Dungeon")
+### 9.3 Proposed: voice navigation ("Mirror, mirror, open the Dungeon")
 
 Not built, and not in the five planned features. It is listed because you asked about it. If you want it:
 

@@ -4,6 +4,7 @@ import * as React from "react";
 import { cue } from "@/lib/haunt/audio";
 import { useFx } from "@/lib/haunt/fx-store";
 import { toast } from "sonner";
+import { useUi } from "@/lib/ui-store";
 import type { HouseOp, OpResult } from "@/lib/domain/ops";
 import type { HouseSnapshot } from "@/lib/domain/types";
 import {
@@ -97,6 +98,8 @@ export function HouseProvider({ children, repoFactory = createRepo }: { children
           if (!useFx.getState().exorcise({ possessionId: ev.possessionId, name: ev.name, recoveredMinor: ev.recoveredMinor, currency: ev.currency })) cue.exorcism();
           toast.success(`${ev.name} defeated`, {
             description: `${formatMoney(ev.recoveredMinor, ev.currency)} a year recovered.`,
+            action: { label: "Death certificate", onClick: () => useUi.getState().openCertificate(ev.possessionId) },
+            duration: 9000,
           });
         }
       }

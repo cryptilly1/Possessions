@@ -11,3 +11,4 @@ export * from "./rituals";
 export * from "./plans";
 export * from "./crossing";
 export * from "./claims";
+export * from "./certificate";

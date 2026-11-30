@@ -7,7 +7,7 @@ This is an account of what Kiro's features actually did in this repository, incl
 | Kiro feature | In this repo | Honest status |
 |---|---|---|
 | **Steering** | 3 always-on documents | Used from the first commit. They shaped the code. |
-| **Specs** | 10 specs (requirements, design, tasks) | Written from the built system, after the code. They document it. They did not drive it. |
+| **Specs** | 11 specs (requirements, design, tasks) | Written from the built system, after the code. They document it. They did not drive it. |
 | **Hooks** | 5 hooks, one with a tested script | Registered. The secret-blocking hook is real and tested. |
 | **MCP** | Possession ships a read-only MCP server | Built and tested. Not used to build the app. |
 | **Agent** | The whole build, in the IDE | Planned and implemented task by task with tests after each. |
@@ -22,7 +22,7 @@ This is an account of what Kiro's features actually did in this repository, incl
 
 ## Specs: what each documents
 
-[`.kiro/specs/`](../.kiro/specs) has `possession-house`, `dungeon-intel`, `exorcise-rites`, `confessor-agent`, `cauldron-evidence`, `seance-haunts`, `live-exorcist`, `pre-purchase-protection`, `grimoire` and `claims`. Each has EARS-style requirements, a design with the decisions and why, and a task list with the real status.
+[`.kiro/specs/`](../.kiro/specs) has `possession-house`, `dungeon-intel`, `exorcise-rites`, `confessor-agent`, `cauldron-evidence`, `seance-haunts`, `live-exorcist`, `pre-purchase-protection`, `grimoire`, `claims` and `death-certificates`. Each has EARS-style requirements, a design with the decisions and why, and a task list with the real status.
 
 **Where specs and code diverge from the ideal.** The code was written first and the specs second, so the specs are a faithful record, not a plan that was followed. Their value here is the design documents, which capture decisions that are easy to lose: why `navigate` has no server execute, why verdicts require evidence, why the recall matcher needs brand *and* model. Unbuilt work is left as unchecked tasks (the Séance, the browser extension, scanned PDFs, shared Houses) rather than hidden.
 

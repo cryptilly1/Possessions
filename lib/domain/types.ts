@@ -67,6 +67,8 @@ export const feederSchema = z.object({
   cancelUrl: z.string().optional(),
   cancelSteps: z.array(z.string()).optional(),
   defeatedAt: isoDate.optional(),
+  /** Tricks the vendor tried on the way out, as named by the live Exorcist. */
+  exitTricks: z.array(z.string().max(40)).max(12).optional(),
   /** Spend avoided over the next 12 months at the moment of exorcism. */
   recoveredMinor: minor.optional(),
 });

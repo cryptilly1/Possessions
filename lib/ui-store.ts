@@ -52,6 +52,10 @@ interface UiState {
   claimFor: string | null;
   openClaim: (possessionId: string) => void;
   closeClaim: () => void;
+  /** The defeated feeder whose death certificate is open. */
+  certificateFor: string | null;
+  openCertificate: (possessionId: string) => void;
+  closeCertificate: () => void;
   /** The extension said hello on this page load. A stored "connected" flag can be stale; this cannot. */
   extensionLive: boolean;
   setExtensionLive: (on: boolean) => void;
@@ -102,6 +106,9 @@ export const useUi = create<UiState>((set, get) => ({
   claimFor: null,
   openClaim: (claimFor) => set({ claimFor, detailId: null, searchOpen: false }),
   closeClaim: () => set({ claimFor: null }),
+  certificateFor: null,
+  openCertificate: (certificateFor) => set({ certificateFor, detailId: null, searchOpen: false }),
+  closeCertificate: () => set({ certificateFor: null }),
   extensionLive: false,
   setExtensionLive: (extensionLive) => set({ extensionLive }),
 }));

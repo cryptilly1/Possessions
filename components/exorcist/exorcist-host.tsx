@@ -93,6 +93,13 @@ export function ExorcistHost() {
           if (logged.ok) snap = logged.snapshot;
         }
       }
+      // Remembered on the feeder, so its death certificate can say what it tried.
+      const tricks = distinctPatterns(r.darkPatterns).map((d) => DARK_PATTERNS[d.kind].label);
+      const fresh = snap.possessions.find((x) => x.id === p.id);
+      if (tricks.length && fresh?.kind === "feeder") {
+        const u = await run({ type: "possession.update", id: p.id, patch: { exitTricks: tricks } });
+        if (u.ok) snap = u.snapshot;
+      }
       // The agent prepared it. Sealing it stays with the person.
       const rite = snap.rites.find((x) => x.id === (r.riteId ?? riteIdFor(p.id)));
       if (rite?.status === "doing") await run({ type: "rite.transition", id: rite.id, to: "review", actor: "agent" });

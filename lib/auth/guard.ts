@@ -3,7 +3,8 @@ import type { AppMode } from "@/lib/mode";
 export type AuthDecision = "continue" | "to-login" | "to-home" | "unauthorized" | "start-demo";
 
 /** Pages anyone may see. Everything else needs a session in local mode. */
-const PUBLIC_ROOTS = ["/login", "/auth"];
+const PUBLIC_ROOTS = ["/login", "/auth", "/certificate"];
+/* /certificate renders a death certificate entirely from its link, with no House behind it, so a friend can open one. */
 
 /** Exact match or a real path segment below it, so "/loginx" and "/authority" are not public. */
 const isPublic = (path: string) => PUBLIC_ROOTS.some((root) => path === root || path.startsWith(root + "/"));

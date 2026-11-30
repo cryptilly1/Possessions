@@ -2,11 +2,14 @@
 
 import { Creature } from "@/components/art/creature";
 import { EmptyState } from "@/components/shared/empty-state";
+import { ScrollText } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Feeder } from "@/lib/domain/types";
 import { claimTotals, defeatedFeeders, formatDate, formatMoney, lifetimeSpend, monthsActive } from "@/lib/engine";
 import { creatureFor } from "@/lib/presentation";
 import { useHouse } from "@/lib/repo/house-provider";
+import { useUi } from "@/lib/ui-store";
 
 /** Defeated feeders, and the money you took back. */
 export function GraveyardRoom() {
@@ -84,10 +87,17 @@ export function GraveyardRoom() {
                       {f.defeatedAt ? ` · defeated ${formatDate(f.defeatedAt)}` : ""}
                     </p>
                   </div>
-                  <p className="text-right font-display text-xl tabular-nums text-ecto">
-                    {formatMoney(f.recoveredMinor ?? 0, f.currency)}
-                    <span className="block text-[0.65rem] font-sans uppercase tracking-wider text-muted-foreground">recovered</span>
-                  </p>
+                  <div className="flex flex-col items-end gap-2">
+                    <p className="text-right font-display text-xl tabular-nums text-ecto">
+                      {formatMoney(f.recoveredMinor ?? 0, f.currency)}
+                      <span className="block text-[0.65rem] font-sans uppercase tracking-wider text-muted-foreground">recovered</span>
+                    </p>
+                    {f.defeatedAt && (
+                      <Button size="sm" variant="outline" onClick={() => useUi.getState().openCertificate(f.id)} data-testid={`certificate-${f.id}`}>
+                        <ScrollText /> Death certificate
+                      </Button>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             </li>

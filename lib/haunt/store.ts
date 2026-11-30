@@ -177,9 +177,11 @@ export const useHaunt = create<HauntState>((set, get) => ({
     } catch {
       seen = false;
     }
-    // The login page walks you in itself.
-    const onLogin = window.location.pathname.startsWith("/login");
-    const play = hauntEnabled(next) && !seen && !onLogin;
+    // The login page walks you in itself. The sample store and shared certificates show no haunt layer,
+    // so the walk is kept for the first real visit to the House.
+    const path = window.location.pathname;
+    const elsewhere = path.startsWith("/login") || path.startsWith("/demo-store") || path.startsWith("/certificate");
+    const play = hauntEnabled(next) && !seen && !elsewhere;
     if (play) {
       try {
         window.localStorage.setItem(APPROACH_KEY, "1");
