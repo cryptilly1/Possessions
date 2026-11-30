@@ -13,9 +13,14 @@ const isPublic = (path: string) => PUBLIC_ROOTS.some((root) => path === root || 
  *  - judge mode has no accounts, so everything continues.
  *  - local mode: pages need a session, the AI and account APIs return 401 so keys are never spent for strangers.
  */
-export function authDecision({ mode, path, hasUser }: { mode: AppMode; path: string; hasUser: boolean }): AuthDecision {
+/** The AI endpoints the demo House uses. Account, mailbox and storage APIs are never open to a demo visit. */
+export const DEMO_APIS = ["/api/confess", "/api/curses", "/api/evidence/extract"];
+
+export function authDecision({ mode, path, hasUser, demo = false }: { mode: AppMode; path: string; hasUser: boolean; demo?: boolean }): AuthDecision {
   if (mode !== "local") return "continue";
-  if (path.startsWith("/api/")) return hasUser ? "continue" : "unauthorized";
+  if (path.startsWith("/api/")) return hasUser || (demo && DEMO_APIS.includes(path)) ? "continue" : "unauthorized";
+  // A demo visit sees the pages; its House lives in the browser. Going to /login ends the demo (see proxy).
+  if (demo && !isPublic(path)) return "continue";
   if (isPublic(path)) return hasUser && path === "/login" ? "to-home" : "continue";
   return hasUser ? "continue" : "to-login";
 }

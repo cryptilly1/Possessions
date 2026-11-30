@@ -73,3 +73,22 @@ describe("friendlyAuthError", () => {
     expect(friendlyAuthError("Some unusual message")).toBe("Some unusual message");
   });
 });
+
+describe("authDecision for a local demo visit", () => {
+  const local = { mode: "local" as const, hasUser: false, demo: true };
+  it("opens the app pages without an account", () => {
+    expect(authDecision({ ...local, path: "/house" })).toBe("continue");
+    expect(authDecision({ ...local, path: "/dungeon/rites" })).toBe("continue");
+  });
+  it("allows only the AI endpoints the demo uses", () => {
+    for (const path of ["/api/confess", "/api/curses", "/api/evidence/extract"]) expect(authDecision({ ...local, path })).toBe("continue");
+    for (const path of ["/api/account", "/api/seance/scan", "/api/seance/google/start", "/api/confess/x"]) expect(authDecision({ ...local, path })).toBe("unauthorized");
+  });
+  it("still shows the login page, and changes nothing in judge mode", () => {
+    expect(authDecision({ ...local, path: "/login" })).toBe("continue");
+    expect(authDecision({ mode: "judge", path: "/api/account", hasUser: false, demo: true })).toBe("continue");
+  });
+  it("without the demo flag, local pages still need a session", () => {
+    expect(authDecision({ mode: "local", path: "/house", hasUser: false })).toBe("to-login");
+  });
+});

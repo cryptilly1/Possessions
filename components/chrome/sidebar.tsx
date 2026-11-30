@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { LogOut, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { signOut, useAuthUser } from "@/lib/auth/use-auth-user";
-import { isJudgeMode, isLocalMode } from "@/lib/mode";
+import { endDemo, isDemoSession, isJudgeMode, isLocalMode } from "@/lib/mode";
 import { crossingComplete } from "@/lib/engine";
 import { isActive, NAV_INTEL, NAV_PRIMARY, NAV_SYSTEM, type NavItem } from "@/lib/nav";
 import { useHouseContext } from "@/lib/repo/house-provider";
@@ -79,6 +79,11 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             <Button variant="outline" size="sm" className="w-full" onClick={() => void reset()}>
               <RotateCcw /> Reset demo
             </Button>
+            {isDemoSession && (
+              <Button variant="ghost" size="sm" className="w-full" onClick={endDemo}>
+                <LogOut /> Leave the demo
+              </Button>
+            )}
           </>
         )}
       </div>

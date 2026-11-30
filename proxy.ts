@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { authDecision } from "@/lib/auth/guard";
-import { resolveMode } from "@/lib/mode";
+import { DEMO_COOKIE, resolveMode } from "@/lib/mode";
 
 /**
  * Runs before every request in local mode: refreshes the Supabase session and applies authDecision.
@@ -34,19 +34,30 @@ export async function proxy(request: NextRequest) {
     hasUser = Boolean(data.user);
   }
 
-  switch (authDecision({ mode, path, hasUser })) {
+  let demo = request.cookies.get(DEMO_COOKIE)?.value === "1";
+  // Opening the sign-in page ends a demo visit, before any script reads the cookie.
+  const endingDemo = demo && path === "/login";
+  if (endingDemo) demo = false;
+
+  let result: NextResponse;
+  switch (authDecision({ mode, path, hasUser, demo })) {
     case "unauthorized":
-      return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+      result = NextResponse.json({ error: "Sign in first." }, { status: 401 });
+      break;
     case "to-login": {
       const login = new URL("/login", request.url);
       if (path !== "/") login.searchParams.set("next", path + request.nextUrl.search);
-      return NextResponse.redirect(login);
+      result = NextResponse.redirect(login);
+      break;
     }
     case "to-home":
-      return NextResponse.redirect(new URL("/house", request.url));
+      result = NextResponse.redirect(new URL("/house", request.url));
+      break;
     default:
-      return response;
+      result = response;
   }
+  if (endingDemo) result.cookies.set(DEMO_COOKIE, "", { path: "/", maxAge: 0 });
+  return result;
 }
 
 export const config = {

@@ -11,7 +11,7 @@ import { Field } from "@/components/shared/field";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { friendlyAuthError, safeNext } from "@/lib/auth/guard";
-import { isJudgeMode } from "@/lib/mode";
+import { isJudgeMode, startDemo } from "@/lib/mode";
 import { getSupabaseBrowser, supabaseConfigured } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -252,6 +252,14 @@ export default function LoginPage() {
           <React.Suspense fallback={null}>
             <LoginForm />
           </React.Suspense>
+          {!isJudgeMode && (
+            <div className="mt-5 space-y-2 border-t border-border pt-4 text-center">
+              <Button type="button" variant="outline" className="w-full" onClick={startDemo}>
+                Explore the demo House
+              </Button>
+              <p className="text-xs text-muted-foreground">No account. A seeded House that lives only in this browser.</p>
+            </div>
+          )}
         </div>
       )}
     </main>
