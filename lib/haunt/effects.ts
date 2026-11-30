@@ -5,6 +5,7 @@
  * With reduced motion or Calm, effects resolve at once.
  */
 import { cue } from "./audio";
+import { handSvg } from "./hand";
 import { useHaunt } from "./store";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -164,6 +165,41 @@ export async function ascend(el: HTMLElement | null): Promise<void> {
     { duration: 950, easing: "ease-out", fill: "forwards" },
   );
   await a.finished.catch(() => undefined);
+}
+
+/**
+ * Taken under: the card shudders, a pale hand closes over its lower edge, and it is pulled down into the
+ * floor as if the page were earth. Dirt kicks up where it goes.
+ */
+export async function dragUnder(el: HTMLElement | null): Promise<void> {
+  if (!el || !motionAllowed()) return;
+  const rect = el.getBoundingClientRect();
+  cue.claw();
+  const hand = document.createElement("div");
+  hand.className = "fx-grip";
+  hand.setAttribute("aria-hidden", "true");
+  hand.innerHTML = handSvg();
+  hand.style.left = `${rect.left + rect.width * 0.18}px`;
+  hand.style.top = `${rect.bottom - 34}px`;
+  document.body.appendChild(hand);
+  const shudder = el.animate(
+    [{ transform: "none" }, { transform: "translateX(-3px)" }, { transform: "translateX(3px)" }, { transform: "translateX(-2px)" }, { transform: "none" }],
+    { duration: 320, iterations: 2 },
+  );
+  await shudder.finished.catch(() => undefined);
+  particles(new DOMRect(rect.left, rect.bottom - 6, rect.width, 6), { count: 28, className: "fx-dirt", spread: "top", rise: [10, 50], drift: 90, duration: [500, 900] });
+  const sink = el.animate(
+    [
+      { transform: "translateY(0)", clipPath: "inset(0 0 0 0)" },
+      { transform: "translateY(18%)", clipPath: "inset(0 0 18% 0)", offset: 0.3 },
+      { transform: "translateY(100%)", clipPath: "inset(0 0 100% 0)" },
+    ],
+    { duration: 820, easing: "cubic-bezier(.6,0,.9,.6)", fill: "forwards" },
+  );
+  hand.animate([{ transform: "translateY(0)" }, { transform: `translateY(${rect.height}px)`, opacity: 0.4 }], { duration: 820, delay: 120, easing: "cubic-bezier(.6,0,.9,.6)", fill: "forwards" });
+  await sink.finished.catch(() => undefined);
+  hand.remove();
+  el.style.visibility = "hidden";
 }
 
 /** Run an effect on the closest matching ancestor of the clicked element, then the change. */

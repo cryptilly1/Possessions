@@ -12,7 +12,11 @@ import type { Possession } from "@/lib/domain/types";
 import { creatureFor, KIND_LABEL, SUBTYPE_LABEL, summarize, TONE_CLASS } from "@/lib/presentation";
 import { usageContext } from "@/lib/engine";
 import { useHouse } from "@/lib/repo/house-provider";
-import { burnAway } from "@/lib/haunt/effects";
+import { toast } from "sonner";
+import { usePresences } from "@/components/haunt/presences";
+import { captureRemoval } from "@/lib/domain/ops";
+import { cue } from "@/lib/haunt/audio";
+import { burnAway, dragUnder, motionAllowed } from "@/lib/haunt/effects";
 import { useUi } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +34,7 @@ export function PossessionsTable() {
   const { snapshot, now, apply } = useHouse();
   const openSummon = useUi((s) => s.openSummon);
   const openDetails = useUi((s) => s.openDetails);
+  const risenId = useUi((s) => s.risenId);
   const [tab, setTab] = React.useState<Tab>("all");
   const [query, setQuery] = React.useState("");
   const [toDelete, setToDelete] = React.useState<Possession | null>(null);
@@ -82,7 +87,7 @@ export function PossessionsTable() {
             const c = creatureFor(p, now, snapshot);
             const s = summarize(p, now, usageContext(snapshot));
             return (
-              <li key={p.id} className="flex items-center gap-3 px-3 py-2.5" data-testid={`possession-${p.id}`}>
+              <li key={p.id} className="flex items-center gap-3 px-3 py-2.5" data-testid={`possession-${p.id}`} data-risen={risenId === p.id || undefined}>
                 <Creature kind={c.kind} state={c.state} className="size-10" />
                 <div className="min-w-0 flex-1">
                   <button
@@ -126,9 +131,35 @@ export function PossessionsTable() {
           if (!toDelete) return;
           const target = toDelete;
           setToDelete(null);
-          // Banished things burn. The record goes once the flames are done.
-          await burnAway(document.querySelector<HTMLElement>(`[data-testid="possession-${target.id}"]`));
-          await apply({ type: "possession.delete", id: target.id });
+          const removed = captureRemoval(snapshot, target.id);
+          const row = document.querySelector<HTMLElement>(`[data-testid="possession-${target.id}"]`);
+          // Feeders are banished: the Exorcist rises and they burn. Things you own are dragged under.
+          if (target.kind === "feeder") {
+            if (motionAllowed()) {
+              usePresences.getState().summon("exorcist", { side: "right" });
+              await new Promise((r) => window.setTimeout(r, 650));
+            }
+            await burnAway(row);
+          } else {
+            await dragUnder(row);
+          }
+          const r = await apply({ type: "possession.delete", id: target.id });
+          if (r.ok && removed) {
+            toast(`${target.name} is gone.`, {
+              description: "Changed your mind? It can still claw its way back.",
+              duration: 7000,
+              action: {
+                label: "Undo",
+                onClick: async () => {
+                  const back = await apply({ type: "possession.restore", removed });
+                  if (!back.ok) return;
+                  cue.claw();
+                  useUi.getState().setRisenId(target.id);
+                  window.setTimeout(() => useUi.getState().setRisenId(null), 1800);
+                },
+              },
+            });
+          }
         }}
       />
     </section>

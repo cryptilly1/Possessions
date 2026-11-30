@@ -1,6 +1,5 @@
 import {
   Bell,
-  Castle,
   Eye,
   FileSearch,
   Flame,
@@ -34,8 +33,11 @@ export const NAV_PRIMARY: NavItem[] = [
   { href: "/graveyard", label: "Graveyard", meaning: "Cancelled subscriptions and money recovered", icon: Cross },
 ];
 
+/**
+ * The Dungeon itself has no sidebar entry: its only door is "Enter the Dungeon" at the top of every page,
+ * so going down is always a deliberate step. Its rooms below (Rites) are still listed.
+ */
 export const NAV_INTEL: NavItem[] = [
-  { href: "/dungeon", label: "The Dungeon", meaning: "Investigation rooms and alerts", icon: Castle },
   { href: "/dungeon/rites", label: "Rites", meaning: "Proposed actions awaiting your approval", icon: Swords },
   { href: "/haunts", label: "Haunts", meaning: "Detected subscriptions awaiting review", icon: Eye },
   { href: "/seance", label: "Séance", meaning: "Scan your mailbox for receipts and renewals", icon: Mail },

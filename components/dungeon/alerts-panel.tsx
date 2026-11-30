@@ -83,7 +83,14 @@ export function AlertsPanel() {
         <ul className="space-y-3">
           {shown.map((a) => (
             <li key={a.id}>
-              <Card className={cn("border-l-4", SEV_TONE[a.severity])} data-testid={`alert-${a.id}`}>
+              <Card className={cn("border-l-4", SEV_TONE[a.severity], a.severity === "severe" && "blood-drip relative overflow-visible")} data-testid={`alert-${a.id}`}>
+                {a.severity === "severe" && (
+                  <span aria-hidden className="drips">
+                    <span style={{ left: "12%", animationDelay: "0.4s" }} />
+                    <span style={{ left: "37%", animationDelay: "2.1s" }} />
+                    <span style={{ left: "71%", animationDelay: "1.2s" }} />
+                  </span>
+                )}
                 <CardContent className="space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">

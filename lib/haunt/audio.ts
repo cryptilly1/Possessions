@@ -342,6 +342,66 @@ function screech() {
   lfo.stop(t + 1.6);
 }
 
+/** A knock on old wood: a low thud with a dry click on top. */
+function knock(at: number, loud = 1) {
+  if (!ctx || !master || !enabled) return;
+  const c = ctx;
+  const t = c.currentTime + at;
+  const o = c.createOscillator();
+  o.type = "sine";
+  o.frequency.setValueAtTime(140, t);
+  o.frequency.exponentialRampToValueAtTime(60, t + 0.12);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.9 * loud, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+  o.connect(g).connect(master);
+  if (reverbIn) {
+    const send = c.createGain();
+    send.gain.value = 0.5;
+    g.connect(send).connect(reverbIn);
+  }
+  o.start(t);
+  o.stop(t + 0.25);
+  const n = c.createBufferSource();
+  n.buffer = noiseBuffer(c, 0.03);
+  const hp = c.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.value = 1800;
+  const ng = c.createGain();
+  ng.gain.setValueAtTime(0.4 * loud, t);
+  ng.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+  n.connect(hp).connect(ng).connect(master);
+  n.start(t);
+}
+
+/** Someone breathing, close, in one ear: slow inhale, slower exhale. */
+function breath(pan: number, cycles = 2) {
+  if (!ctx || !master || !enabled) return;
+  const c = ctx;
+  const t0 = c.currentTime;
+  const src = c.createBufferSource();
+  src.buffer = noiseBuffer(c, cycles * 3.4 + 0.5);
+  const bp = c.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.Q.value = 1.4;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0, t0);
+  for (let i = 0; i < cycles; i++) {
+    const t = t0 + i * 3.4;
+    // In: brighter, shorter. Out: darker, longer.
+    bp.frequency.setValueAtTime(1600, t);
+    g.gain.linearRampToValueAtTime(0.22, t + 0.6);
+    g.gain.linearRampToValueAtTime(0.02, t + 1.2);
+    bp.frequency.setValueAtTime(900, t + 1.3);
+    g.gain.linearRampToValueAtTime(0.28, t + 1.9);
+    g.gain.linearRampToValueAtTime(0, t + 3.2);
+  }
+  const p = c.createStereoPanner();
+  p.pan.value = pan;
+  src.connect(bp).connect(g).connect(p).connect(master);
+  src.start(t0);
+}
+
 /** Pull the ambience down for a moment, then let it back. */
 function duck(seconds: number) {
   if (!ctx || !master || !enabled) return;
@@ -400,6 +460,36 @@ export const cue = {
     screech();
     play("impact", { volume: 1, duration: 3 });
     play("wail", { volume: 1, rate: 1.35, reverb: 0.5, duration: 2.6, pan: -0.6, panTo: 0.6 });
+  },
+  /** Three knocks at the door, the last one louder. */
+  knocks() {
+    knock(0, 0.8);
+    knock(0.42, 0.85);
+    knock(0.84, 1);
+  },
+  /** Someone breathing in one ear. */
+  breathe(pan = Math.random() < 0.5 ? -0.9 : 0.9) {
+    breath(pan);
+  },
+  /** Footsteps walking behind you, from one side of the room to the other. */
+  footstepsPast() {
+    const fromLeft = Math.random() < 0.5;
+    play("footsteps", { volume: 0.55, reverb: 0.5, pan: fromLeft ? -1 : 1, panTo: fromLeft ? 1 : -1, offset: 1 + Math.random() * 10, duration: 5.5, fadeIn: 0.6 });
+  },
+  /** A quieter hit for the glimpse when you come back to the tab. */
+  glimpse() {
+    play("impact", { volume: 0.7, duration: 1.6 });
+    play("moan", { volume: 0.6, rate: 1.4, duration: 1.2, reverb: 0.5 });
+  },
+  /** The Exorcist's word: a low choir-like swell and a bell. */
+  banish() {
+    play("toll", { volume: 0.5, rate: 0.8, reverb: 0.8 });
+    play("moan", { volume: 0.35, rate: 0.6, reverb: 0.7, duration: 2 });
+  },
+  /** Earth breaking as something claws back up. */
+  claw() {
+    play("chains", { volume: 0.35, rate: 0.7, reverb: 0.4 });
+    gust(0.5);
   },
   /** A whisper that crosses the room: it starts in one ear and ends in the other. */
   whisperPast() {

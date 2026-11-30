@@ -7,6 +7,7 @@ import { MirrorGhost } from "./mirror-ghost";
 import { followUps, type Pill } from "@/lib/confessor/follow-ups";
 import { stripWake } from "@/lib/voice/listen";
 import { useHouseContext } from "@/lib/repo/house-provider";
+import { useHaunt } from "@/lib/haunt/store";
 import { Loader2, Mic, MicOff, Send, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import type { UIMessage } from "ai";
 import { Button } from "@/components/ui/button";
@@ -90,6 +91,8 @@ export function ConfessorPanel({
   const busy = chat.status === "submitted" || chat.status === "streaming";
   const [canDictate] = React.useState(() => voiceSupported());
 
+  const maryCount = React.useRef(0);
+  const answers = React.useRef(0);
   // A spoken question goes straight to the mirror.
   const sendRef = React.useRef<(t: string) => void>(() => {});
   const dictation = useDictation((text, final) => {
@@ -101,6 +104,18 @@ export function ConfessorPanel({
     (text: string) => {
       const t = stripWake(text);
       if (!t || busy) return;
+      // Say her name three times to a mirror and see what happens. Across messages or in one breath.
+      const said = (t.match(/bloody\s+mary/gi) ?? []).length;
+      maryCount.current = said ? maryCount.current + said : 0;
+      if (maryCount.current >= 3) {
+        maryCount.current = 0;
+        setInput("");
+        useHaunt.getState().jumpscare(
+          { reason: "mary", title: "She heard you.", body: "Never say her name to a mirror. The House will pretend this did not happen, and so should you.", action: { label: "I'm sorry" } },
+          { force: true },
+        );
+        return;
+      }
       stopSpeaking();
       void chat.sendMessage({ text: t });
       setInput("");
@@ -153,6 +168,35 @@ export function ConfessorPanel({
   }, [chat.status, chat.messages, voiceOn]);
 
   const empty = chat.messages.length === 0;
+  // 7. The mirror looks back. Ask what it is and it shows you; now and then it does it unasked.
+  const lastAnswerStatus = React.useRef(chat.status);
+  React.useEffect(() => {
+    const was = lastAnswerStatus.current;
+    lastAnswerStatus.current = chat.status;
+    if (chat.status !== "ready" || (was !== "streaming" && was !== "submitted")) return;
+    answers.current += 1;
+    const asked = [...chat.messages].reverse().find((m) => m.role === "user");
+    const text = asked?.parts.filter((p) => p.type === "text").map((p) => (p as { text: string }).text).join(" ") ?? "";
+    const curious = /\b(who|what)\s+are\s+you\b|show\s+yourself|are\s+you\s+(real|alive|there)/i.test(text);
+    let unasked = false;
+    try {
+      unasked = answers.current >= 3 && Math.random() < 0.25 && !sessionStorage.getItem("possession:mirror-struck");
+    } catch {
+      unasked = false;
+    }
+    if (!curious && !unasked) return;
+    const t = window.setTimeout(() => {
+      const ok = useHaunt.getState().jumpscare(
+        curious
+          ? { reason: "mirror", title: "You asked to see me.", body: "I am every receipt you never read. Now ask me something useful.", action: { label: "What's draining me?" } }
+          : { reason: "mirror", title: "The mirror looked back.", body: "It does that. Your answer is still there, waiting, when you are ready.", action: { label: "Back to the glass" } },
+        { force: curious },
+      );
+      if (ok && !curious) sessionStorage.setItem("possession:mirror-struck", "1");
+    }, 1400);
+    return () => window.clearTimeout(t);
+  }, [chat.status, chat.messages]);
+
   // The glass ripples when an answer starts to surface.
   const [ripple, setRipple] = React.useState(false);
   const prevStatus = React.useRef(chat.status);

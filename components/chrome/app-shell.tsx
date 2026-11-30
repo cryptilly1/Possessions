@@ -14,7 +14,9 @@ import { SignInDialog } from "@/components/auth/sign-in-dialog";
 import { DetailsDrawer } from "@/components/details/details-drawer";
 import { isDemoSession } from "@/lib/mode";
 import { FxScenes } from "@/components/haunt/fx-scenes";
+import { HouseMoods } from "@/components/haunt/house-moods";
 import { IdleScare } from "@/components/haunt/idle-scare";
+import { Presences } from "@/components/haunt/presences";
 import { Scenery } from "@/components/haunt/scenery";
 import { CommandPalette } from "./command-palette";
 import { Header } from "./header";
@@ -65,6 +67,8 @@ function Shell({ children }: { children: React.ReactNode }) {
       <DetailsDrawer />
       <IdleScare />
       <FxScenes />
+      <Presences />
+      <HouseMoods />
       {isDemoSession && <SignInDialog />}
       <AutoCurseScan />
       <ConfessorHost />

@@ -7,6 +7,7 @@ import { Creature } from "@/components/art/creature";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Feeder, HouseSnapshot, Possession } from "@/lib/domain/types";
 import {
   computeRituals,
@@ -42,7 +43,7 @@ function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
   const shown = rows.filter(([, v]) => v !== undefined && v !== null && v !== "");
   if (shown.length === 0) return null;
   return (
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
       {shown.map(([k, v]) => (
         <div key={k} className="min-w-0">
           <dt className="text-[0.65rem] uppercase tracking-[0.16em] text-muted-foreground">{k}</dt>
@@ -68,7 +69,6 @@ function Block({ title, icon: Icon, count, children }: { title: string; icon: Re
 function FeederBody({ f, snapshot, now }: { f: Feeder; snapshot: HouseSnapshot; now: Date }) {
   const v = feederVerdict(f, snapshot, now);
   const renewal = nextRenewal(f, now);
-  const history = f.priceHistory ?? [];
   const tone = v.kind === "safe_to_exorcise" ? "border-blood/60 bg-blood/10" : v.kind === "keep" ? "border-ecto/40 bg-ecto/5" : "border-ember/50 bg-ember/10";
   return (
     <>
@@ -92,18 +92,6 @@ function FeederBody({ f, snapshot, now }: { f: Feeder; snapshot: HouseSnapshot; 
           ["Recovered", f.recoveredMinor ? formatMoney(f.recoveredMinor, f.currency) : undefined],
         ]}
       />
-      {history.length > 1 && (
-        <Block title="Price history" icon={Bell}>
-          <ol className="space-y-1 text-sm">
-            {history.map((h, i) => (
-              <li key={h.at + i} className="flex justify-between gap-2 tabular-nums">
-                <span className="text-muted-foreground">{formatDate(h.at)}</span>
-                <span>{formatMoney(h.amountMinor, f.currency)}</span>
-              </li>
-            ))}
-          </ol>
-        </Block>
-      )}
       {(f.cancelUrl || f.cancelSteps?.length) && f.status === "active" ? (
         <Block title="The way out" icon={Swords}>
           {f.cancelSteps?.length ? (
@@ -157,6 +145,23 @@ function ProtectionBody({ p, now }: { p: Exclude<Possession, Feeder>; now: Date 
   );
 }
 
+function PriceHistory({ f }: { f: Feeder }) {
+  const history = f.priceHistory ?? [];
+  if (history.length < 2) return null;
+  return (
+    <Block title="Price history" icon={Bell}>
+      <ol className="space-y-1 text-sm">
+        {history.map((h, i) => (
+          <li key={h.at + i} className="flex justify-between gap-2 tabular-nums">
+            <span className="text-muted-foreground">{formatDate(h.at)}</span>
+            <span>{formatMoney(h.amountMinor, f.currency)}</span>
+          </li>
+        ))}
+      </ol>
+    </Block>
+  );
+}
+
 /** One place to read everything the House knows about a possession. */
 export function DetailsDrawer() {
   const { snapshot, now } = useHouse();
@@ -173,7 +178,7 @@ export function DetailsDrawer() {
 
   return (
     <Sheet open={!!p} onOpenChange={(o) => !o && close()}>
-      <SheetContent side="right" className="details-drawer w-full gap-0 p-0 sm:max-w-md" data-testid="details-drawer">
+      <SheetContent side="right" className="details-drawer w-full gap-0 p-0 data-[side=right]:sm:max-w-2xl" data-testid="details-drawer">
         {item && <DrawerBody p={item} snapshot={snapshot} now={now} onClose={close} onEdit={() => {
           close();
           openSummon({ editId: item.id });
@@ -210,7 +215,7 @@ function DrawerBody({
   const activity = snapshot.activity
     .filter((a) => a.possessionId === p.id)
     .sort((a, b) => b.at.localeCompare(a.at))
-    .slice(0, 6);
+    .slice(0, 40);
   const omen = omenFor(p, now, snapshot);
 
   return (
@@ -229,108 +234,138 @@ function DrawerBody({
         </div>
       </header>
 
-      <div className="flex-1 space-y-6 overflow-y-auto p-5">
-        {p.kind === "feeder" ? <FeederBody f={p} snapshot={snapshot} now={now} /> : <ProtectionBody p={p} now={now} />}
+      <Tabs defaultValue="overview" className="flex min-h-0 flex-1 flex-col gap-0">
+        <TabsList variant="line" className="w-full justify-start gap-1 border-b border-border px-5" aria-label="Details">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="evidence">
+            Evidence <span className="tabular-nums text-muted-foreground">{evidence.length}</span>
+          </TabsTrigger>
+          <TabsTrigger value="rituals">
+            Rituals &amp; rites <span className="tabular-nums text-muted-foreground">{rituals.length + rites.length}</span>
+          </TabsTrigger>
+          <TabsTrigger value="activity">History</TabsTrigger>
+        </TabsList>
 
-        {(p.model || p.serial) && (
-          <Facts
-            rows={[
-              ["Model", p.model],
-              ["Serial", p.serial],
-            ]}
-          />
-        )}
-        {p.notes && <p className="whitespace-pre-wrap rounded-md border border-border bg-muted/30 p-3 text-sm">{p.notes}</p>}
+        <TabsContent value="overview" className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5">
+          {curses.length > 0 && (
+            <Block title="Curses" icon={Skull} count={curses.length}>
+              <ul className="space-y-2">
+                {curses.map((x) => (
+                  <li key={x.id} className="rounded-md border border-blood/50 bg-blood/10 p-3 text-sm">
+                    <p className="font-medium">{x.title}</p>
+                    <p className="mt-1 text-muted-foreground">{x.hazard}</p>
+                    {x.remedy && <p className="mt-1">{x.remedy}</p>}
+                  </li>
+                ))}
+              </ul>
+            </Block>
+          )}
+          {p.kind === "feeder" ? <FeederBody f={p} snapshot={snapshot} now={now} /> : <ProtectionBody p={p} now={now} />}
+          {(p.model || p.serial) && (
+            <Facts
+              rows={[
+                ["Model", p.model],
+                ["Serial", p.serial],
+              ]}
+            />
+          )}
+          {p.notes && <p className="whitespace-pre-wrap rounded-md border border-border bg-muted/30 p-3 text-sm">{p.notes}</p>}
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={onEdit}>
+              <Pencil /> Edit
+            </Button>
+            <Button size="sm" variant="outline" onClick={onAsk}>
+              <MessageCircle /> Ask the Confessor
+            </Button>
+            {p.kind === "feeder" && p.status === "active" && (
+              <Link
+                href={`/dungeon?room=feeding#${p.id}`}
+                onClick={(e) => {
+                  onClose();
+                  descendOnClick(`/dungeon?room=feeding#${p.id}`)(e);
+                }}
+                className={buttonVariants({ size: "sm" })}
+              >
+                <Swords /> Investigate
+              </Link>
+            )}
+          </div>
+        </TabsContent>
 
-        {curses.length > 0 && (
-          <Block title="Curses" icon={Skull} count={curses.length}>
-            <ul className="space-y-2">
-              {curses.map((x) => (
-                <li key={x.id} className="rounded-md border border-blood/50 bg-blood/10 p-3 text-sm">
-                  <p className="font-medium">{x.title}</p>
-                  <p className="mt-1 text-muted-foreground">{x.hazard}</p>
-                  {x.remedy && <p className="mt-1">{x.remedy}</p>}
-                </li>
-              ))}
-            </ul>
-          </Block>
-        )}
-
-        <Block title="Evidence" icon={FileText} count={evidence.length}>
+        <TabsContent value="evidence" className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
           {evidence.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No receipts yet. Drop one anywhere to feed the Cauldron.</p>
+            <p className="text-sm text-muted-foreground">No receipts yet. Drop one anywhere to feed the Cauldron, and the House will file it here.</p>
           ) : (
-            <ul className="space-y-1 text-sm">
+            <ul className="divide-y divide-border rounded-md border border-border">
               {evidence.map((e) => (
-                <li key={e.id} className="flex justify-between gap-2">
-                  <span className="truncate">{e.title}</span>
-                  <span className="shrink-0 text-muted-foreground">{formatDate(e.uploadedAt)}</span>
+                <li key={e.id} className="flex items-center gap-3 px-3 py-2.5 text-sm">
+                  <FileText className="size-4 shrink-0 text-muted-foreground" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate">{e.title}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {e.fileName} · {formatDate(e.uploadedAt)}
+                    </p>
+                  </div>
+                  {e.url && (
+                    <a href={e.url} target="_blank" rel="noreferrer noopener" className="shrink-0 text-xs text-blood underline-offset-4 hover:underline">
+                      Open
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>
           )}
-        </Block>
+        </TabsContent>
 
-        {rituals.length > 0 && (
-          <Block title="Rituals" icon={Bell} count={rituals.length}>
-            <ul className="space-y-1 text-sm">
-              {rituals.map((r) => (
-                <li key={r.id} className="flex justify-between gap-2">
-                  <span className="truncate">{r.label}</span>
-                  <span className="shrink-0 text-muted-foreground">{formatDate(r.dueAt)}</span>
-                </li>
-              ))}
-            </ul>
-          </Block>
-        )}
-
-        {rites.length > 0 && (
-          <Block title="Rites" icon={Swords} count={rites.length}>
-            <ul className="space-y-1 text-sm">
-              {rites.map((r) => (
-                <li key={r.id} className="flex justify-between gap-2">
-                  <span className="truncate">{r.title}</span>
-                  <span className="shrink-0 text-xs uppercase tracking-wider text-muted-foreground">{r.status}</span>
-                </li>
-              ))}
-            </ul>
-          </Block>
-        )}
-
-        {activity.length > 0 && (
-          <Block title="Recent movement" icon={Bell}>
-            <ol className="space-y-2 border-l border-border pl-3 text-sm">
-              {activity.map((a) => (
-                <li key={a.id}>
-                  <p>{a.text}</p>
-                  <p className="text-xs text-muted-foreground">{formatDate(a.at)}</p>
-                </li>
-              ))}
-            </ol>
-          </Block>
-        )}
-
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={onEdit}>
-            <Pencil /> Edit
-          </Button>
-          <Button size="sm" variant="outline" onClick={onAsk}>
-            <MessageCircle /> Ask the Confessor
-          </Button>
-          {p.kind === "feeder" && p.status === "active" && (
-            <Link
-              href={`/dungeon?room=feeding#${p.id}`}
-              onClick={(e) => {
-                onClose();
-                descendOnClick(`/dungeon?room=feeding#${p.id}`)(e);
-              }}
-              className={buttonVariants({ size: "sm" })}
-            >
-              <Swords /> Investigate
-            </Link>
+        <TabsContent value="rituals" className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5">
+          {rituals.length === 0 && rites.length === 0 && <p className="text-sm text-muted-foreground">Nothing is due and no rite is open for this.</p>}
+          {rituals.length > 0 && (
+            <Block title="Rituals" icon={Bell} count={rituals.length}>
+              <ul className="space-y-1 text-sm">
+                {rituals.map((r) => (
+                  <li key={r.id} className="flex justify-between gap-2">
+                    <span className="truncate">{r.label}</span>
+                    <span className="shrink-0 text-muted-foreground">{formatDate(r.dueAt)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Block>
           )}
-        </div>
-      </div>
+          {rites.length > 0 && (
+            <Block title="Rites" icon={Swords} count={rites.length}>
+              <ul className="space-y-1 text-sm">
+                {rites.map((r) => (
+                  <li key={r.id} className="flex justify-between gap-2">
+                    <span className="truncate">{r.title}</span>
+                    <span className="shrink-0 text-xs uppercase tracking-wider text-muted-foreground">{r.status}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link href="/dungeon/rites" onClick={onClose} className="text-sm text-blood underline-offset-4 hover:underline">
+                Open the Rites board
+              </Link>
+            </Block>
+          )}
+        </TabsContent>
+
+        <TabsContent value="activity" className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5">
+          {p.kind === "feeder" && <PriceHistory f={p} />}
+          {activity.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No movement recorded yet.</p>
+          ) : (
+            <Block title="Movement" icon={Bell}>
+              <ol className="space-y-2 border-l border-border pl-3 text-sm">
+                {activity.map((a) => (
+                  <li key={a.id}>
+                    <p>{a.text}</p>
+                    <p className="text-xs text-muted-foreground">{formatDate(a.at)}</p>
+                  </li>
+                ))}
+              </ol>
+            </Block>
+          )}
+        </TabsContent>
+      </Tabs>
 
       <DrawerOmen omen={omen} />
     </div>

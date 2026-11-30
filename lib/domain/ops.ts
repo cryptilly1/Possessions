@@ -8,6 +8,8 @@ import type {
   Possession,
   RiteStatus,
   RitualCategory,
+  Ritual,
+  Rite,
 } from "./types";
 import type { RiteProposal } from "@/lib/engine/rites";
 import { canTransition, newProposals } from "@/lib/engine/rites";
@@ -35,10 +37,34 @@ export type PossessionPatch = Possession extends infer U
  * operation can be applied by the session store, the Supabase repo, or proposed by the Confessor
  * and applied only after a human confirms.
  */
+/** Everything a delete takes with it, kept so the delete can be undone. */
+export interface RemovedPossession {
+  possession: Possession;
+  rituals: Ritual[];
+  curses: Curse[];
+  rites: Rite[];
+  evidenceIds: string[];
+}
+
+/** What a delete would remove, read before deleting. */
+export function captureRemoval(s: HouseSnapshot, id: string): RemovedPossession | null {
+  const possession = s.possessions.find((p) => p.id === id);
+  if (!possession) return null;
+  return {
+    possession,
+    rituals: s.rituals.filter((r) => r.possessionId === id),
+    curses: s.curses.filter((c) => c.possessionId === id),
+    rites: s.rites.filter((r) => r.possessionId === id),
+    evidenceIds: s.evidence.filter((e) => e.possessionId === id).map((e) => e.id),
+  };
+}
+
 export type HouseOp =
   | { type: "possession.create"; input: NewPossession; fromHauntId?: string }
   | { type: "possession.update"; id: string; patch: PossessionPatch }
   | { type: "possession.delete"; id: string }
+  /** Undo a delete: put back the possession and what was removed with it, exactly as it was. */
+  | { type: "possession.restore"; removed: RemovedPossession }
   | { type: "evidence.add"; evidence: Omit<Evidence, "id" | "houseId" | "uploadedAt"> & { id?: string } }
   | { type: "evidence.link"; evidenceId: string; possessionId: string }
   /**
@@ -169,6 +195,21 @@ export function applyOp(s: HouseSnapshot, op: HouseOp, ctx: OpContext = defaultC
         curses: s.curses.filter((c) => c.possessionId !== op.id),
         rites: s.rites.filter((r) => r.possessionId !== op.id),
         evidence: s.evidence.map((e) => (e.possessionId === op.id ? { ...e, possessionId: undefined } : e)),
+      });
+    }
+
+    case "possession.restore": {
+      const r = op.removed;
+      if (r.possession.houseId !== s.house.id) return fail("That belongs to another House.");
+      if (s.possessions.some((p) => p.id === r.possession.id)) return fail("It is already back.");
+      const keep = <T extends { id: string }>(list: T[], back: T[]) => [...back.filter((b) => !list.some((x) => x.id === b.id)), ...list];
+      return done({
+        ...s,
+        possessions: keep(s.possessions, [r.possession]),
+        rituals: keep(s.rituals, r.rituals),
+        curses: keep(s.curses, r.curses),
+        rites: keep(s.rites, r.rites),
+        evidence: s.evidence.map((e) => (r.evidenceIds.includes(e.id) && !e.possessionId ? { ...e, possessionId: r.possession.id } : e)),
       });
     }
 

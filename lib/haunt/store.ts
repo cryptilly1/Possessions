@@ -89,7 +89,7 @@ export type ApproachPhase = "idle" | "gate" | "walking" | "leaving" | "done";
 /** What a jumpscare is about, and the easy next step shown the moment it ends. */
 export interface Scare {
   id: number;
-  reason: "curse" | "idle" | "test";
+  reason: "curse" | "idle" | "test" | "dungeon" | "mirror" | "mary";
   title: string;
   body: string;
   action?: { label: string; href?: string };

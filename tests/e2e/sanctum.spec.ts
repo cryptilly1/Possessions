@@ -220,6 +220,8 @@ test("the Crossing leaves the sidebar once every step is real", async ({ page })
 });
 
 test("the login page explains that the demo needs no account", async ({ page }) => {
+  // Renders the 3D entrance; software rendering in CI is slow.
+  test.slow();
   await page.goto("/login");
   await expect(page.getByRole("heading", { name: "The demo needs no account" })).toBeVisible();
   await page.getByRole("link", { name: "Enter the House" }).click();

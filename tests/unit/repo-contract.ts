@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Feeder, HouseSnapshot } from "@/lib/domain/types";
 import type { HouseRepo } from "@/lib/repo/types";
+import { captureRemoval } from "@/lib/domain/ops";
 
 /**
  * Shared contract every HouseRepo must satisfy. Run it against SessionRepo in CI,
@@ -67,6 +68,18 @@ export function runRepoContract(name: string, make: () => Promise<HouseRepo>) {
       const s = await must({ type: "possession.delete", id: "ward_toshiba" });
       expect(s.possessions.find((p) => p.id === "ward_toshiba")).toBeUndefined();
       expect(s.curses).toHaveLength(0);
+    });
+
+    it("undoes a delete: the possession, its curse and its evidence links come back", async () => {
+      const before = await repo.load();
+      const removed = captureRemoval(before, "ward_toshiba")!;
+      await must({ type: "possession.delete", id: "ward_toshiba" });
+      const s = await must({ type: "possession.restore", removed });
+      expect(s.possessions.find((p) => p.id === "ward_toshiba")).toEqual(removed.possession);
+      expect(s.curses.map((c) => c.id).sort()).toEqual(removed.curses.map((c) => c.id).sort());
+      for (const id of removed.evidenceIds) expect(s.evidence.find((e) => e.id === id)?.possessionId).toBe("ward_toshiba");
+      const reloaded = await repo.load();
+      expect(reloaded.possessions.some((p) => p.id === "ward_toshiba")).toBe(true);
     });
 
     it("links evidence to a possession both ways", async () => {

@@ -10,6 +10,8 @@ test("automated sessions get no approach scene and no bats by default", async ({
 });
 
 test("the approach plays the first time the app opens and Skip drops you into the House", async ({ page }) => {
+  // Renders the 3D entrance; software rendering in CI is slow.
+  test.slow();
   await page.goto("/house?haunt=1");
   const approach = page.getByTestId("approach");
   await expect(approach).toBeVisible();
@@ -25,6 +27,8 @@ test("the approach plays the first time the app opens and Skip drops you into th
 });
 
 test("entering walks up to the House, then bats pour out of the door", async ({ page }) => {
+  // Renders the 3D entrance; software rendering in CI is slow.
+  test.slow();
   await page.goto("/house?haunt=1");
   await expect(page.getByTestId("approach")).toHaveAttribute("data-phase", "gate");
   await page.getByRole("button", { name: "Enter, if you dare" }).click();
@@ -52,7 +56,7 @@ test("opening the Dungeon for the first time releases bats", async ({ page }) =>
   await page.addInitScript(() => localStorage.setItem("possession:approach", "1"));
   await page.goto("/house?haunt=1");
   await expect(page.getByTestId("monthly-drain")).toBeVisible();
-  await page.getByRole("link", { name: "The Dungeon", exact: true }).first().click();
+  await page.getByRole("banner").getByRole("link", { name: /Enter the Dungeon/ }).click();
   await expect(page).toHaveURL(/\/dungeon$/);
   await expect(page.getByTestId("bat").first()).toBeVisible();
 });
@@ -79,6 +83,8 @@ test("pages carry their own scenery", async ({ page }) => {
 });
 
 test("Replay the approach in the Sanctum plays the welcome scene again", async ({ page }) => {
+  // Renders the 3D entrance; software rendering in CI is slow.
+  test.slow();
   await page.addInitScript(() => localStorage.setItem("possession:approach", "1"));
   await page.goto("/sanctum");
   await page.getByRole("tab", { name: /appearance/i }).click();
@@ -118,6 +124,8 @@ test("the header mutes the House, and the choice persists", async ({ page }) => 
 });
 
 test("the login page starts at the gate; skipping puts you inside the House with the form", async ({ page }) => {
+  // Renders the 3D entrance; software rendering in CI is slow.
+  test.slow();
   await page.goto("/login?haunt=1");
   const entrance = page.getByTestId("login-entrance");
   await expect(entrance).toHaveAttribute("data-stage", "gate");
