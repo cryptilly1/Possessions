@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cue } from "@/lib/haunt/audio";
+import { useFx } from "@/lib/haunt/fx-store";
 import { toast } from "sonner";
 import type { HouseOp, OpResult } from "@/lib/domain/ops";
 import type { HouseSnapshot } from "@/lib/domain/types";
@@ -87,7 +88,8 @@ export function HouseProvider({ children, repoFactory = createRepo }: { children
       setNow(new Date());
       for (const ev of result.events) {
         if (ev.type === "exorcism.completed") {
-          cue.exorcism();
+          // The scene plays its own sound. With motion off, the sound still marks the moment.
+          if (!useFx.getState().exorcise({ possessionId: ev.possessionId, name: ev.name, recoveredMinor: ev.recoveredMinor, currency: ev.currency })) cue.exorcism();
           toast.success(`${ev.name} defeated`, {
             description: `${formatMoney(ev.recoveredMinor, ev.currency)} a year recovered.`,
           });

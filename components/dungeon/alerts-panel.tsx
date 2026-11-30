@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import * as React from "react";
+import { ascend, blowAway, fallAsleep } from "@/lib/haunt/effects";
 import { AlarmClockOff, ExternalLink, MessageCircleQuestion, RefreshCw, Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { useCurseScan } from "@/components/curses/curse-scanner";
@@ -41,8 +42,15 @@ export function AlertsPanel() {
   const categories = [...new Set(alerts.map((a) => a.category))];
   const shown = cat === "all" ? alerts : alerts.filter((a) => a.category === cat);
 
-  const set = (a: Alert, state: "dismissed" | "snoozed" | "resolved", days?: number) =>
-    apply({ type: "alert.setState", alertId: a.id, state, until: state === "snoozed" ? snoozeUntil(now, days ?? 3) : undefined });
+  // Each choice has its own small ending: snoozed alerts fall asleep, resolved ones are laid to rest,
+  // dismissed ones are blown away. Then the House records it.
+  const set = async (a: Alert, state: "dismissed" | "snoozed" | "resolved", days?: number) => {
+    const el = document.querySelector<HTMLElement>(`[data-testid="alert-${a.id}"]`);
+    await (state === "snoozed" ? fallAsleep(el) : state === "resolved" ? ascend(el) : blowAway(el));
+    const r = await apply({ type: "alert.setState", alertId: a.id, state, until: state === "snoozed" ? snoozeUntil(now, days ?? 3) : undefined });
+    if (el?.isConnected) el.getAnimations().forEach((x) => x.cancel());
+    return r;
+  };
 
   const rescan = async () => {
     await apply({ type: "intel.sync" });

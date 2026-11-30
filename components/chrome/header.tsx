@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Menu, MessageCircleWarning, Plus, Search, Volume2, VolumeX } from "lucide-react";
+import { descendOnClick } from "@/lib/haunt/fx-store";
 import { useHaunt } from "@/lib/haunt/store";
 import { VitalityVial } from "@/components/art/vitality-vial";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -54,6 +55,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
 
         <Link
           href="/dungeon"
+          onClick={descendOnClick("/dungeon")}
           data-tour="dungeon"
           className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-2")}
           title={`${vitality.label}. Vitality ${vitality.score} of 100.`}

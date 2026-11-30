@@ -237,6 +237,68 @@ export function sting(at = 0) {
   sub.stop(t + 1.5);
 }
 
+/** Filtered noise, the raw material for fire and wind. */
+function noiseBuffer(c: AudioContext, seconds: number): AudioBuffer {
+  const len = Math.floor(c.sampleRate * seconds);
+  const b = c.createBuffer(1, len, c.sampleRate);
+  const d = b.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return b;
+}
+
+/** Fire: a roar of low noise with dry crackles popping over it. */
+function crackle(seconds = 1.5) {
+  if (!ctx || !master || !enabled) return;
+  const c = ctx;
+  const t0 = c.currentTime;
+  const roar = c.createBufferSource();
+  roar.buffer = noiseBuffer(c, seconds + 0.3);
+  const lp = c.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = 700;
+  const rg = c.createGain();
+  rg.gain.setValueAtTime(0, t0);
+  rg.gain.linearRampToValueAtTime(0.35, t0 + 0.15);
+  rg.gain.linearRampToValueAtTime(0.0, t0 + seconds + 0.25);
+  roar.connect(lp).connect(rg).connect(master);
+  roar.start(t0);
+  const pop = noiseBuffer(c, 0.03);
+  for (let i = 0; i < 46; i++) {
+    const at = t0 + Math.random() * seconds;
+    const src = c.createBufferSource();
+    src.buffer = pop;
+    const bp = c.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 1500 + Math.random() * 4500;
+    bp.Q.value = 2;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.25 + Math.random() * 0.5, at);
+    g.gain.exponentialRampToValueAtTime(0.001, at + 0.03);
+    src.connect(bp).connect(g).connect(master);
+    src.start(at);
+  }
+}
+
+/** Wind: a swell of band-passed noise sweeping upward. */
+function gust(seconds = 0.9) {
+  if (!ctx || !master || !enabled) return;
+  const c = ctx;
+  const t0 = c.currentTime;
+  const src = c.createBufferSource();
+  src.buffer = noiseBuffer(c, seconds + 0.2);
+  const bp = c.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.Q.value = 0.8;
+  bp.frequency.setValueAtTime(300, t0);
+  bp.frequency.exponentialRampToValueAtTime(2200, t0 + seconds);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(0.55, t0 + seconds * 0.35);
+  g.gain.linearRampToValueAtTime(0, t0 + seconds);
+  src.connect(bp).connect(g).connect(master);
+  src.start(t0);
+}
+
 /** Cues: what the House sounds like at each moment. One place, so timing stays consistent. */
 export const cue = {
   batBurst() {
@@ -251,9 +313,28 @@ export const cue = {
   dungeon() {
     play("chains", { volume: 0.8, reverb: 0.5 });
   },
+  /** Timed to the exorcism scene: the circle hums, the creature screams into the vortex, the bell. */
   exorcism() {
-    play("wail", { volume: 0.7, rate: 0.85, reverb: 0.6, duration: 4 });
-    play("toll", { volume: 0.6, at: 1.4, reverb: 0.7 });
+    play("chains", { volume: 0.5, reverb: 0.6 });
+    play("wail", { volume: 0.85, rate: 0.9, at: 1.3, reverb: 0.6, duration: 3 });
+    play("toll", { volume: 0.6, at: 2.3, reverb: 0.7 });
+  },
+  burn() {
+    crackle(1.5);
+    play("moan", { volume: 0.35, rate: 1.2, reverb: 0.5, duration: 2 });
+  },
+  gust() {
+    gust(0.9);
+  },
+  yawn() {
+    play("moan", { volume: 0.4, rate: 1.7, duration: 1.2, reverb: 0.3 });
+  },
+  rest() {
+    play("toll", { volume: 0.35, rate: 1.5, reverb: 0.8 });
+  },
+  descend() {
+    play("footsteps", { volume: 0.6, rate: 1.15, duration: 1.6 });
+    play("door", { volume: 0.4, rate: 0.7, reverb: 0.6 });
   },
   jumpscare() {
     sting();

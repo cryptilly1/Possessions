@@ -27,6 +27,7 @@ import {
 import type { Feeder } from "@/lib/domain/types";
 import { BADGE_TONE, creatureFor } from "@/lib/presentation";
 import { useHouse, useIntel } from "@/lib/repo/house-provider";
+import { descendOnClick } from "@/lib/haunt/fx-store";
 import { useUi } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
 
@@ -123,7 +124,7 @@ export default function FeedersPage() {
                         <Pencil /> Edit
                       </Button>
                       {v.kind !== "keep" && (
-                        <Link href={`/dungeon?room=feeding#${f.id}`} className={buttonVariants({ size: "sm" })}>
+                        <Link href={`/dungeon?room=feeding#${f.id}`} onClick={descendOnClick(`/dungeon?room=feeding#${f.id}`)} className={buttonVariants({ size: "sm" })}>
                           Investigate
                         </Link>
                       )}

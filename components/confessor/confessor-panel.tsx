@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { MirrorGhost } from "./mirror-ghost";
 import { Loader2, Mic, MicOff, Send, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import type { UIMessage } from "ai";
 import { Button } from "@/components/ui/button";
@@ -124,13 +125,32 @@ export function ConfessorPanel({
   }, [chat.status, chat.messages, voiceOn]);
 
   const empty = chat.messages.length === 0;
+  // The glass ripples when an answer starts to surface.
+  const [ripple, setRipple] = React.useState(false);
+  const prevStatus = React.useRef(chat.status);
+  React.useEffect(() => {
+    const was = prevStatus.current;
+    prevStatus.current = chat.status;
+    if (chat.status === "streaming" && was !== "streaming") {
+      const on = window.setTimeout(() => setRipple(true), 0);
+      const off = window.setTimeout(() => setRipple(false), 950);
+      return () => {
+        window.clearTimeout(on);
+        window.clearTimeout(off);
+      };
+    }
+  }, [chat.status]);
 
   return (
-    <section className={cn("flex h-full min-h-0 flex-col bg-card", className)} aria-label="The Confessor">
-      <header className="flex items-center gap-1 border-b border-border px-4 py-3">
+    <section className={cn("mirror-room flex h-full min-h-0 flex-col bg-[#0c0a0f]", className)} aria-label="The Confessor">
+      <svg width="0" height="0" aria-hidden className="absolute">
+        <filter id="mirror-ripple-1"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="2" seed="4" /><feDisplacementMap in="SourceGraphic" scale="5" /></filter>
+        <filter id="mirror-ripple-2"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="2" seed="9" /><feDisplacementMap in="SourceGraphic" scale="12" /></filter>
+      </svg>
+      <header className="flex items-center gap-1 px-4 pb-2 pt-3">
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-base tracking-[0.15em]">THE CONFESSOR</h2>
-          <p className="text-xs text-muted-foreground">Confess a purchase. Ask what the House knows.</p>
+          <h2 className="font-display text-base tracking-[0.15em] text-[#e6cf8e]">THE CONFESSOR</h2>
+          <p className="text-xs italic text-muted-foreground">Mirror, mirror, on the wall. Confess a purchase, ask what the House knows.</p>
         </div>
         <Button
           variant="ghost"
@@ -155,10 +175,14 @@ export function ConfessorPanel({
         </Button>
       </header>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4" role="log" aria-live="polite" data-testid="confessor-log">
+      <div className="mirror mx-3 mb-2 mt-3 min-h-0 flex-1">
+      <div className="mirror-glass flex flex-col">
+      <MirrorGhost on={busy} />
+      <div className="mirror-log relative z-[1] min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-10" role="log" aria-live="polite" data-testid="confessor-log" data-ripple={ripple}>
         {empty && (
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">Speak, and the House will answer. Nothing is saved until you confirm it.</p>
+            <p className="mirror-breath text-center font-display text-sm tracking-wide text-[#c8ccdb]">Speak, and the glass will answer.</p>
+            <p className="text-center text-xs text-muted-foreground">Nothing is saved until you confirm it.</p>
             <div className="flex flex-wrap gap-2">
               {SUGGESTED_INTENTS.map((s) => (
                 <button
@@ -170,7 +194,7 @@ export function ConfessorPanel({
                       inputRef.current?.focus();
                     } else send(s);
                   }}
-                  className="rounded-full border border-border bg-background px-3 py-1.5 text-left text-xs transition hover:border-blood/60 hover:bg-accent"
+                  className="rounded-full border border-white/10 bg-black/30 px-3 py-1.5 text-left text-xs text-[#d5d8e6] backdrop-blur-[1px] transition hover:border-[#e6cf8e]/50 hover:bg-white/5"
                 >
                   {s}
                 </button>
@@ -184,7 +208,7 @@ export function ConfessorPanel({
             <div
               className={cn(
                 "max-w-[92%] space-y-1 rounded-lg px-3 py-2 text-sm",
-                m.role === "user" ? "bg-primary/90 text-primary-foreground" : "border border-border bg-background",
+                m.role === "user" ? "mirror-ink border border-blood/25 bg-blood/10" : "mirror-say mirror-say-new border border-white/5 bg-white/[0.035]",
               )}
             >
               <Parts message={m} />
@@ -193,8 +217,8 @@ export function ConfessorPanel({
         ))}
 
         {chat.status === "submitted" && (
-          <p className="flex items-center gap-1.5 text-xs italic text-muted-foreground">
-            <Loader2 className="size-3 animate-spin" /> The Confessor listens…
+          <p className="mirror-breath flex items-center justify-center gap-1.5 text-xs italic text-[#c8ccdb]">
+            <Loader2 className="size-3 animate-spin" /> Something stirs behind the glass…
           </p>
         )}
         {chat.status === "error" && (
@@ -204,9 +228,11 @@ export function ConfessorPanel({
         )}
         <div ref={bottomRef} />
       </div>
+      </div>
+      </div>
 
       <form
-        className="border-t border-border p-3"
+        className="px-3 pb-3"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);

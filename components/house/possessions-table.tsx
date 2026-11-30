@@ -12,6 +12,7 @@ import type { Possession } from "@/lib/domain/types";
 import { creatureFor, KIND_LABEL, SUBTYPE_LABEL, summarize, TONE_CLASS } from "@/lib/presentation";
 import { usageContext } from "@/lib/engine";
 import { useHouse } from "@/lib/repo/house-provider";
+import { burnAway } from "@/lib/haunt/effects";
 import { useUi } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
 
@@ -122,8 +123,12 @@ export function PossessionsTable() {
         confirmLabel="Delete"
         destructive
         onConfirm={async () => {
-          if (toDelete) await apply({ type: "possession.delete", id: toDelete.id });
+          if (!toDelete) return;
+          const target = toDelete;
           setToDelete(null);
+          // Banished things burn. The record goes once the flames are done.
+          await burnAway(document.querySelector<HTMLElement>(`[data-testid="possession-${target.id}"]`));
+          await apply({ type: "possession.delete", id: target.id });
         }}
       />
     </section>

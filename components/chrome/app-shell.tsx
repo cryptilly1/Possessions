@@ -11,6 +11,7 @@ import { ExtensionBridge } from "@/components/extension/extension-bridge";
 import { QuickSummon } from "@/components/summon/quick-summon";
 import { useUi } from "@/lib/ui-store";
 import { DetailsDrawer } from "@/components/details/details-drawer";
+import { FxScenes } from "@/components/haunt/fx-scenes";
 import { IdleScare } from "@/components/haunt/idle-scare";
 import { Scenery } from "@/components/haunt/scenery";
 import { CommandPalette } from "./command-palette";
@@ -61,6 +62,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <CommandPalette />
       <DetailsDrawer />
       <IdleScare />
+      <FxScenes />
       <AutoCurseScan />
       <ConfessorHost />
       <CauldronRite />

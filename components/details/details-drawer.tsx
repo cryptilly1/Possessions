@@ -26,6 +26,7 @@ import {
 } from "@/lib/engine";
 import { creatureFor, KIND_LABEL, SUBTYPE_LABEL, summarize, TONE_CLASS } from "@/lib/presentation";
 import { useHouse } from "@/lib/repo/house-provider";
+import { descendOnClick } from "@/lib/haunt/fx-store";
 import { useUi } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
 import { DrawerOmen, omenFor } from "./drawer-omen";
@@ -317,7 +318,14 @@ function DrawerBody({
             <MessageCircle /> Ask the Confessor
           </Button>
           {p.kind === "feeder" && p.status === "active" && (
-            <Link href={`/dungeon?room=feeding#${p.id}`} onClick={onClose} className={buttonVariants({ size: "sm" })}>
+            <Link
+              href={`/dungeon?room=feeding#${p.id}`}
+              onClick={(e) => {
+                onClose();
+                descendOnClick(`/dungeon?room=feeding#${p.id}`)(e);
+              }}
+              className={buttonVariants({ size: "sm" })}
+            >
               <Swords /> Investigate
             </Link>
           )}
