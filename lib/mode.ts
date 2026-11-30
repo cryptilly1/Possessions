@@ -18,6 +18,12 @@ export const APP_MODE: AppMode = resolveMode(process.env.NEXT_PUBLIC_APP_MODE);
  * never into anyone's real House. The proxy lets it reach the pages and the demo's AI endpoints.
  */
 export const DEMO_COOKIE = "possession-demo";
+/**
+ * One deploy for judges and real users: with accounts on (local mode) and NEXT_PUBLIC_DEMO_DEFAULT=1,
+ * a visitor who is not signed in lands in the demo House, and can sign in from there.
+ */
+export const DEMO_DEFAULT = APP_MODE === "local" && process.env.NEXT_PUBLIC_DEMO_DEFAULT === "1";
+export const resolveDemoDefault = (mode: AppMode, raw: string | undefined) => mode === "local" && raw === "1";
 function readDemoCookie(): boolean {
   if (typeof document === "undefined") return false;
   return document.cookie.split(";").some((c) => c.trim() === `${DEMO_COOKIE}=1`);

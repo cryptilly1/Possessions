@@ -92,3 +92,25 @@ describe("authDecision for a local demo visit", () => {
     expect(authDecision({ mode: "local", path: "/house", hasUser: false })).toBe("to-login");
   });
 });
+
+describe("authDecision with the demo as the default door", () => {
+  const base = { mode: "local" as const, defaultDemo: true };
+  it("puts a visitor without an account into the demo, on pages only", () => {
+    expect(authDecision({ ...base, path: "/house", hasUser: false })).toBe("start-demo");
+    expect(authDecision({ ...base, path: "/api/account", hasUser: false })).toBe("unauthorized");
+    expect(authDecision({ ...base, path: "/login", hasUser: false })).toBe("continue");
+    expect(authDecision({ ...base, path: "/auth/callback", hasUser: false })).toBe("continue");
+  });
+  it("leaves signed-in people and existing demo visits alone", () => {
+    expect(authDecision({ ...base, path: "/house", hasUser: true })).toBe("continue");
+    expect(authDecision({ ...base, path: "/house", hasUser: false, demo: true })).toBe("continue");
+  });
+  it("does nothing in judge mode or when the default is off", () => {
+    expect(authDecision({ mode: "judge", path: "/house", hasUser: false, defaultDemo: true })).toBe("continue");
+    expect(authDecision({ mode: "local", path: "/house", hasUser: false, defaultDemo: false })).toBe("to-login");
+  });
+  it("lets the demo use voice, but not accounts or mail", () => {
+    expect(authDecision({ mode: "local", path: "/api/transcribe", hasUser: false, demo: true })).toBe("continue");
+    expect(authDecision({ mode: "local", path: "/api/seance/scan", hasUser: false, demo: true })).toBe("unauthorized");
+  });
+});

@@ -61,6 +61,8 @@ function runGhost(canvas: HTMLCanvasElement, onDone: () => void): () => void {
   window.addEventListener("resize", resize);
 
   const start = performance.now();
+  // The room goes silent in the dark beat, so the hit lands on nothing.
+  cue.hush(DARK - 0.01);
   let raf = 0;
   let done = false;
   let struck = false;

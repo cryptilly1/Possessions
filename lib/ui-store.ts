@@ -14,6 +14,12 @@ interface UiState {
   endTour: () => void;
   /** Bumped to ask the Cauldron to open its file picker (keyboard and button path for evidence upload). */
   pickNonce: number;
+  /** Listening for "Mirror, mirror". Off until turned on, and never remembered across visits. */
+  wakeOn: boolean;
+  setWakeOn: (on: boolean) => void;
+  /** The sign-in dialog over the demo House. */
+  signInOpen: boolean;
+  setSignInOpen: (open: boolean) => void;
   /** The possession shown in the details drawer, or null when it is closed. */
   detailId: string | null;
   openDetails: (id: string) => void;
@@ -42,6 +48,10 @@ export const useUi = create<UiState>((set, get) => ({
   pickNonce: 0,
   tourOpen: false,
   detailId: null,
+  wakeOn: false,
+  setWakeOn: (wakeOn) => set({ wakeOn }),
+  signInOpen: false,
+  setSignInOpen: (signInOpen) => set({ signInOpen }),
   openDetails: (detailId) => set({ detailId, searchOpen: false }),
   closeDetails: () => set({ detailId: null }),
   startTour: () => set({ tourOpen: true }),

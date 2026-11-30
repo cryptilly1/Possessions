@@ -10,7 +10,9 @@ import { OnboardingHost } from "@/components/onboarding/onboarding-host";
 import { ExtensionBridge } from "@/components/extension/extension-bridge";
 import { QuickSummon } from "@/components/summon/quick-summon";
 import { useUi } from "@/lib/ui-store";
+import { SignInDialog } from "@/components/auth/sign-in-dialog";
 import { DetailsDrawer } from "@/components/details/details-drawer";
+import { isDemoSession } from "@/lib/mode";
 import { FxScenes } from "@/components/haunt/fx-scenes";
 import { IdleScare } from "@/components/haunt/idle-scare";
 import { Scenery } from "@/components/haunt/scenery";
@@ -63,6 +65,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <DetailsDrawer />
       <IdleScare />
       <FxScenes />
+      {isDemoSession && <SignInDialog />}
       <AutoCurseScan />
       <ConfessorHost />
       <CauldronRite />

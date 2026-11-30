@@ -1,6 +1,6 @@
 import type { AppMode } from "@/lib/mode";
 
-export type AuthDecision = "continue" | "to-login" | "to-home" | "unauthorized";
+export type AuthDecision = "continue" | "to-login" | "to-home" | "unauthorized" | "start-demo";
 
 /** Pages anyone may see. Everything else needs a session in local mode. */
 const PUBLIC_ROOTS = ["/login", "/auth"];
@@ -14,10 +14,24 @@ const isPublic = (path: string) => PUBLIC_ROOTS.some((root) => path === root || 
  *  - local mode: pages need a session, the AI and account APIs return 401 so keys are never spent for strangers.
  */
 /** The AI endpoints the demo House uses. Account, mailbox and storage APIs are never open to a demo visit. */
-export const DEMO_APIS = ["/api/confess", "/api/curses", "/api/evidence/extract"];
+export const DEMO_APIS = ["/api/confess", "/api/curses", "/api/evidence/extract", "/api/transcribe"];
 
-export function authDecision({ mode, path, hasUser, demo = false }: { mode: AppMode; path: string; hasUser: boolean; demo?: boolean }): AuthDecision {
+export function authDecision({
+  mode,
+  path,
+  hasUser,
+  demo = false,
+  defaultDemo = false,
+}: {
+  mode: AppMode;
+  path: string;
+  hasUser: boolean;
+  demo?: boolean;
+  /** Visitors without an account are put in the demo instead of being sent to sign in. */
+  defaultDemo?: boolean;
+}): AuthDecision {
   if (mode !== "local") return "continue";
+  if (defaultDemo && !hasUser && !demo && !path.startsWith("/api/") && !isPublic(path)) return "start-demo";
   if (path.startsWith("/api/")) return hasUser || (demo && DEMO_APIS.includes(path)) ? "continue" : "unauthorized";
   // A demo visit sees the pages; its House lives in the browser. Going to /login ends the demo (see proxy).
   if (demo && !isPublic(path)) return "continue";

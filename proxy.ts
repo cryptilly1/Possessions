@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { authDecision } from "@/lib/auth/guard";
-import { DEMO_COOKIE, resolveMode } from "@/lib/mode";
+import { DEMO_COOKIE, resolveDemoDefault, resolveMode } from "@/lib/mode";
 
 /**
  * Runs before every request in local mode: refreshes the Supabase session and applies authDecision.
@@ -36,11 +36,18 @@ export async function proxy(request: NextRequest) {
 
   let demo = request.cookies.get(DEMO_COOKIE)?.value === "1";
   // Opening the sign-in page ends a demo visit, before any script reads the cookie.
-  const endingDemo = demo && path === "/login";
+  // Signing in always wins: a real session ends any demo visit.
+  const endingDemo = demo && (path === "/login" || hasUser);
   if (endingDemo) demo = false;
 
   let result: NextResponse;
-  switch (authDecision({ mode, path, hasUser, demo })) {
+  const defaultDemo = resolveDemoDefault(mode, process.env.NEXT_PUBLIC_DEMO_DEFAULT);
+  switch (authDecision({ mode, path, hasUser, demo, defaultDemo })) {
+    case "start-demo":
+      // Set before the page's scripts run, so the app opens straight into the demo House.
+      result = response;
+      result.cookies.set(DEMO_COOKIE, "1", { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 7 });
+      break;
     case "unauthorized":
       result = NextResponse.json({ error: "Sign in first." }, { status: 401 });
       break;

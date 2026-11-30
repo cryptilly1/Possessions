@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, RotateCcw } from "lucide-react";
+import { LogIn, LogOut, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { signOut, useAuthUser } from "@/lib/auth/use-auth-user";
-import { endDemo, isDemoSession, isJudgeMode, isLocalMode } from "@/lib/mode";
+import { DEMO_DEFAULT, endDemo, isDemoSession, isJudgeMode, isLocalMode } from "@/lib/mode";
+import { useUi } from "@/lib/ui-store";
 import { crossingComplete } from "@/lib/engine";
 import { isActive, NAV_INTEL, NAV_PRIMARY, NAV_SYSTEM, type NavItem } from "@/lib/nav";
 import { useHouseContext } from "@/lib/repo/house-provider";
@@ -79,14 +80,27 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             <Button variant="outline" size="sm" className="w-full" onClick={() => void reset()}>
               <RotateCcw /> Reset demo
             </Button>
-            {isDemoSession && (
-              <Button variant="ghost" size="sm" className="w-full" onClick={endDemo}>
-                <LogOut /> Leave the demo
-              </Button>
-            )}
+            {isDemoSession && <DemoExit />}
           </>
         )}
       </div>
     </div>
+  );
+}
+
+/** On a deploy with accounts, the demo offers a way into your own House. */
+function DemoExit() {
+  const openSignIn = useUi((s) => s.setSignInOpen);
+  if (DEMO_DEFAULT) {
+    return (
+      <Button size="sm" className="w-full" onClick={() => openSignIn(true)}>
+        <LogIn /> Sign in with your own account
+      </Button>
+    );
+  }
+  return (
+    <Button variant="ghost" size="sm" className="w-full" onClick={endDemo}>
+      <LogOut /> Leave the demo
+    </Button>
   );
 }

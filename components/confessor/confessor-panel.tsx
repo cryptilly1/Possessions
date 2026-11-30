@@ -1,7 +1,12 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { MirrorGhost } from "./mirror-ghost";
+import { followUps, type Pill } from "@/lib/confessor/follow-ups";
+import { stripWake } from "@/lib/voice/listen";
+import { useHouseContext } from "@/lib/repo/house-provider";
 import { Loader2, Mic, MicOff, Send, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import type { UIMessage } from "ai";
 import { Button } from "@/components/ui/button";
@@ -85,14 +90,16 @@ export function ConfessorPanel({
   const busy = chat.status === "submitted" || chat.status === "streaming";
   const [canDictate] = React.useState(() => voiceSupported());
 
+  // A spoken question goes straight to the mirror.
+  const sendRef = React.useRef<(t: string) => void>(() => {});
   const dictation = useDictation((text, final) => {
-    setInput(text);
-    if (final) inputRef.current?.focus();
+    if (final) sendRef.current(text);
+    else setInput(text);
   });
 
   const send = React.useCallback(
     (text: string) => {
-      const t = text.trim();
+      const t = stripWake(text);
       if (!t || busy) return;
       stopSpeaking();
       void chat.sendMessage({ text: t });
@@ -101,6 +108,27 @@ export function ConfessorPanel({
     [chat, busy],
   );
 
+  React.useEffect(() => {
+    sendRef.current = send;
+  }, [send]);
+  const router = useRouter();
+  const house = useHouseContext();
+  // Next steps under the latest answer, built from the House and the tools the answer used.
+  const pills = React.useMemo<Pill[]>(() => {
+    if (chat.status !== "ready" || !house.snapshot) return [];
+    const last = chat.messages[chat.messages.length - 1];
+    if (!last || last.role !== "assistant") return [];
+    const asked = [...chat.messages].reverse().find((m) => m.role === "user");
+    const askedText = asked?.parts.filter((p) => p.type === "text").map((p) => (p as { text: string }).text).join(" ") ?? "";
+    const tools = last.parts.filter((p) => p.type.startsWith("tool-")).map((p) => p.type.slice(5));
+    return followUps({ tools, asked: askedText, snapshot: house.snapshot, now: house.now });
+  }, [chat.status, chat.messages, house.snapshot, house.now]);
+  const choose = async (p: Pill) => {
+    if (p.kind === "ask") return send(p.text);
+    if (p.kind === "go") return router.push(p.href);
+    const r = await house.apply(p.op);
+    if (r.ok) toast.success(p.done);
+  };
   // "Ask the Confessor" buttons elsewhere seed a question. Send it once the panel is free.
   React.useEffect(() => {
     if (prompt && !busy) {
@@ -216,6 +244,25 @@ export function ConfessorPanel({
           </div>
         ))}
 
+        {pills.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 pl-1" data-testid="confessor-pills" aria-label="Next steps">
+            {pills.map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                onClick={() => void choose(p)}
+                className={cn(
+                  "mirror-say-new rounded-full border px-3 py-1 text-xs backdrop-blur-[1px] transition",
+                  p.kind === "answer"
+                    ? "border-[#e6cf8e]/45 bg-[#e6cf8e]/10 text-[#f1dfa6] hover:bg-[#e6cf8e]/20"
+                    : "border-white/12 bg-black/30 text-[#d5d8e6] hover:border-[#e6cf8e]/50 hover:bg-white/5",
+                )}
+              >
+                {p.kind === "go" ? `${p.label} →` : p.label}
+              </button>
+            ))}
+          </div>
+        )}
         {chat.status === "submitted" && (
           <p className="mirror-breath flex items-center justify-center gap-1.5 text-xs italic text-[#c8ccdb]">
             <Loader2 className="size-3 animate-spin" /> Something stirs behind the glass…
@@ -244,7 +291,7 @@ export function ConfessorPanel({
             ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={dictation.listening ? "Listening…" : "I just bought…"}
+            placeholder={dictation.listening ? "Speak. The mirror is listening…" : dictation.transcribing ? "The mirror deciphers your words…" : "I just bought…"}
             aria-label="Message the Confessor"
             maxLength={2000}
             className="h-9 min-w-0 flex-1 rounded-lg border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"

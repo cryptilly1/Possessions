@@ -37,6 +37,8 @@ export interface PlayOptions {
   /** 0 dry, 1 fully wet. */
   reverb?: number;
   pan?: number;
+  /** Sweep across the speakers over the clip: from one pan position to another. */
+  panTo?: number;
   fadeIn?: number;
 }
 
@@ -148,7 +150,8 @@ export function play(name: SoundName, o: PlayOptions = {}): Voice {
     let node: AudioNode = gain;
     if (o.pan !== undefined) {
       const p = c.createStereoPanner();
-      p.pan.value = o.pan;
+      p.pan.setValueAtTime(o.pan, start);
+      if (o.panTo !== undefined) p.pan.linearRampToValueAtTime(o.panTo, start + (o.duration ?? buf.duration / (o.rate ?? 1)));
       gain.connect(p);
       node = p;
     }
@@ -299,6 +302,58 @@ function gust(seconds = 0.9) {
   src.start(t0);
 }
 
+/** Psycho-style strings: a cluster of high, detuned saws shrieking with a fast tremolo. */
+function screech() {
+  if (!ctx || !master || !enabled) return;
+  const c = ctx;
+  const t = c.currentTime;
+  const out = c.createGain();
+  out.gain.setValueAtTime(0, t);
+  out.gain.linearRampToValueAtTime(0.32, t + 0.02);
+  out.gain.setValueAtTime(0.32, t + 0.6);
+  out.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
+  const trem = c.createGain();
+  const lfo = c.createOscillator();
+  lfo.frequency.value = 14;
+  const depth = c.createGain();
+  depth.gain.value = 0.45;
+  lfo.connect(depth).connect(trem.gain);
+  trem.gain.value = 0.55;
+  const bp = c.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.frequency.value = 2600;
+  bp.Q.value = 0.9;
+  trem.connect(bp).connect(out).connect(master);
+  if (reverbIn) {
+    const send = c.createGain();
+    send.gain.value = 0.5;
+    out.connect(send).connect(reverbIn);
+  }
+  for (const f of [1760, 1865, 2093, 2217]) {
+    const o = c.createOscillator();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.linearRampToValueAtTime(f * 1.06, t + 1.2);
+    o.connect(trem);
+    o.start(t);
+    o.stop(t + 1.6);
+  }
+  lfo.start(t);
+  lfo.stop(t + 1.6);
+}
+
+/** Pull the ambience down for a moment, then let it back. */
+function duck(seconds: number) {
+  if (!ctx || !master || !enabled) return;
+  const g = master.gain;
+  const t = ctx.currentTime;
+  g.cancelScheduledValues(t);
+  g.setValueAtTime(g.value, t);
+  g.linearRampToValueAtTime(0.25, t + 0.05);
+  g.setValueAtTime(0.25, t + seconds);
+  g.linearRampToValueAtTime(0.9, t + seconds + 0.02);
+}
+
 /** Cues: what the House sounds like at each moment. One place, so timing stays consistent. */
 export const cue = {
   batBurst() {
@@ -336,10 +391,20 @@ export const cue = {
     play("footsteps", { volume: 0.6, rate: 1.15, duration: 1.6 });
     play("door", { volume: 0.4, rate: 0.7, reverb: 0.6 });
   },
+  /** The breath before a scare: everything goes quiet. Call it just before `jumpscare`. */
+  hush(seconds = 0.17) {
+    duck(seconds);
+  },
   jumpscare() {
     sting();
+    screech();
     play("impact", { volume: 1, duration: 3 });
-    play("wail", { volume: 1, rate: 1.25, reverb: 0.4, duration: 2.6 });
+    play("wail", { volume: 1, rate: 1.35, reverb: 0.5, duration: 2.6, pan: -0.6, panTo: 0.6 });
+  },
+  /** A whisper that crosses the room: it starts in one ear and ends in the other. */
+  whisperPast() {
+    const fromLeft = Math.random() < 0.5;
+    play("whisper", { volume: 0.42, reverb: 0.45, pan: fromLeft ? -0.95 : 0.95, panTo: fromLeft ? 0.95 : -0.95, offset: Math.random() * 12, duration: 3.6, fadeIn: 0.4 });
   },
   laugh(at = 0) {
     play("laugh", { volume: 0.55, at, reverb: 0.5 });
@@ -356,13 +421,13 @@ export function startAmbient() {
       () => {
         if (document.visibilityState === "visible") {
           const pick = Math.random();
-          if (pick < 0.45) play("owl", { volume: 0.18, reverb: 0.6, pan: Math.random() * 1.6 - 0.8 });
-          else if (pick < 0.85) play("crow", { volume: 0.22, reverb: 0.5, pan: Math.random() * 1.6 - 0.8 });
-          else play("whisper", { volume: 0.25, reverb: 0.4, pan: Math.random() < 0.5 ? -0.9 : 0.9, duration: 3 });
+          if (pick < 0.3) play("owl", { volume: 0.18, reverb: 0.6, pan: Math.random() * 1.6 - 0.8 });
+          else if (pick < 0.55) play("crow", { volume: 0.22, reverb: 0.5, pan: Math.random() * 1.6 - 0.8 });
+          else cue.whisperPast();
         }
         next();
       },
-      25_000 + Math.random() * 35_000,
+      20_000 + Math.random() * 20_000,
     );
   };
   next();
