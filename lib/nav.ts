@@ -1,5 +1,6 @@
 import {
   Bell,
+  BookOpen,
   Eye,
   FileSearch,
   Flame,
@@ -41,6 +42,7 @@ export const NAV_INTEL: NavItem[] = [
   { href: "/dungeon/rites", label: "Rites", meaning: "Proposed actions awaiting your approval", icon: Swords },
   { href: "/haunts", label: "Haunts", meaning: "Detected subscriptions awaiting review", icon: Eye },
   { href: "/seance", label: "Séance", meaning: "Scan your mailbox for receipts and renewals", icon: Mail },
+  { href: "/grimoire", label: "Grimoire", meaning: "How to cancel, vendor by vendor", icon: BookOpen },
 ];
 
 export const NAV_SYSTEM: NavItem[] = [

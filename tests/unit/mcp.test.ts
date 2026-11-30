@@ -133,7 +133,7 @@ describe("privacy follows the House's own settings", () => {
   it("shuts everything when the Confessor is switched off", async () => {
     const c = await connect(write("q.json", house((s) => (s.house.settings.aiPrivacy.enabled = false))));
     for (const name of MCP_TOOL_NAMES) {
-      const args = name === "find_possession" ? { query: "x" } : {};
+      const args = name === "find_possession" ? { query: "x" } : name === "cancel_guide" ? { vendor: "Netflix" } : {};
       expect((await call(c, name, args)).json.blocked, name).toBe(true);
     }
   }, 40_000);

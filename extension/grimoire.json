@@ -33,24 +33,84 @@
       "id": "adobe-creative-cloud",
       "name": "Adobe Creative Cloud",
       "aliases": [
-        "Adobe"
+        "Adobe",
+        "Creative Cloud",
+        "Adobe Photoshop",
+        "Adobe Acrobat"
       ],
       "domains": [
         "adobe.com"
       ],
       "cancelUrl": "https://account.adobe.com/plans",
       "steps": [
-        "Open account.adobe.com/plans",
-        "Choose Manage plan, then Cancel plan",
-        "Decline the retention offers",
-        "Save the confirmation email as Evidence"
+        "Sign in at account.adobe.com/plans",
+        "Choose Manage plan, then Cancel your plan",
+        "Pick a reason and continue past the offers",
+        "Read the fee shown before you confirm: an annual plan paid monthly can carry an early termination fee",
+        "Confirm and save the confirmation email as Evidence"
       ],
       "difficulty": 4,
       "darkPatterns": [
         "retention_bait",
-        "forced_survey"
+        "roach_motel"
       ],
-      "notes": "Annual plans paid monthly can carry an early termination fee. Check the plan type before cancelling."
+      "notes": "A 2024 US government complaint alleged a hidden early termination fee and a hard cancellation process. Adobe disputes it.",
+      "sources": [
+        "https://www.ftc.gov/legal-library/browse/cases-proceedings/222-3055-adobe-inc-us-v"
+      ]
+    },
+    {
+      "id": "amazon-prime",
+      "name": "Amazon Prime",
+      "aliases": [
+        "Prime",
+        "Amazon Prime Video"
+      ],
+      "domains": [
+        "amazon.com"
+      ],
+      "cancelUrl": "https://www.amazon.com/yourmembershipsandsubscriptions",
+      "steps": [
+        "Sign in and open Memberships and Subscriptions",
+        "Choose Prime, then End membership",
+        "Keep choosing to end it on each page that follows, past the reminders of what you lose",
+        "Confirm and keep the email that says your membership will end"
+      ],
+      "difficulty": 4,
+      "darkPatterns": [
+        "roach_motel"
+      ],
+      "notes": "The FTC alleged Prime enrolled people without consent and made cancelling hard. Amazon settled in 2025 and agreed to stop those practices.",
+      "sources": [
+        "https://www.ftc.gov/news-events/news/press-releases/2025/09/ftc-secures-historic-25-billion-settlement-against-amazon"
+      ]
+    },
+    {
+      "id": "siriusxm",
+      "name": "SiriusXM",
+      "aliases": [
+        "Sirius XM",
+        "Sirius"
+      ],
+      "domains": [
+        "siriusxm.com"
+      ],
+      "cancelUrl": "https://www.siriusxm.com/",
+      "steps": [
+        "Sign in at siriusxm.com and look for a cancel option under your subscription",
+        "If none is offered, use online chat or call",
+        "Say plainly that you want to cancel, and repeat it if you are offered a cheaper plan",
+        "Ask for a confirmation number and save it as Evidence"
+      ],
+      "difficulty": 5,
+      "darkPatterns": [
+        "roach_motel",
+        "retention_bait"
+      ],
+      "notes": "New York's Attorney General sued in 2023, alleging subscribers had to call or chat with an agent to cancel.",
+      "sources": [
+        "https://ag.ny.gov/press-release/2023/attorney-general-james-sues-siriusxm-radio-trapping-consumers-unwanted"
+      ]
     },
     {
       "id": "netflix",
@@ -60,7 +120,7 @@
       ],
       "cancelUrl": "https://www.netflix.com/cancelplan",
       "steps": [
-        "Open netflix.com/cancelplan",
+        "Sign in and open netflix.com/cancelplan",
         "Press Finish Cancellation"
       ],
       "difficulty": 1,
@@ -77,14 +137,440 @@
       ],
       "cancelUrl": "https://www.spotify.com/account/subscription/",
       "steps": [
-        "Open your Spotify account, Manage your plan",
-        "Choose Cancel Premium",
+        "Sign in to your Spotify account on the web",
+        "Open Manage your plan",
+        "Choose Cancel Premium and confirm"
+      ],
+      "difficulty": 2,
+      "darkPatterns": [],
+      "notes": "If Premium is billed through a phone carrier or app store, cancel it there instead."
+    },
+    {
+      "id": "disney-plus",
+      "name": "Disney+",
+      "aliases": [
+        "Disney Plus",
+        "Disney"
+      ],
+      "domains": [
+        "disneyplus.com"
+      ],
+      "cancelUrl": "https://www.disneyplus.com/account/subscription",
+      "steps": [
+        "Sign in on the web and open Account",
+        "Choose your subscription",
+        "Choose Cancel Subscription and confirm"
+      ],
+      "difficulty": 2,
+      "darkPatterns": [],
+      "notes": "Bundles billed by another company are cancelled with that company."
+    },
+    {
+      "id": "hulu",
+      "name": "Hulu",
+      "domains": [
+        "hulu.com"
+      ],
+      "cancelUrl": "https://secure.hulu.com/account",
+      "steps": [
+        "Sign in on the web and open Account",
+        "Choose Cancel under Your Subscription",
+        "Continue past the offers and confirm"
+      ],
+      "difficulty": 2,
+      "darkPatterns": []
+    },
+    {
+      "id": "youtube-premium",
+      "name": "YouTube Premium",
+      "aliases": [
+        "YouTube Music",
+        "YouTube"
+      ],
+      "domains": [
+        "youtube.com"
+      ],
+      "cancelUrl": "https://www.youtube.com/paid_memberships",
+      "steps": [
+        "Open youtube.com/paid_memberships",
+        "Choose Manage membership, then Deactivate",
+        "Confirm the cancellation"
+      ],
+      "difficulty": 1,
+      "darkPatterns": []
+    },
+    {
+      "id": "max",
+      "name": "Max",
+      "aliases": [
+        "HBO Max",
+        "HBO"
+      ],
+      "domains": [
+        "max.com",
+        "hbomax.com"
+      ],
+      "cancelUrl": "https://www.max.com/",
+      "steps": [
+        "Sign in on the web, open your profile, then Subscription",
+        "Choose Cancel Your Subscription and confirm"
+      ],
+      "difficulty": 2,
+      "darkPatterns": [],
+      "notes": "Billed through an app store or a provider? Cancel it there."
+    },
+    {
+      "id": "paramount-plus",
+      "name": "Paramount+",
+      "aliases": [
+        "Paramount Plus"
+      ],
+      "domains": [
+        "paramountplus.com"
+      ],
+      "cancelUrl": "https://www.paramountplus.com/account/",
+      "steps": [
+        "Sign in on the web and open Account",
+        "Choose Cancel Subscription",
+        "Continue past the offers and confirm"
+      ],
+      "difficulty": 2,
+      "darkPatterns": []
+    },
+    {
+      "id": "peacock",
+      "name": "Peacock",
+      "domains": [
+        "peacocktv.com"
+      ],
+      "cancelUrl": "https://www.peacocktv.com/account",
+      "steps": [
+        "Sign in on the web and open Account",
+        "Choose Plans and Payment, then Change Plan",
+        "Choose Cancel Plan and confirm"
+      ],
+      "difficulty": 2,
+      "darkPatterns": []
+    },
+    {
+      "id": "apple-subscriptions",
+      "name": "Apple subscriptions",
+      "aliases": [
+        "Apple One",
+        "Apple Music",
+        "Apple TV+",
+        "iCloud+",
+        "iCloud",
+        "Apple Arcade",
+        "App Store"
+      ],
+      "domains": [
+        "apple.com"
+      ],
+      "cancelUrl": "https://apps.apple.com/account/subscriptions",
+      "steps": [
+        "Sign in with your Apple Account",
+        "Open Subscriptions",
+        "Choose the subscription, then Cancel Subscription"
+      ],
+      "difficulty": 2,
+      "darkPatterns": [],
+      "notes": "Anything you subscribed to inside an iPhone or iPad app is billed by Apple and cancelled here, not in the app."
+    },
+    {
+      "id": "google-play",
+      "name": "Google Play subscriptions",
+      "aliases": [
+        "Google Play",
+        "Play Store"
+      ],
+      "domains": [
+        "play.google.com"
+      ],
+      "cancelUrl": "https://play.google.com/store/account/subscriptions",
+      "steps": [
+        "Open Google Play subscriptions",
+        "Choose the subscription",
+        "Choose Cancel subscription and confirm"
+      ],
+      "difficulty": 2,
+      "darkPatterns": [],
+      "notes": "Anything you subscribed to inside an Android app is billed by Google and cancelled here."
+    },
+    {
+      "id": "google-one",
+      "name": "Google One",
+      "aliases": [
+        "Google storage"
+      ],
+      "domains": [
+        "one.google.com"
+      ],
+      "cancelUrl": "https://one.google.com/settings",
+      "steps": [
+        "Open Google One settings",
+        "Choose Cancel membership",
         "Confirm"
       ],
       "difficulty": 2,
-      "darkPatterns": [
-        "retention_bait"
-      ]
+      "darkPatterns": []
+    },
+    {
+      "id": "microsoft-365",
+      "name": "Microsoft 365",
+      "aliases": [
+        "Office 365",
+        "Microsoft Office",
+        "Xbox Game Pass",
+        "Game Pass",
+        "Xbox"
+      ],
+      "domains": [
+        "microsoft.com",
+        "xbox.com"
+      ],
+      "cancelUrl": "https://account.microsoft.com/services",
+      "steps": [
+        "Sign in at account.microsoft.com/services",
+        "Find the subscription and choose Manage",
+        "Choose Cancel subscription, or turn off recurring billing, and confirm"
+      ],
+      "difficulty": 2,
+      "darkPatterns": []
+    },
+    {
+      "id": "dropbox",
+      "name": "Dropbox",
+      "aliases": [
+        "Dropbox Plus",
+        "Dropbox Professional"
+      ],
+      "domains": [
+        "dropbox.com"
+      ],
+      "cancelUrl": "https://www.dropbox.com/account/plan",
+      "steps": [
+        "Sign in on the web and open Settings, then Plan",
+        "Choose Cancel plan",
+        "Pick a reason, continue past the offers, and confirm"
+      ],
+      "difficulty": 2,
+      "darkPatterns": []
+    },
+    {
+      "id": "canva",
+      "name": "Canva Pro",
+      "aliases": [
+        "Canva"
+      ],
+      "domains": [
+        "canva.com"
+      ],
+      "cancelUrl": "https://www.canva.com/settings/billing-and-teams",
+      "steps": [
+        "Sign in on the web and open Settings, then Billing and plans",
+        "Choose your plan, then Cancel subscription",
+        "Continue past the offers and confirm"
+      ],
+      "difficulty": 2,
+      "darkPatterns": []
+    },
+    {
+      "id": "grammarly",
+      "name": "Grammarly Premium",
+      "aliases": [
+        "Grammarly"
+      ],
+      "domains": [
+        "grammarly.com"
+      ],
+      "cancelUrl": "https://account.grammarly.com/subscription",
+      "steps": [
+        "Sign in and open Account, then Subscription",
+        "Choose Cancel Subscription",
+        "Continue past the offers and confirm"
+      ],
+      "difficulty": 2,
+      "darkPatterns": []
+    },
+    {
+      "id": "calm",
+      "name": "Calm",
+      "domains": [
+        "calm.com"
+      ],
+      "cancelUrl": "https://www.calm.com/",
+      "steps": [
+        "Sign in on the web and open your profile, then Manage Subscription",
+        "Turn off auto-renew and confirm"
+      ],
+      "difficulty": 2,
+      "darkPatterns": [],
+      "notes": "Subscribed in the iPhone or Android app? Cancel it with Apple or Google instead."
+    },
+    {
+      "id": "headspace",
+      "name": "Headspace",
+      "domains": [
+        "headspace.com"
+      ],
+      "cancelUrl": "https://www.headspace.com/",
+      "steps": [
+        "Sign in on the web and open your profile, then Subscription",
+        "Choose Cancel subscription and confirm"
+      ],
+      "difficulty": 2,
+      "darkPatterns": [],
+      "notes": "Subscribed in the iPhone or Android app? Cancel it with Apple or Google instead."
+    },
+    {
+      "id": "audible",
+      "name": "Audible",
+      "domains": [
+        "audible.com"
+      ],
+      "cancelUrl": "https://www.audible.com/account/overview",
+      "steps": [
+        "Sign in on the web and open Account Details",
+        "Choose Cancel membership",
+        "Spend or note any unused credits first, then continue and confirm"
+      ],
+      "difficulty": 3,
+      "darkPatterns": [],
+      "notes": "Unused credits can be lost when the membership ends."
+    },
+    {
+      "id": "new-york-times",
+      "name": "The New York Times",
+      "aliases": [
+        "New York Times",
+        "NYTimes",
+        "NYT"
+      ],
+      "domains": [
+        "nytimes.com"
+      ],
+      "cancelUrl": "https://myaccount.nytimes.com/seg/subscription",
+      "steps": [
+        "Sign in and open Account, then Subscription overview",
+        "Choose Cancel subscription",
+        "If no online option is shown, use chat or the phone number listed there"
+      ],
+      "difficulty": 3,
+      "darkPatterns": [],
+      "notes": "Whether you can cancel online can depend on where you live."
+    },
+    {
+      "id": "linkedin-premium",
+      "name": "LinkedIn Premium",
+      "aliases": [
+        "LinkedIn"
+      ],
+      "domains": [
+        "linkedin.com"
+      ],
+      "cancelUrl": "https://www.linkedin.com/",
+      "steps": [
+        "Sign in on the web, open Me, then Premium features",
+        "Choose Manage Premium account, then Cancel subscription",
+        "Continue past the offers and confirm"
+      ],
+      "difficulty": 2,
+      "darkPatterns": []
+    },
+    {
+      "id": "chatgpt-plus",
+      "name": "ChatGPT Plus",
+      "aliases": [
+        "ChatGPT",
+        "ChatGPT Pro",
+        "OpenAI"
+      ],
+      "domains": [
+        "chatgpt.com",
+        "openai.com"
+      ],
+      "cancelUrl": "https://chatgpt.com/",
+      "steps": [
+        "Sign in on the web and open your profile, then Settings",
+        "Open Account, then Manage your subscription",
+        "Choose Cancel and confirm"
+      ],
+      "difficulty": 1,
+      "darkPatterns": [],
+      "notes": "Subscribed in the iPhone or Android app? Cancel it with Apple or Google instead."
+    },
+    {
+      "id": "duolingo",
+      "name": "Duolingo Super",
+      "aliases": [
+        "Duolingo",
+        "Super Duolingo",
+        "Duolingo Max"
+      ],
+      "domains": [
+        "duolingo.com"
+      ],
+      "cancelUrl": "https://www.duolingo.com/",
+      "steps": [
+        "Sign in on the web and open Settings, then Subscription",
+        "Choose Cancel subscription and confirm"
+      ],
+      "difficulty": 2,
+      "darkPatterns": [],
+      "notes": "Subscribed in the iPhone or Android app? Cancel it with Apple or Google instead."
+    },
+    {
+      "id": "patreon",
+      "name": "Patreon",
+      "domains": [
+        "patreon.com"
+      ],
+      "cancelUrl": "https://www.patreon.com/settings/memberships",
+      "steps": [
+        "Open Settings, then Memberships",
+        "Choose the creator, then Edit and Cancel membership",
+        "Confirm"
+      ],
+      "difficulty": 1,
+      "darkPatterns": []
+    },
+    {
+      "id": "zoom",
+      "name": "Zoom",
+      "aliases": [
+        "Zoom Pro",
+        "Zoom Workplace"
+      ],
+      "domains": [
+        "zoom.us"
+      ],
+      "cancelUrl": "https://zoom.us/billing",
+      "steps": [
+        "Sign in on the web and open Account Management, then Billing",
+        "Choose Cancel Subscription and confirm"
+      ],
+      "difficulty": 2,
+      "darkPatterns": []
+    },
+    {
+      "id": "playstation-plus",
+      "name": "PlayStation Plus",
+      "aliases": [
+        "PS Plus",
+        "PlayStation"
+      ],
+      "domains": [
+        "playstation.com"
+      ],
+      "cancelUrl": "https://www.playstation.com/",
+      "steps": [
+        "Sign in to your account and open Subscriptions Management",
+        "Choose PlayStation Plus, then Turn Off Auto-Renew",
+        "Confirm"
+      ],
+      "difficulty": 2,
+      "darkPatterns": []
     }
   ]
 }

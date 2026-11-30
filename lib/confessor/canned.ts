@@ -6,7 +6,7 @@ import { runTool, type Navigation, type Proposal, type ToolName } from "./toolki
  * demo spine never fails on stage. It answers from the same toolkit the live model uses, so the
  * numbers are identical either way.
  */
-export type Intent = "bought" | "curses" | "exorcise" | "rituals" | "wards" | "drain" | "summary" | "help";
+export type Intent = "cancel_guide" | "bought" | "curses" | "exorcise" | "rituals" | "wards" | "drain" | "summary" | "help";
 
 export interface CannedReply {
   intent: Intent;
@@ -18,6 +18,7 @@ export interface CannedReply {
 export function matchIntent(input: string): Intent {
   const t = input.toLowerCase();
   const isQuestion = /\?\s*$/.test(t) || /^(what|which|how|where|when|why|do|did|does|have|has|is|are|can|could|should)\b/.test(t);
+  if (cancelTarget(input)) return "cancel_guide";
   if (!isQuestion && /\bi('ve| have)?\s*(just\s+)?(bought|purchased|got|picked up|signed up for|subscribed to)\b/.test(t)) return "bought";
   if (/\b(curse|recall|unsafe|dangerous|fire hazard)/.test(t)) return "curses";
   if (/\b(exorcis|cancel|waste|dormant|unused|not using|worth keeping|get rid)/.test(t)) return "exorcise";
@@ -27,6 +28,13 @@ export function matchIntent(input: string): Intent {
   if (/\b(subscriptions?)\b/.test(t)) return "drain";
   if (/\b(summary|summari[sz]e|overview|how am i|status|house)\b/.test(t)) return "summary";
   return "help";
+}
+
+/** "How do I cancel Spotify?" → "Spotify". Only questions about how to leave, never "cancel Adobe for me". */
+export function cancelTarget(input: string): string | null {
+  const m = /\bhow\s+(?:do|can|would|should)\s+i\s+(?:cancel|leave|quit|end|stop|unsubscribe(?:\s+from)?|get\s+out\s+of)\s+(?:my\s+|the\s+)?(.+?)(?:\s+(?:subscription|membership|plan|account))?\s*[?.!]*$/i.exec(input.trim());
+  const target = m?.[1]?.trim();
+  return target && target.length <= 60 ? target : null;
 }
 
 const money = (v: unknown) => String(v);
@@ -58,6 +66,19 @@ export function cannedReply(input: string, snapshot: HouseSnapshot, now: Date): 
     r.blocked ? { intent, text: "That part of the House is closed to me. You switched it off in Sanctum, under AI Privacy.", navigate: [go("/sanctum", "Open Sanctum")] } : null;
 
   switch (intent) {
+    case "cancel_guide": {
+      const vendor = cancelTarget(input) ?? input;
+      const r = run("cancel_guide", { vendor });
+      const g = gate(r);
+      if (g) return g;
+      const grimoire = go(`/grimoire?q=${encodeURIComponent(vendor)}`, "Open the Grimoire");
+      if (!r.found) return { intent, text: String(r.note), navigate: [grimoire] };
+      const steps = (r.steps as string[]).map((step, i) => `${i + 1}. ${step}`).join("\n");
+      const tricks = (r.knownTricks as string[]).length ? `\n\nOn the public record: ${(r.knownTricks as string[]).join(", ")}.` : "";
+      const notes = r.notes ? `\n\n${r.notes}` : "";
+      const owned = r.inYourHouse ? `\n\n${r.inYourHouse} lives in your House. The Exorcist can walk this for you, from its details.` : "";
+      return { intent, text: `Leaving ${r.vendor}: ${r.difficulty}.\n\n${steps}${tricks}${notes}${owned}`, navigate: [grimoire] };
+    }
     case "drain": {
       const r = run("monthly_drain");
       const g = gate(r);

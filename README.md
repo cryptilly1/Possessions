@@ -18,11 +18,12 @@ A 3-minute path through it:
 2. **Enter the Dungeon**, then the **Feeding Room**: Adobe Creative Cloud has been paid for 9 months without use. Verdict: `SAFE TO EXORCISE`, with a cancel-before date.
 3. **Rites** (`/dungeon/rites`): approve, let the agent prepare the packet, then execute. Only a human can execute a high-risk rite. The money lands in the **Graveyard**.
 4. **The sample checkout** (`/demo-store/checkout`): a Ward at the door shows when the first charge lands, the yearly cost, and how hard leaving is. **Possess with protection** adds it with a ritual two days before the first charge.
-5. **Practice on the sample store** (top of the Rites board): the live Exorcist opens a sample vendor in a new tab, walks its cancel flow, names each dark pattern on screen, and waits for your click before the last step. It brings the confirmation number home as Evidence.
-6. **Wards** (`/wards`): the MacBook's warranty expires in 18 days.
-7. **Curses** (`/curses`): a laptop adapter matched to a real CPSC recall.
-8. **The Cauldron Rite**: drag any receipt image onto the page. The app becomes an underground dungeon, the Exorcist stirs while the document is actually read, details rise as gems, and a prefilled form appears.
-9. **The Confessor** (header button): ask what is draining you, what you can exorcise, or say "I just bought…".
+5. **The Grimoire** (`/grimoire`): an open atlas of how to cancel 29 vendors, with a 1 to 5 difficulty and only the tricks on the public record. Ask the Confessor "How do I cancel Amazon Prime?".
+6. **Practice on the sample store** (top of the Rites board): the live Exorcist opens a sample vendor in a new tab, walks its cancel flow, names each dark pattern on screen, and waits for your click before the last step. It brings the confirmation number home as Evidence.
+7. **Wards** (`/wards`): the MacBook's warranty expires in 18 days.
+8. **Curses** (`/curses`): a laptop adapter matched to a real CPSC recall.
+9. **The Cauldron Rite**: drag any receipt image onto the page. The app becomes an underground dungeon, the Exorcist stirs while the document is actually read, details rise as gems, and a prefilled form appears.
+10. **The Confessor** (header button): ask what is draining you, what you can exorcise, or say "I just bought…".
 
 ## What is real
 
@@ -40,6 +41,7 @@ A 3-minute path through it:
 | Séance: finds subscriptions in a mailbox | Built. The demo uses a built-in mailbox. Locally it connects to Gmail (read-only, metadata only, rule-based, nothing stored). **The Gmail connection is tested against a simulated Google, not a real account** |
 | Browser extension: catches subscription checkouts | Built and tested by loading the real files into Chromium. Loads unpacked (not on the Chrome Web Store). Reports checkouts only, not which sites you visit |
 | Pre-purchase protection: trial and price warning, leaving difficulty, Possess with protection | Built. Through the extension on detected checkouts, and on the sample checkout without it |
+| The Grimoire: open cancellation atlas (`grimoire/atlas.json` + JSON Schema), page, `cancel_guide` tool for the Confessor and MCP | Built. 29 vendors. Steps and URLs are written by hand and vendors change them, so they can go stale |
 | Live Exorcist: walks a cancel flow, names dark patterns, waits for your click, saves the confirmation | Built. Works on any site through the extension, and on the sample store without it. Rule-based, so some real flows will stop it, and it then says so and lets you finish by hand. **Tested on the sample store, not on a real vendor's site** |
 | Family and Organization workspaces | **Not built.** Shown as "Arriving" |
 | Checkout and payments | **Not built.** Plans are selectable for free, limits are still enforced |
@@ -116,7 +118,7 @@ The automated suite uses a labelled stand-in for the document reader. The live v
 The [`.kiro/`](.kiro) directory is part of the repo:
 
 - **Steering** (3 documents): the vocabulary rules, the human-gate and no-secrets rules, and the project conventions. They shaped the code.
-- **Specs** (8): House, Dungeon, Rites, Confessor, the Cauldron Rite, Séance and Haunts, the live Exorcist, and pre-purchase protection, each with requirements, design and tasks. They were written from the built system, and unbuilt work is left as open tasks.
+- **Specs** (9): House, Dungeon, Rites, Confessor, the Cauldron Rite, Séance and Haunts, the live Exorcist, pre-purchase protection, and the Grimoire, each with requirements, design and tasks. They were written from the built system, and unbuilt work is left as open tasks.
 - **Hooks** (5): engine tests on save, a tested hook that blocks secrets from being written into source, a migration checklist, a new-page checklist, and tests after each spec task.
 
 [docs/KIRO.md](docs/KIRO.md) is an honest account of what each feature did, including what it did not do (no MCP server was used to build this).

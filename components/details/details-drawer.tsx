@@ -32,6 +32,7 @@ import {
 } from "@/lib/engine";
 import { creatureFor, KIND_LABEL, SUBTYPE_LABEL, summarize, TONE_CLASS } from "@/lib/presentation";
 import { useHouse } from "@/lib/repo/house-provider";
+import { DIFFICULTY_WORD, grimoireFor } from "@/lib/grimoire";
 import { useUi } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
 import { DrawerOmen, omenFor } from "./drawer-omen";
@@ -96,22 +97,38 @@ function FeederBody({ f, snapshot, now }: { f: Feeder; snapshot: HouseSnapshot; 
           ["Recovered", f.recoveredMinor ? formatMoney(f.recoveredMinor, f.currency) : undefined],
         ]}
       />
-      {(f.cancelUrl || f.cancelSteps?.length) && f.status === "active" ? (
-        <Block title="The way out" icon={Swords}>
-          {f.cancelSteps?.length ? (
-            <ol className="list-decimal space-y-1 pl-5 text-sm">
-              {f.cancelSteps.map((s) => (
-                <li key={s}>{s}</li>
-              ))}
-            </ol>
-          ) : null}
-          {f.cancelUrl && (
-            <a href={f.cancelUrl} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-sm text-blood underline-offset-4 hover:underline">
-              Cancellation page <ExternalLink className="size-3" />
-            </a>
-          )}
-        </Block>
-      ) : null}
+      {(() => {
+        if (f.status !== "active") return null;
+        // The feeder's own way out first; otherwise what the Grimoire knows about this vendor.
+        const page = grimoireFor(f.name, f.brand);
+        const steps = f.cancelSteps?.length ? f.cancelSteps : page?.steps;
+        const url = f.cancelUrl ?? page?.cancelUrl;
+        if (!steps?.length && !url) return null;
+        return (
+          <Block title="The way out" icon={Swords}>
+            {page && (
+              <p className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                The Grimoire rates leaving {page.difficulty} of 5 ({DIFFICULTY_WORD[page.difficulty]}).
+                <Link href={`/grimoire#${page.id}`} className="underline underline-offset-2">
+                  Open its page
+                </Link>
+              </p>
+            )}
+            {steps?.length ? (
+              <ol className="list-decimal space-y-1 pl-5 text-sm">
+                {steps.map((s) => (
+                  <li key={s}>{s}</li>
+                ))}
+              </ol>
+            ) : null}
+            {url && (
+              <a href={url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-sm text-blood underline-offset-4 hover:underline">
+                Cancellation page <ExternalLink className="size-3" />
+              </a>
+            )}
+          </Block>
+        );
+      })()}
     </>
   );
 }

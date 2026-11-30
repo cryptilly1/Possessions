@@ -22,6 +22,8 @@ import {
   wardStatus,
   BADGE_LABEL,
 } from "@/lib/engine";
+import { DARK_PATTERNS } from "@/lib/exorcist/patterns";
+import { DIFFICULTY_WORD, grimoireFor, searchGrimoire } from "@/lib/grimoire";
 import { buildPossession, emptyValues, SUBTYPES } from "@/lib/summon";
 
 /**
@@ -46,6 +48,7 @@ export const PAGES = {
   seance: "/seance",
   sanctum: "/sanctum",
   crossing: "/crossing",
+  grimoire: "/grimoire",
 } as const;
 export type PageKey = keyof typeof PAGES;
 
@@ -330,6 +333,31 @@ export const TOOLS = {
         summary: `${label} on ${formatDate(due)}`,
         op: { type: "ritual.create", label, dueAt: due.toISOString(), category, possessionId: p?.id },
       } satisfies Proposal;
+    },
+  }),
+
+  cancel_guide: def({
+    name: "cancel_guide",
+    description:
+      "How to cancel a subscription with a given vendor, from the Grimoire (an open, public atlas): the cancel page, steps, how hard leaving is (1-5), and tricks on the public record. Use for 'how do I cancel X'.",
+    inputSchema: z.object({ vendor: z.string().min(1).max(80) }),
+    categories: ["feeders"],
+    run: ({ vendor }, { snapshot: s }) => {
+      const e = grimoireFor(vendor) ?? searchGrimoire(vendor)[0];
+      if (!e) return { found: false, note: `The Grimoire has no page for "${clean(vendor)}" yet. Suggest checking the vendor's account or billing settings.` };
+      const owned = s.possessions.find((p) => p.kind === "feeder" && p.status === "active" && grimoireFor(p.name, p.brand)?.id === e.id);
+      return {
+        found: true,
+        vendor: e.name,
+        sample: !!e.sample,
+        difficulty: `${e.difficulty} of 5 (${DIFFICULTY_WORD[e.difficulty]})`,
+        cancelPage: e.cancelUrl,
+        steps: e.steps,
+        knownTricks: e.darkPatterns.map((k) => DARK_PATTERNS[k].label),
+        notes: e.notes ?? null,
+        sources: e.sources ?? [],
+        inYourHouse: owned ? clean(owned.name) : null,
+      };
     },
   }),
 

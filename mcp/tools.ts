@@ -20,6 +20,7 @@ export const MCP_TOOL_NAMES = [
   "weakening_wards",
   "curses",
   "find_possession",
+  "cancel_guide",
 ] as const satisfies readonly ToolName[];
 
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];

@@ -46,6 +46,7 @@ Absolute paths avoid depending on the directory Kiro starts the server from. To 
 | `weakening_wards` | warranties and coverage that are ending or broken |
 | `curses` | active safety recalls with hazard and remedy |
 | `find_possession` | one possession's full status by name |
+| `cancel_guide` | how to cancel with a vendor, from the open Grimoire: cancel page, steps, difficulty 1 to 5, tricks on the public record, and whether it lives in this House |
 
 All are annotated `readOnlyHint: true`.
 
