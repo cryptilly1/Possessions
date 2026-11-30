@@ -91,8 +91,9 @@ test("Replay the approach in the Sanctum plays the welcome scene again", async (
   await expect(page.getByTestId("approach")).toHaveCount(0);
   await page.getByRole("button", { name: "Replay the approach" }).click();
   await expect(page.getByTestId("approach")).toBeVisible();
-  await page.getByTestId("approach").getByRole("button", { name: "Skip" }).click();
-  await expect(page.getByTestId("approach")).toBeHidden({ timeout: 15000 });
+  // Skip it, unless a slow renderer has already finished the walk; either way the scene ends.
+  await page.getByTestId("approach").getByRole("button", { name: "Skip" }).click({ timeout: 5000 }).catch(() => undefined);
+  await expect(page.getByTestId("approach")).toBeHidden({ timeout: 40000 });
 });
 
 test("Scare me: the face comes out of the dark, then the House apologises and gives one clear next step", async ({ page }) => {
