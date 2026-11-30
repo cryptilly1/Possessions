@@ -177,7 +177,9 @@ export const useHaunt = create<HauntState>((set, get) => ({
     } catch {
       seen = false;
     }
-    const play = hauntEnabled(next) && !seen;
+    // The login page walks you in itself.
+    const onLogin = window.location.pathname.startsWith("/login");
+    const play = hauntEnabled(next) && !seen && !onLogin;
     if (play) {
       try {
         window.localStorage.setItem(APPROACH_KEY, "1");

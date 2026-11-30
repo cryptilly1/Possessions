@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { EntranceBackdrop } from "@/components/entrance/entrance-backdrop";
 import { play, preload } from "@/lib/haunt/audio";
 import { useHaunt } from "@/lib/haunt/store";
 
@@ -167,23 +168,29 @@ export function Approach() {
     return () => window.removeEventListener("keydown", onKey);
   }, [phase, leave]);
 
-  // Timeline: walk up for 4.6s, thunder, the door creaks open, fade out.
+  const reduced = useHaunt((s) => s.reduced);
+  const [painted, setPainted] = React.useState(false);
+
+  // Any key during the walk skips it. The 3D scene owns timing and sound; the painted fallback plays its own.
   React.useEffect(() => {
     if (phase !== "walking") return;
-    preload(["bats", "wings", "door", "thunder"]);
-    const steps = play("footsteps", { volume: 0.75, duration: 4.8 });
-    play("owl", { volume: 0.3, at: 0.4, reverb: 0.6, pan: -0.7, duration: 3 });
-    play("thunder", { volume: 0.85, at: 1.95, reverb: 0.3 });
-    play("door", { volume: 0.8, at: 3.7, reverb: 0.5 });
-    const t = window.setTimeout(() => leave(false), 4600);
+    preload(["bats", "wings", "door", "thunder", "footsteps"]);
     const onKey = () => leave(true);
     window.addEventListener("keydown", onKey);
+    let steps: { stop: (f?: number) => void } | null = null;
+    let t = 0;
+    if (painted) {
+      steps = play("footsteps", { volume: 0.75, duration: 4.8 });
+      play("thunder", { volume: 0.85, at: 1.95, reverb: 0.3 });
+      play("door", { volume: 0.8, at: 3.7, reverb: 0.5 });
+      t = window.setTimeout(() => leave(false), 4600);
+    }
     return () => {
-      steps.stop(0.3);
+      steps?.stop(0.3);
       window.clearTimeout(t);
       window.removeEventListener("keydown", onKey);
     };
-  }, [phase, leave]);
+  }, [phase, leave, painted]);
 
   React.useEffect(() => {
     if (phase !== "leaving") return;
@@ -204,21 +211,12 @@ export function Approach() {
       onClick={() => !gate && leave(true)}
     >
       <div className={phase === "leaving" ? "approach-fade h-full w-full" : "h-full w-full"}>
-        {gate ? (
-          <div className="approach-still h-full w-full">
-            <NightScene />
-          </div>
-        ) : (
-          <>
-            <div className="approach-zoom h-full w-full">
-              <div className="approach-bob h-full w-full">
-                <NightScene />
-              </div>
-            </div>
-            <div className="approach-light" />
-            <div className="approach-lightning" />
-          </>
-        )}
+        <EntranceBackdrop
+          stage={gate ? "gate" : phase === "walking" ? "walking" : "inside"}
+          reducedMotion={reduced}
+          onArrive={() => leave(false)}
+          fallback={<PaintedApproach gate={gate} onShown={() => setPainted(true)} />}
+        />
         <div className="pointer-events-none absolute inset-x-0 top-[14%] flex flex-col items-center gap-3 text-center">
           <p className={(gate ? "approach-title-still" : "approach-title") + " font-display text-3xl tracking-[0.5em] text-[#ece6cf] md:text-5xl"}>POSSESSION</p>
           <p className={(gate ? "approach-sub-still" : "approach-sub") + " font-display text-sm tracking-[0.3em] text-[#c9bfa3]/80 md:text-base"}>
@@ -254,5 +252,25 @@ export function Approach() {
         Skip
       </button>
     </div>
+  );
+}
+
+/** The painted night, used when the browser cannot draw the 3D walk. */
+function PaintedApproach({ gate, onShown }: { gate: boolean; onShown: () => void }) {
+  React.useEffect(() => onShown(), [onShown]);
+  return gate ? (
+    <div className="approach-still h-full w-full">
+      <NightScene />
+    </div>
+  ) : (
+    <>
+      <div className="approach-zoom h-full w-full">
+        <div className="approach-bob h-full w-full">
+          <NightScene />
+        </div>
+      </div>
+      <div className="approach-light" />
+      <div className="approach-lightning" />
+    </>
   );
 }

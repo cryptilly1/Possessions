@@ -292,3 +292,7 @@ html[data-approach="pending"] body > *:not(.approach-root) { visibility: hidden;
 .login-lightning { position: absolute; inset: 0; pointer-events: none; background: #cfd6ff; opacity: 0; animation: login-lightning 14s linear 3s infinite; }
 @keyframes login-lightning { 0%, 96% { opacity: 0; } 97% { opacity: 0.3; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .login-night > svg, .login-fog, .login-lightning { animation: none !important; } }
+
+/* ---------- Login entrance ---------- */
+.login-vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 50%, transparent 40%, rgba(0, 0, 0, 0.7) 100%); }
+.login-card { animation: scare-card 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.1) 0.15s both; }
