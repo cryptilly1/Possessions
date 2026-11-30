@@ -10,7 +10,27 @@ async function refresh() {
   $("pending").textContent = String(s.pending || 0);
   $("auto").checked = !!s.autoDetect;
   $("house-status").textContent = s.appOrigin ? "Connected to " + s.appOrigin + ". Open it, and anything waiting is delivered." : "Not connected yet.";
+  awaiting = s.awaiting;
+  $("exorcist").hidden = !awaiting;
+  if (awaiting) {
+    $("exorcist-vendor").textContent = awaiting.vendor;
+    $("exorcist-origin").textContent = awaiting.origin;
+  }
 }
+let awaiting = null;
+$("exorcist-go").addEventListener("click", async () => {
+  if (!awaiting) return;
+  // Chrome asks the person. Without a yes, the Exorcist cannot enter the vendor's site.
+  const granted = await chrome.permissions.request({ origins: [awaiting.origin + "/*"] });
+  if (!granted) {
+    $("exorcist-status").textContent = "Permission was not given, so the Exorcist stays home.";
+    return;
+  }
+  const r = await send({ type: "exorcise-begin" });
+  $("exorcist-status").textContent = r && r.ok ? "On its way. Watch the new tab." : (r && r.reason) || "It could not leave.";
+  if (r && r.ok) window.close();
+});
+$("exorcist-forget").addEventListener("click", async () => { await send({ type: "exorcise-forget" }); refresh(); });
 
 $("report").addEventListener("click", async () => {
   const out = $("report-result");

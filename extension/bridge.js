@@ -4,6 +4,11 @@
   var V = 1;
   var post = function (m) { window.postMessage(Object.assign({ version: V }, m), location.origin); };
   var hello = function () { post({ type: "possession:extension", extensionVersion: chrome.runtime.getManifest().version }); };
+  var flushExorcisms = function () {
+    chrome.runtime.sendMessage({ type: "flush-exorcisms" }, function (r) {
+      if (r && Array.isArray(r.exorcisms) && r.exorcisms.length) post({ type: "possession:exorcisms", exorcisms: r.exorcisms.slice(0, 10) });
+    });
+  };
   hello();
 
   window.addEventListener("message", function (e) {
@@ -16,8 +21,22 @@
       chrome.runtime.sendMessage({ type: "flush" }, function (r) {
         if (r && Array.isArray(r.haunts) && r.haunts.length) post({ type: "possession:haunts", haunts: r.haunts });
       });
+      flushExorcisms();
     } else if (d.type === "possession:ack" && Array.isArray(d.ids)) {
       chrome.runtime.sendMessage({ type: "ack", ids: d.ids.filter(function (x) { return typeof x === "string"; }).slice(0, 50) });
+    } else if (d.type === "possession:exorcise" && d.job && typeof d.job === "object") {
+      // The House asks the Exorcist to walk a cancel flow. The background checks the job and the permission.
+      var jobId = String(d.job.id || "").slice(0, 40);
+      chrome.runtime.sendMessage({ type: "exorcise-start", job: d.job }, function (r) {
+        post({ type: "possession:exorcise-reply", jobId: jobId, ok: !!(r && r.ok), needsPermission: !!(r && r.needsPermission), reason: r && typeof r.reason === "string" ? r.reason.slice(0, 200) : undefined });
+      });
+    } else if (d.type === "possession:exorcisms-ack" && Array.isArray(d.ids)) {
+      chrome.runtime.sendMessage({ type: "exorcisms-ack", ids: d.ids.filter(function (x) { return typeof x === "string"; }).slice(0, 10) });
     }
+  });
+
+  // A walk finished while this House was open: collect it now.
+  chrome.runtime.onMessage.addListener(function (m) {
+    if (m && m.type === "deliver-exorcisms") flushExorcisms();
   });
 })();

@@ -1,6 +1,9 @@
-# Possession haunt detector (browser extension)
+# Possession browser extension
 
-Notices checkout pages for **subscriptions and free trials** and sends them to *your own* Possession House for review. Nothing enters the House until you welcome it.
+Two jobs:
+
+1. **Haunt detector.** Notices checkout pages for **subscriptions and free trials** and sends them to *your own* Possession House for review. Nothing enters the House until you welcome it.
+2. **The live Exorcist.** When you send it from your House, it opens the vendor's cancel page, walks the flow one visible step at a time, names each dark pattern it meets, and **stops before the final click until you approve it**. The vendor's confirmation comes back to your House as Evidence.
 
 ## Install (Chrome, Edge, Brave, Arc)
 
@@ -23,6 +26,20 @@ It decides from a small set of facts: the page address, headings, button labels,
 | Wait for you to press its button | Run on every page by default |
 
 **Automatic detection** (checking every page you visit) is optional and off by default. Turning it on makes Chrome ask for permission to read pages, and turning it off gives that permission back.
+
+## The Exorcist
+
+Send it from a feeder's details (**⋯ → Send the Exorcist**) or from an exorcism on the Rites board. The first time it goes to a site, the extension's icon shows **!**: click it and press **Let it in**, and Chrome asks you to allow that one site.
+
+| It does | It never does |
+|---|---|
+| Press buttons that lead toward cancelling, answer the exit survey with a plain answer, and untick boxes that were ticked for you | Type into fields, read your card, or press anything that keeps you subscribed |
+| Name what it sees: confirmshaming, retention bait, false urgency, pre-checked traps, forced surveys, disguised exits, pause traps, roach motels | Press the final cancel button by itself. That needs a real click from you on **Approve the final click** (`event.isTrusted`) |
+| Send back the confirmation excerpt, its number, the page's origin and path, and the steps it took | Send page text from any other step, or anything to a server of ours |
+
+If it cannot see the next step it says so and waits while you finish by hand, watching for the confirmation. A page that says "paused" is reported as paused, not cancelled. To watch it with nothing at stake, use **Practice on the sample store** on the Rites board. Without the extension, the House can still send it into that sample store, because it lives on the same site.
+
+`exorcist.js` is the whole agent. The unit tests import this exact file.
 
 ## How it reaches your House
 

@@ -10,7 +10,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { Rite, RiteStatus } from "@/lib/domain/types";
 import { canTransition, formatDate, nextRenewal } from "@/lib/engine";
+import { grimoireFor } from "@/lib/grimoire";
 import { useHouse } from "@/lib/repo/house-provider";
+import { useUi } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
 
 const TYPE_LABEL: Record<Rite["type"], string> = {
@@ -30,8 +32,10 @@ function usePacket(rite: Rite) {
   if (p?.kind === "feeder") {
     const r = nextRenewal(p, now);
     if (r) steps.push(`Cancel before ${formatDate(r)} to avoid the next charge.`);
-    steps.push(...(p.cancelSteps ?? []));
-    cancelUrl = p.cancelUrl;
+    // The feeder's own steps first; otherwise what the Grimoire knows about this vendor.
+    const page = grimoireFor(p.name, p.brand);
+    steps.push(...(p.cancelSteps ?? page?.steps ?? []));
+    cancelUrl = p.cancelUrl ?? page?.cancelUrl;
   } else if (p?.kind === "ward") {
     steps.push(`Provider: ${p.provider ?? "unknown"}`);
     if (p.serial) steps.push(`Serial number: ${p.serial}`);
@@ -163,6 +167,11 @@ export function RiteCard({ rite }: { rite: Rite }) {
         )}
 
         <div className="flex flex-wrap gap-1.5">
+          {rite.type === "exorcise" && rite.possessionId && (rite.status === "todo" || rite.status === "doing" || rite.status === "review") && (
+            <Button size="sm" variant="destructive" disabled={busy} onClick={() => useUi.getState().askExorcist(rite.possessionId!)}>
+              <Flame /> Send the Exorcist
+            </Button>
+          )}
           {rite.status === "todo" && (
             <>
               <Button size="sm" disabled={busy} onClick={() => void move("doing")}>

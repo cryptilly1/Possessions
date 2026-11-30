@@ -48,7 +48,7 @@ const open = async (url: string): Promise<Page> => {
 };
 
 // These run inside the extension's service worker, where the real `chrome` API and the worker's own functions exist.
-declare const chrome: { storage: { local: { set(items: Record<string, unknown>): Promise<void> } } };
+declare const chrome: { storage: { local: { set(items: Record<string, unknown>): Promise<void>; get<T extends Record<string, unknown>>(defaults: T): Promise<T> } } };
 declare function getPending(): Promise<unknown[]>;
 declare function reportActiveTab(): Promise<{ ok: boolean; reason?: string; candidate?: { vendor: string; amountMinor?: number; cycle?: string; origin: string }; duplicate?: boolean }>;
 declare function registerBridge(origin: string): Promise<void>;
@@ -132,4 +132,27 @@ test("it does not report the user's own House as a checkout", async () => {
   const r = await report();
   expect(r.ok).toBe(false);
   expect(r.reason).toMatch(/This is your House/);
+});
+
+test("the extension's Exorcist walks a cancel flow in its own tab, waits for approval, and its proof reaches the House", async () => {
+  test.slow();
+  const house = await open(`${APP}/dungeon/rites`);
+  await house.getByTestId("exorcist-practice").click();
+  const dialog = house.getByTestId("exorcist-dispatch");
+  await expect(dialog).toContainText("Send the Exorcist after Northwind Streaming?");
+  const [store] = await Promise.all([context.waitForEvent("page"), dialog.getByTestId("exorcist-send").click()]);
+
+  // The extension opened the tab and injected the agent. The sample store's own runner stays out of it.
+  const approve = store.getByTestId("exorcist-overlay").getByTestId("exorcist-approve");
+  await expect(approve).toBeVisible({ timeout: 90_000 });
+  await expect(store.locator("[data-possession-exorcist]")).toHaveCount(1);
+  await approve.click();
+  await expect(store.getByRole("heading", { name: "Your membership has been cancelled." })).toBeVisible({ timeout: 15_000 });
+
+  await house.bringToFront();
+  const back = house.getByTestId("exorcist-return");
+  await expect(back).toBeVisible({ timeout: 20_000 });
+  await expect(back.getByTestId("exorcist-return-reference")).toHaveText(/^NW-\d{4}[A-Z]{2}$/);
+  // Delivered and acknowledged, so the extension forgets it.
+  await expect.poll(() => sw.evaluate(async () => (await chrome.storage.local.get({ exorcisms: [] })).exorcisms.length), { timeout: 10_000 }).toBe(0);
 });

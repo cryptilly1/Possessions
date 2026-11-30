@@ -100,13 +100,102 @@ async function fromApp(sender) {
   return !!appOrigin && normalizeOrigin(sender.url) === appOrigin;
 }
 
+/* ------------------------------------------------------------------ the live Exorcist
+ * The House asks for a cancel flow to be walked. The extension opens the vendor's page in a new tab and
+ * injects exorcist.js there, and again after each page load in that tab. Results wait in a queue until the
+ * House confirms it has them, like haunts. Jobs live in session storage, so they end when the browser closes.
+ */
+const MAX_EXORCISMS = 10;
+
+function toJob(j) {
+  if (!j || typeof j !== "object") return null;
+  if (typeof j.id !== "string" || !/^exo_[a-z0-9]{6,24}$/.test(j.id)) return null;
+  const url = (() => {
+    try {
+      const u = new URL(String(j.cancelUrl));
+      return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : null;
+    } catch {
+      return null;
+    }
+  })();
+  if (!url || typeof j.possessionId !== "string" || typeof j.vendor !== "string") return null;
+  const job = { id: j.id, possessionId: j.possessionId.slice(0, 80), vendor: j.vendor.slice(0, 80), cancelUrl: url };
+  if (typeof j.riteId === "string") job.riteId = j.riteId.slice(0, 120);
+  if (Number.isInteger(j.pace)) job.pace = Math.max(200, Math.min(5000, j.pace));
+  return job;
+}
+
+const getJobs = async () => (await chrome.storage.session.get({ jobs: {} })).jobs;
+const setJobs = async (jobs) => chrome.storage.session.set({ jobs });
+const getAwaiting = async () => (await chrome.storage.session.get({ awaiting: null })).awaiting;
+const setAwaiting = async (job) => {
+  await chrome.storage.session.set({ awaiting: job });
+  if (job) {
+    await chrome.action.setBadgeText({ text: "!" });
+    await chrome.action.setBadgeBackgroundColor({ color: "#e6a23c" });
+  } else {
+    await setPending(await getPending()); // back to the haunt count
+  }
+};
+const getExorcisms = async () => (await chrome.storage.local.get({ exorcisms: [] })).exorcisms;
+const setExorcisms = async (list) => chrome.storage.local.set({ exorcisms: list.slice(-MAX_EXORCISMS) });
+
+async function canEnter(url) {
+  const origin = normalizeOrigin(url);
+  return !!origin && chrome.permissions.contains({ origins: [origin + "/*"] });
+}
+
+async function openJob(job, appTabId) {
+  const tab = await chrome.tabs.create({ url: job.cancelUrl, active: true });
+  const jobs = await getJobs();
+  jobs[tab.id] = { job, state: null, appTabId: appTabId ?? null };
+  await setJobs(jobs);
+  return tab.id;
+}
+
+async function injectExorcist(tabId) {
+  const jobs = await getJobs();
+  const entry = jobs[tabId];
+  if (!entry) return;
+  try {
+    await chrome.scripting.executeScript({ target: { tabId }, files: ["exorcist.js"] });
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      func: (job, state) => self.PossessionExorcist.summon({ job, state, transport: "extension" }),
+      args: [entry.job, entry.state],
+    });
+  } catch {
+    // The tab moved somewhere we were not let into. The overlay is gone; the House hears nothing until a result.
+  }
+}
+
+async function deliverExorcisms() {
+  const { appOrigin } = await settings();
+  if (!appOrigin) return;
+  const tabs = await chrome.tabs.query({ url: appOrigin + "/*" });
+  for (const t of tabs) chrome.tabs.sendMessage(t.id, { type: "deliver-exorcisms" }).catch(() => {});
+}
+
+chrome.tabs.onUpdated.addListener(async (tabId, info) => {
+  if (info.status !== "complete") return;
+  const jobs = await getJobs();
+  if (jobs[tabId] && !jobs[tabId].done) injectExorcist(tabId);
+});
+chrome.tabs.onRemoved.addListener(async (tabId) => {
+  const jobs = await getJobs();
+  if (!jobs[tabId]) return;
+  delete jobs[tabId];
+  await setJobs(jobs);
+});
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     try {
       switch (msg && msg.type) {
         case "get-state": {
           const s = await settings();
-          sendResponse({ ...s, pending: (await getPending()).length });
+          const awaiting = await getAwaiting();
+          sendResponse({ ...s, pending: (await getPending()).length, awaiting: awaiting ? { vendor: awaiting.vendor, origin: normalizeOrigin(awaiting.cancelUrl) } : null });
           break;
         }
         case "configure-app": {
@@ -143,6 +232,80 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           if (!(await fromApp(sender))) return sendResponse({ ok: false });
           const ids = new Set(Array.isArray(msg.ids) ? msg.ids : []);
           await setPending((await getPending()).filter((x) => !ids.has(x.id)));
+          sendResponse({ ok: true });
+          break;
+        }
+        case "exorcise-start": {
+          if (!(await fromApp(sender))) return sendResponse({ ok: false, reason: "Only your House can send the Exorcist." });
+          const job = toJob(msg.job);
+          if (!job) return sendResponse({ ok: false, reason: "That job was not valid." });
+          if (!(await canEnter(job.cancelUrl))) {
+            await setAwaiting({ ...job, appTabId: sender.tab ? sender.tab.id : null });
+            return sendResponse({ ok: false, needsPermission: true, origin: normalizeOrigin(job.cancelUrl) });
+          }
+          await openJob(job, sender.tab ? sender.tab.id : null);
+          sendResponse({ ok: true });
+          break;
+        }
+        case "exorcise-begin": {
+          // From the popup, after the person let the Exorcist into the vendor's site.
+          const awaiting = await getAwaiting();
+          if (!awaiting) return sendResponse({ ok: false, reason: "Nothing is waiting." });
+          if (!(await canEnter(awaiting.cancelUrl))) return sendResponse({ ok: false, reason: "Permission was not given." });
+          await setAwaiting(null);
+          const { appTabId, ...job } = awaiting;
+          await openJob(job, appTabId);
+          sendResponse({ ok: true });
+          break;
+        }
+        case "exorcise-forget":
+          await setAwaiting(null);
+          sendResponse({ ok: true });
+          break;
+        case "exorcist-state": {
+          const tabId = sender.tab && sender.tab.id;
+          const jobs = await getJobs();
+          if (tabId == null || !jobs[tabId]) return sendResponse({ ok: false });
+          jobs[tabId].state = msg.state;
+          await setJobs(jobs);
+          sendResponse({ ok: true });
+          break;
+        }
+        case "exorcist-result": {
+          const tabId = sender.tab && sender.tab.id;
+          const jobs = await getJobs();
+          const entry = tabId != null ? jobs[tabId] : null;
+          // Only the tab that was given this job may report on it.
+          if (!entry || !msg.result || msg.result.id !== entry.job.id) return sendResponse({ ok: false });
+          const result = { ...msg.result, possessionId: entry.job.possessionId, riteId: entry.job.riteId, vendor: entry.job.vendor };
+          await setExorcisms([...(await getExorcisms()).filter((x) => x.id !== result.id), result]);
+          entry.done = true;
+          await setJobs(jobs);
+          await deliverExorcisms();
+          sendResponse({ ok: true });
+          break;
+        }
+        case "exorcist-return": {
+          const tabId = sender.tab && sender.tab.id;
+          const jobs = await getJobs();
+          const entry = tabId != null ? jobs[tabId] : null;
+          const { appOrigin } = await settings();
+          let target = entry && entry.appTabId != null ? await chrome.tabs.get(entry.appTabId).catch(() => null) : null;
+          if (!target && appOrigin) target = (await chrome.tabs.query({ url: appOrigin + "/*" }))[0] || null;
+          if (target) {
+            await chrome.tabs.update(target.id, { active: true });
+            await chrome.windows.update(target.windowId, { focused: true }).catch(() => {});
+          }
+          sendResponse({ ok: true });
+          break;
+        }
+        case "flush-exorcisms":
+          sendResponse((await fromApp(sender)) ? { exorcisms: await getExorcisms() } : { exorcisms: [] });
+          break;
+        case "exorcisms-ack": {
+          if (!(await fromApp(sender))) return sendResponse({ ok: false });
+          const ids = new Set(Array.isArray(msg.ids) ? msg.ids : []);
+          await setExorcisms((await getExorcisms()).filter((x) => !ids.has(x.id)));
           sendResponse({ ok: true });
           break;
         }

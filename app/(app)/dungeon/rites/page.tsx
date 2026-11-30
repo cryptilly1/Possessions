@@ -3,6 +3,7 @@
 import Link from "next/link";
 import * as React from "react";
 import { ArrowLeft } from "lucide-react";
+import { PracticeExorcism } from "@/components/exorcist/practice-exorcism";
 import { RiteCard } from "@/components/rites/rite-card";
 import { PageHeader } from "@/components/shared/page-header";
 import { buttonVariants } from "@/components/ui/button";
@@ -35,6 +36,9 @@ export default function RitesPage() {
         }
       />
 
+      <div className="mb-6">
+        <PracticeExorcism />
+      </div>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {COLUMNS.map((col) => {
           const items = snapshot.rites.filter((r) => r.status === col.status);

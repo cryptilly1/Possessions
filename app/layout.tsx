@@ -23,7 +23,7 @@ export const viewport: Viewport = {
 
 // Hold the page behind a black cover until the approach scene decides whether to play.
 // Mirrors the rules in components/haunt/approach.tsx: only the first time this browser opens the app, not for automation, reduced motion or Calm.
-const APPROACH_GUARD = `try{var d=document.documentElement,w=navigator.webdriver===true&&location.search.indexOf("haunt")<0,r=matchMedia("(prefers-reduced-motion: reduce)").matches;if(navigator.webdriver===true)d.setAttribute("data-automated","");var f=localStorage.getItem("possession:fright"),s=localStorage.getItem("possession:approach");if(!w&&!r&&f!=="calm"&&!s&&location.pathname.indexOf("/login")!==0)d.setAttribute("data-approach","pending")}catch(e){}`;
+const APPROACH_GUARD = `try{var d=document.documentElement,w=navigator.webdriver===true&&location.search.indexOf("haunt")<0,r=matchMedia("(prefers-reduced-motion: reduce)").matches;if(navigator.webdriver===true)d.setAttribute("data-automated","");var f=localStorage.getItem("possession:fright"),s=localStorage.getItem("possession:approach");if(!w&&!r&&f!=="calm"&&!s&&location.pathname.indexOf("/login")!==0&&location.pathname.indexOf("/demo-store")!==0)d.setAttribute("data-approach","pending")}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

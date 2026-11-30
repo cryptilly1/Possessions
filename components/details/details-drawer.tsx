@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, ExternalLink, FileText, MessageCircle, MoreHorizontal, Pencil, Skull, Swords, Trash2 } from "lucide-react";
+import { Bell, ExternalLink, FileText, Flame, MessageCircle, MoreHorizontal, Pencil, Skull, Swords, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useBanish } from "@/components/house/use-banish";
@@ -267,6 +267,11 @@ function DrawerBody({
                   }}
                 >
                   <Swords /> Investigate
+                </DropdownMenuItem>
+              )}
+              {p.kind === "feeder" && p.status === "active" && (
+                <DropdownMenuItem onClick={() => useUi.getState().askExorcist(p.id)}>
+                  <Flame /> Send the Exorcist
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />

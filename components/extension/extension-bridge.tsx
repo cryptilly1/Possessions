@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { ownedVendor, queuedVendor } from "@/lib/domain/known-vendor";
 import { parseExtensionMessage, PROTOCOL_VERSION, toHauntInputs } from "@/lib/extension/protocol";
 import { useHouseContext } from "@/lib/repo/house-provider";
+import { useUi } from "@/lib/ui-store";
 
 /**
  * Listens for the browser extension. Messages arrive through the extension's bridge script as window messages.
@@ -36,6 +37,7 @@ export function ExtensionBridge() {
       if (!s) return;
 
       if (msg.kind === "hello") {
+        useUi.getState().setExtensionLive(true);
         if (!s.house.crossing.extensionConnected) {
           await run({ type: "house.update", patch: { crossing: { ...s.house.crossing, extensionConnected: true } } });
         }

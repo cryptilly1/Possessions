@@ -83,6 +83,9 @@ export function HauntHost() {
     return () => window.clearTimeout(timer);
   }, [enabled, level, burst]);
 
+  // The sample store plays a vendor's ordinary website. Nothing haunts it but the Exorcist.
+  if (pathname.startsWith("/demo-store")) return null;
+
   return (
     <>
       <Approach />

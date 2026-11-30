@@ -9,5 +9,5 @@
 - [x] 7. Confirm dialog before execution _R3.3_
 - [x] 8. Prepared packet with steps, evidence and cancel link _R6_
 - [x] 9. Contract tests on both repos, Playwright for the full exorcism
-- [ ] 10. Extension-assisted cancel after approval (needs the browser extension)
+- [x] 10. Extension-assisted cancel after approval: see [live-exorcist](../live-exorcist/tasks.md)
 - [ ] 11. Autonomy levels (suggest only, prepare packets, auto-run low risk) for shared Houses

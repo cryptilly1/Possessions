@@ -1,5 +1,6 @@
 import type * as React from "react";
 import { create } from "zustand";
+import type { ExorcismResult } from "@/lib/exorcist/protocol";
 
 interface UiState {
   confessorOpen: boolean;
@@ -40,6 +41,16 @@ interface UiState {
   setSearchOpen: (open: boolean) => void;
   setInDungeon: (inDungeon: boolean) => void;
   clearConfessorPrompt: () => void;
+  /** The feeder the House is about to send the Exorcist after (the dispatch dialog). */
+  exorcistFor: string | null;
+  askExorcist: (possessionId: string) => void;
+  closeExorcist: () => void;
+  /** A finished walk waiting for the person to seal it. */
+  exorcistReturn: ExorcismResult | null;
+  setExorcistReturn: (r: ExorcismResult | null) => void;
+  /** The extension said hello on this page load. A stored "connected" flag can be stale; this cannot. */
+  extensionLive: boolean;
+  setExtensionLive: (on: boolean) => void;
 }
 
 export const useUi = create<UiState>((set, get) => ({
@@ -79,6 +90,13 @@ export const useUi = create<UiState>((set, get) => ({
       return { inDungeon };
     }),
   clearConfessorPrompt: () => set({ confessorPrompt: null }),
+  exorcistFor: null,
+  askExorcist: (exorcistFor) => set({ exorcistFor, detailId: null, searchOpen: false }),
+  closeExorcist: () => set({ exorcistFor: null }),
+  exorcistReturn: null,
+  setExorcistReturn: (exorcistReturn) => set({ exorcistReturn }),
+  extensionLive: false,
+  setExtensionLive: (extensionLive) => set({ extensionLive }),
 }));
 
 /** A click on a card opens its details, unless the click was on a control inside it. */
