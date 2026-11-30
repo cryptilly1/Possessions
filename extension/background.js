@@ -2,7 +2,7 @@
  *
  * Holds a small queue of detected checkouts and hands it to your House when the House is open.
  * It only ever talks to the one address you connect it to. There is no server of ours in between. */
-importScripts("detect.js");
+importScripts("detect.js", "guardian.js");
 
 const BRIDGE_ID = "possession-bridge";
 const DETECT_ID = "possession-detect";
@@ -45,6 +45,41 @@ async function enqueue(raw) {
   return { queued: true, candidate };
 }
 
+/* ------------------------------------------------------------------ the Ward at the door */
+let grimoire = null;
+async function loadGrimoire() {
+  if (grimoire) return grimoire;
+  try {
+    grimoire = (await (await fetch(chrome.runtime.getURL("grimoire.json"))).json()).vendors || [];
+  } catch {
+    grimoire = [];
+  }
+  return grimoire;
+}
+async function assessCheckout(candidate, excerpt) {
+  const entry = self.PossessionGuardian.lookup(await loadGrimoire(), candidate.vendor, candidate.origin);
+  return self.PossessionGuardian.assess(candidate, String(excerpt || "").slice(0, 4000), entry);
+}
+
+const MAX_PROTECTIONS = 10;
+const getProtections = async () => (await chrome.storage.local.get({ protections: [] })).protections;
+const setProtections = async (list) => chrome.storage.local.set({ protections: list.slice(-MAX_PROTECTIONS) });
+
+/** Keep only what the House accepts for "Possess with protection". */
+function toProtection(p) {
+  if (!p || typeof p !== "object" || typeof p.id !== "string" || !/^prot_[a-z0-9]{4,20}$/.test(p.id)) return null;
+  const origin = normalizeOrigin(p.origin);
+  if (!origin || !p.vendor || !(Number.isInteger(p.amountMinor) && p.amountMinor > 0)) return null;
+  const out = { id: p.id, vendor: String(p.vendor).slice(0, 80), origin, amountMinor: p.amountMinor, remindAt: String(p.remindAt || "").slice(0, 40) };
+  if (typeof p.currency === "string" && /^[A-Z]{3}$/.test(p.currency)) out.currency = p.currency;
+  if (["weekly", "monthly", "quarterly", "yearly"].includes(p.cycle)) out.cycle = p.cycle;
+  if (typeof p.trialEndsAt === "string") out.trialEndsAt = p.trialEndsAt.slice(0, 40);
+  if (typeof p.cancelUrl === "string") out.cancelUrl = p.cancelUrl.slice(0, 500);
+  if (Array.isArray(p.cancelSteps)) out.cancelSteps = p.cancelSteps.filter((x) => typeof x === "string").slice(0, 10).map((x) => x.slice(0, 200));
+  if (Number.isInteger(p.difficulty)) out.difficulty = p.difficulty;
+  return out;
+}
+
 async function safeUnregister(id) {
   try {
     await chrome.scripting.unregisterContentScripts({ ids: [id] });
@@ -67,7 +102,7 @@ async function registerAutoDetect(on, appOrigin) {
       id: DETECT_ID,
       matches: ["http://*/*", "https://*/*"],
       excludeMatches: appOrigin ? [appOrigin + "/*"] : [],
-      js: ["detect.js", "content.js"],
+      js: ["detect.js", "guardian.js", "content.js"],
       runAt: "document_idle",
       persistAcrossSessions: true,
     },
@@ -91,6 +126,14 @@ async function reportActiveTab() {
   const found = self.PossessionDetect.detectPage(facts);
   if (!found) return { ok: false, reason: "This does not look like a checkout for a subscription or free trial." };
   const queued = await enqueue(found);
+  // Show the Ward at the door on the page itself: the real cost, the first charge, how hard leaving is.
+  try {
+    const assessment = await assessCheckout(found, facts.excerpt);
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["guardian.js"] });
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: (a) => self.PossessionGuardian.show({ assessment: a, transport: "extension" }), args: [assessment] });
+  } catch {
+    // The haunt is queued either way.
+  }
   return { ok: true, candidate: found, duplicate: !queued.queued && queued.reason === "duplicate" };
 }
 
@@ -169,11 +212,11 @@ async function injectExorcist(tabId) {
   }
 }
 
-async function deliverExorcisms() {
+async function deliverToHouse() {
   const { appOrigin } = await settings();
   if (!appOrigin) return;
   const tabs = await chrome.tabs.query({ url: appOrigin + "/*" });
-  for (const t of tabs) chrome.tabs.sendMessage(t.id, { type: "deliver-exorcisms" }).catch(() => {});
+  for (const t of tabs) chrome.tabs.sendMessage(t.id, { type: "deliver" }).catch(() => {});
 }
 
 chrome.tabs.onUpdated.addListener(async (tabId, info) => {
@@ -218,9 +261,35 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         case "report-active-tab":
           sendResponse(await reportActiveTab());
           break;
-        case "candidate": // from the optional all-sites content script
-          sendResponse(await enqueue(msg.candidate || {}));
+        case "candidate": {
+          // From the optional all-sites content script. The reply carries what the Ward should say on that page.
+          const queued = await enqueue(msg.candidate || {});
+          const assessment = queued.candidate ? await assessCheckout(queued.candidate, msg.excerpt) : null;
+          sendResponse({ ...queued, assessment });
           break;
+        }
+        case "guardian-protect": {
+          if (!sender.tab) return sendResponse({ ok: false });
+          const item = toProtection(msg.item);
+          if (!item) return sendResponse({ ok: false, reason: "Possession could not read a clear price here, so it waits in Haunts." });
+          await setProtections([...(await getProtections()).filter((x) => x.id !== item.id), item]);
+          // Welcomed now, so it no longer needs reviewing as a haunt.
+          await setPending((await getPending()).filter((x) => !(x.origin === item.origin && x.vendor === item.vendor)));
+          const { appOrigin } = await settings();
+          await deliverToHouse();
+          sendResponse({ ok: true, delivered: !!appOrigin });
+          break;
+        }
+        case "flush-protections":
+          sendResponse((await fromApp(sender)) ? { protections: await getProtections() } : { protections: [] });
+          break;
+        case "protections-ack": {
+          if (!(await fromApp(sender))) return sendResponse({ ok: false });
+          const ids = new Set(Array.isArray(msg.ids) ? msg.ids : []);
+          await setProtections((await getProtections()).filter((x) => !ids.has(x.id)));
+          sendResponse({ ok: true });
+          break;
+        }
         case "clear-pending":
           await setPending([]);
           sendResponse({ ok: true });
@@ -281,7 +350,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           await setExorcisms([...(await getExorcisms()).filter((x) => x.id !== result.id), result]);
           entry.done = true;
           await setJobs(jobs);
-          await deliverExorcisms();
+          await deliverToHouse();
           sendResponse({ ok: true });
           break;
         }

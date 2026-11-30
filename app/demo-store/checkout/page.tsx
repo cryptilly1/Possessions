@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { SampleGuardian } from "@/components/guardian/sample-guardian";
 
 /**
  * A pretend store, so the extension can be tried without buying anything. Nothing is submitted or charged.
@@ -21,7 +22,7 @@ export default function DemoCheckout() {
         <p className="font-medium">Premium Family</p>
         <p className="text-sm text-muted-foreground">4 screens, no ads.</p>
         <p className="mt-2 text-2xl font-semibold">$14.99/month</p>
-        <p className="text-xs text-muted-foreground">Billed monthly. Cancel anytime.</p>
+        <p className="text-xs text-muted-foreground">Start with a 7-day free trial. Billed monthly after that. Cancel anytime.</p>
       </section>
 
       <form
@@ -50,6 +51,7 @@ export default function DemoCheckout() {
         </button>
       </form>
 
+      <SampleGuardian />
       {done && (
         <p role="status" className="rounded-md border border-border bg-muted px-3 py-2 text-sm">
           This is a demo store. Nothing was submitted and nothing was charged.

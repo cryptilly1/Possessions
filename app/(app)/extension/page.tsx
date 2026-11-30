@@ -10,6 +10,7 @@ import { queuedVendor, ownedVendor } from "@/lib/domain/known-vendor";
 import { isJudgeMode } from "@/lib/mode";
 import { useHouse } from "@/lib/repo/house-provider";
 import { cn } from "@/lib/utils";
+import { PracticeExorcism } from "@/components/exorcist/practice-exorcism";
 
 const STEPS = [
   "Download or clone the project, and find the folder named extension.",
@@ -85,6 +86,26 @@ export default function ExtensionPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="mt-4 border-blood/30">
+        <CardContent className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <h2 className="font-display text-lg tracking-wide">Before you pay: a Ward at the door</h2>
+            <p className="text-sm text-muted-foreground">
+              On a subscription checkout it shows when the first charge lands, what it costs a year, and how hard the Grimoire says leaving is. <strong>Possess with protection</strong> adds it to this House with a ritual set two days before the first charge and the way out written down.
+            </p>
+            <a href="/demo-store/checkout" target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1")} data-testid="guardian-try">
+              Try it on the sample checkout <ExternalLink />
+            </a>
+          </div>
+          <div className="space-y-2">
+            <h2 className="font-display text-lg tracking-wide">Leaving: the live Exorcist</h2>
+            <p className="text-sm text-muted-foreground">It walks a cancel flow for you, names each dark pattern on screen, and waits for your click before the last step. The confirmation comes home as Evidence.</p>
+            <PracticeExorcism compact />
+          </div>
+          <p className="text-xs text-muted-foreground md:col-span-2">Without the extension, both work on the sample store, because it lives on this site. With it, they work on real vendors&apos; pages.</p>
+        </CardContent>
+      </Card>
 
       {isJudgeMode && (
         <Card className="mt-4 border-dashed">

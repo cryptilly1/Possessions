@@ -134,6 +134,28 @@ test("it does not report the user's own House as a checkout", async () => {
   expect(r.reason).toMatch(/This is your House/);
 });
 
+test("on a checkout the extension shows the Ward at the door, and Possess with protection reaches the House", async () => {
+  const house = await open(`${APP}/house`);
+  await expect(house.getByRole("heading", { name: "The House" })).toBeVisible();
+  const store = await open(`${APP}/demo-store/checkout`);
+  await expect(store.getByText("$14.99/month")).toBeVisible();
+  expect((await report()).ok).toBe(true);
+
+  const ward = store.getByTestId("guardian");
+  await expect(ward.getByTestId("guardian-warnings")).toContainText("Free for 7 days");
+  await expect(ward.getByTestId("guardian-difficulty")).toHaveAttribute("aria-label", "Leaving: 4 of 5");
+  await ward.getByTestId("guardian-protect").click();
+  await expect(ward.getByTestId("guardian-done")).toContainText("Possessed with protection");
+
+  await house.bringToFront();
+  await expect
+    .poll(async () => house.evaluate(() => JSON.parse(localStorage.getItem("possession.house.v1")!).possessions.filter((p: { name: string }) => p.name === "Northwind Streaming").length), { timeout: 15_000 })
+    .toBe(1);
+  // Welcomed at the door, so it no longer waits as a haunt in the extension.
+  expect(await pending()).toHaveLength(0);
+  await expect.poll(() => sw.evaluate(async () => (await chrome.storage.local.get({ protections: [] })).protections.length), { timeout: 10_000 }).toBe(0);
+});
+
 test("the extension's Exorcist walks a cancel flow in its own tab, waits for approval, and its proof reaches the House", async () => {
   test.slow();
   const house = await open(`${APP}/dungeon/rites`);

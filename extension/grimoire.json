@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "updated": "2026-11-29",
+  "vendors": [
+    {
+      "id": "northwind-streaming",
+      "name": "Northwind Streaming",
+      "aliases": [
+        "Northwind"
+      ],
+      "sample": true,
+      "cancelUrl": "/demo-store/account",
+      "steps": [
+        "Open Account and find the small Cancel membership link at the bottom",
+        "Answer the exit survey",
+        "Decline the 50% retention offer",
+        "Untick the pre-ticked pause box, then Continue to cancel",
+        "Confirm Cancel membership and keep the confirmation number"
+      ],
+      "difficulty": 4,
+      "darkPatterns": [
+        "hidden_exit",
+        "forced_survey",
+        "retention_bait",
+        "false_urgency",
+        "confirmshaming",
+        "prechecked",
+        "pause_trap"
+      ],
+      "notes": "The built-in sample store. It behaves like a real cancel flow and charges nothing."
+    },
+    {
+      "id": "adobe-creative-cloud",
+      "name": "Adobe Creative Cloud",
+      "aliases": [
+        "Adobe"
+      ],
+      "domains": [
+        "adobe.com"
+      ],
+      "cancelUrl": "https://account.adobe.com/plans",
+      "steps": [
+        "Open account.adobe.com/plans",
+        "Choose Manage plan, then Cancel plan",
+        "Decline the retention offers",
+        "Save the confirmation email as Evidence"
+      ],
+      "difficulty": 4,
+      "darkPatterns": [
+        "retention_bait",
+        "forced_survey"
+      ],
+      "notes": "Annual plans paid monthly can carry an early termination fee. Check the plan type before cancelling."
+    },
+    {
+      "id": "netflix",
+      "name": "Netflix",
+      "domains": [
+        "netflix.com"
+      ],
+      "cancelUrl": "https://www.netflix.com/cancelplan",
+      "steps": [
+        "Open netflix.com/cancelplan",
+        "Press Finish Cancellation"
+      ],
+      "difficulty": 1,
+      "darkPatterns": []
+    },
+    {
+      "id": "spotify-premium",
+      "name": "Spotify Premium",
+      "aliases": [
+        "Spotify"
+      ],
+      "domains": [
+        "spotify.com"
+      ],
+      "cancelUrl": "https://www.spotify.com/account/subscription/",
+      "steps": [
+        "Open your Spotify account, Manage your plan",
+        "Choose Cancel Premium",
+        "Confirm"
+      ],
+      "difficulty": 2,
+      "darkPatterns": [
+        "retention_bait"
+      ]
+    }
+  ]
+}

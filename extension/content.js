@@ -6,12 +6,20 @@
   window.__possessionRan = true;
   setTimeout(function () {
     try {
-      var found = self.PossessionDetect.detectPage(self.PossessionDetect.collectFacts(document, location));
+      var facts = self.PossessionDetect.collectFacts(document, location);
+      var found = self.PossessionDetect.detectPage(facts);
       if (!found) return;
-      chrome.runtime.sendMessage({
-        type: "candidate",
-        candidate: { vendor: found.vendor, origin: found.origin, amountMinor: found.amountMinor, currency: found.currency, cycle: found.cycle },
-      });
+      chrome.runtime.sendMessage(
+        {
+          type: "candidate",
+          candidate: { vendor: found.vendor, origin: found.origin, amountMinor: found.amountMinor, currency: found.currency, cycle: found.cycle },
+          // Used once, inside the extension, to spot a trial and its length. It is not stored or sent on.
+          excerpt: facts.excerpt,
+        },
+        function (r) {
+          if (r && r.assessment && self.PossessionGuardian) self.PossessionGuardian.show({ assessment: r.assessment, transport: "extension" });
+        },
+      );
     } catch {
       /* a page can never make this throw into view */
     }

@@ -1,9 +1,10 @@
 # Possession browser extension
 
-Two jobs:
+Three jobs:
 
 1. **Haunt detector.** Notices checkout pages for **subscriptions and free trials** and sends them to *your own* Possession House for review. Nothing enters the House until you welcome it.
-2. **The live Exorcist.** When you send it from your House, it opens the vendor's cancel page, walks the flow one visible step at a time, names each dark pattern it meets, and **stops before the final click until you approve it**. The vendor's confirmation comes back to your House as Evidence.
+2. **A Ward at the door.** On a checkout it detects, it shows when the first charge lands, the yearly cost, and how hard leaving is (from the Grimoire, copied into `grimoire.json`). **Possess with protection** adds it to your House with a ritual two days before the first charge.
+3. **The live Exorcist.** When you send it from your House, it opens the vendor's cancel page, walks the flow one visible step at a time, names each dark pattern it meets, and **stops before the final click until you approve it**. The vendor's confirmation comes back to your House as Evidence.
 
 ## Install (Chrome, Edge, Brave, Arc)
 

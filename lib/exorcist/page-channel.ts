@@ -68,6 +68,21 @@ export function askHouseToComeForward() {
   ping({ type: "home" });
 }
 
+/* Pre-purchase protection from the sample checkout uses the same path. */
+const PROTECT_KEY = "possession:protect-inbox";
+
+export function postPageProtection(item: unknown) {
+  const inbox = Array.isArray(read(PROTECT_KEY)) ? (read(PROTECT_KEY) as unknown[]) : [];
+  write(PROTECT_KEY, [...inbox, item].slice(-10));
+  ping({ type: "protection" });
+}
+
+export function drainPageProtections(): unknown[] {
+  const inbox = read(PROTECT_KEY);
+  write(PROTECT_KEY, null);
+  return Array.isArray(inbox) ? inbox : [];
+}
+
 /** Results waiting for the House. They are removed as they are read. */
 export function drainPageResults(): ExorcismResult[] {
   const inbox = read(INBOX_KEY);
