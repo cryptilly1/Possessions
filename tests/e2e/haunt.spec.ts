@@ -30,9 +30,9 @@ test("entering walks up to the House, then bats pour out of the door", async ({ 
   // Renders the 3D entrance; software rendering in CI is slow.
   test.slow();
   await page.goto("/house?haunt=1");
-  await expect(page.getByTestId("approach")).toHaveAttribute("data-phase", "gate");
+  await expect(page.getByTestId("approach")).toHaveAttribute("data-phase", "gate", { timeout: 30000 });
   await page.getByRole("button", { name: "Enter, if you dare" }).click();
-  await expect(page.getByTestId("approach")).toHaveAttribute("data-phase", "walking");
+  await expect(page.getByTestId("approach")).toHaveAttribute("data-phase", "walking", { timeout: 30000 });
   // The 3D walk takes about 8 seconds, longer on software rendering in CI.
   await expect(page.getByTestId("bat").first()).toBeVisible({ timeout: 40000 });
   await expect(page.getByTestId("approach")).toBeHidden({ timeout: 8000 });
@@ -128,7 +128,7 @@ test("the login page starts at the gate; skipping puts you inside the House with
   test.slow();
   await page.goto("/login?haunt=1");
   const entrance = page.getByTestId("login-entrance");
-  await expect(entrance).toHaveAttribute("data-stage", "gate");
+  await expect(entrance).toHaveAttribute("data-stage", "gate", { timeout: 30000 });
   await page.getByRole("button", { name: "Skip the walk" }).click();
   await expect(entrance).toHaveAttribute("data-stage", "inside");
   await expect(page.getByRole("heading", { name: /the demo needs no account/i })).toBeVisible();
