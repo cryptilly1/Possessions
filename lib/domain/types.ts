@@ -196,6 +196,23 @@ export type RiteType = z.infer<typeof riteType>;
 export const riteStatus = z.enum(["todo", "doing", "review", "done", "rejected"]);
 export type RiteStatus = z.infer<typeof riteStatus>;
 
+/** A warranty or recall claim carried by a rite, from the packet to the money (or the replacement) coming back. */
+export const claimSchema = z.object({
+  kind: z.enum(["warranty", "recall"]),
+  status: z.enum(["drafting", "filed", "paid", "denied"]),
+  filedAt: isoDate.optional(),
+  /** The provider's case or claim number. */
+  reference: z.string().max(60).optional(),
+  paidAt: isoDate.optional(),
+  /** What came back. */
+  outcome: z.enum(["refund", "replacement", "repair", "credit"]).optional(),
+  /** Its value, in minor units. A free replacement is worth what it would have cost. */
+  amountMinor: minor.optional(),
+  currency: currencyCode.optional(),
+  note: z.string().max(300).optional(),
+});
+export type Claim = z.infer<typeof claimSchema>;
+
 export const riteSchema = z.object({
   id: z.string(),
   houseId: z.string(),
@@ -210,6 +227,7 @@ export const riteSchema = z.object({
   createdAt: isoDate,
   approvedAt: isoDate.optional(),
   executedAt: isoDate.optional(),
+  claim: claimSchema.optional(),
   /** Agent inbox: a run paused for a human reply. */
   inbox: z
     .object({

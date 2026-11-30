@@ -271,7 +271,7 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
 - [ ] Say **"Mirror, mirror on the wall"** with nothing after it. The mirror opens with the toast "The mirror is listening… Ask your question." Ask within 9 s without repeating the wake phrase.
 - [ ] A sentence with one stray "mirror" does **not** wake it. It needs "mirror" twice, or "mirror … on the wall".
 - [ ] Typing "mirror mirror what's due" in the box sends only "what's due".
-- [ ] ⚠️ **"Mirror, mirror, open the Dungeon" does not navigate today.** It opens the mirror and asks the question. With the live model you may get a "dungeon →" button, but you still have to click it. In fixed-reply mode you get the help text. The nearest thing today is **"Mirror, mirror, house summary"**, then click **Enter the Dungeon**. Voice navigation is proposed (9.5).
+- [ ] ⚠️ **"Mirror, mirror, open the Dungeon" does not navigate today.** It opens the mirror and asks the question. With the live model you may get a "dungeon →" button, but you still have to click it. In fixed-reply mode you get the help text. The nearest thing today is **"Mirror, mirror, house summary"**, then click **Enter the Dungeon**. Voice navigation is proposed (9.4).
 
 ### 3.6 AI privacy
 
@@ -330,6 +330,28 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
 - [ ] The curse jumpscare (1.4) fires on the first visit each tab session.
 - [ ] **Scan for recalls** checks the real CPSC API ("Scanning…") and needs internet. A ward needs a **Model** to be matched.
 - [ ] **Ask the Confessor** on a curse opens the mirror with "Explain the recall on…".
+
+### 4.5b Claims that pay out
+
+- [ ] On `/curses`, press **Prepare the claim** on the Toshiba recall. The **claim packet** opens:
+  - recall CPSC #24122, notice, hazard and remedy
+  - model PA1750-04, with serial number shown as **Missing**
+  - "Before you send it": a receipt or photo of the label, with **Attach it** (opens the Cauldron)
+  - the steps, and an **Official recall notice (cpsc.gov)** link
+- [ ] **Copy the packet** puts plain text on the clipboard. **Download** saves `claim-toshiba-satellite-laptop.txt`.
+- [ ] Type a case number such as `DYN-55102` and press **Mark as filed**. The badge says **filed** and the text reads "case DYN-55102. Waiting for them."
+- [ ] Choose **Replacement**, enter **49.99**, keep "The remedy arrived. Lift the curse." ticked, and press **Record what came back**. Check that:
+  - The toast "$49.99 came back" appears, with a soft sound.
+  - The packet says "Paid out …: a replacement worth $49.99."
+  - The curse is lifted, and vitality in the header goes up.
+  - On the Rites board, "Prepare recall remedy…" is **Done** with "Paid out: $49.99 (replacement)".
+- [ ] **Graveyard** shows a new card, **Money back from claims: $49.99** "from 1 claim", listed with its outcome, date and case. It is separate from "Recovered so far", which is spend avoided by exorcisms.
+- [ ] **Warranty claim:** open the MacBook's details → ⋯ → **Prepare a claim**.
+  - It is already filled from the House: serial C02ZX1ABCD12, AppleCare+, covered until, price paid $1,999.00, and both receipts. There is nothing missing.
+  - Press **They said no**. It is recorded as **Denied**, the rite is rejected, and nothing is counted as money back. **Start a new claim** opens a fresh one.
+- [ ] A ward with nothing filled in (Quick Summon a Ward with only a name and dates) lists every gap: receipt, serial, model and price, each with **Attach it** or **Add it**.
+- [ ] Rites board: claim and coverage rites have **Open the claim packet**.
+- [ ] Possession never submits a claim for you. You send the packet, and you record what came back.
 
 ### 4.6 Haunts (`/haunts`)
 
@@ -536,7 +558,7 @@ Expected: one haunt for Hulu (monthly, $7.99). The grocery charge is ignored.
 ### 8.4 Automated tests
 
 ```bash
-npm test                              # 441 unit tests
+npm test                              # 448 unit tests
 npm run typecheck && npm run lint
 E2E_PORT=3100 npx playwright test     # end-to-end, demo mode, fixed AI replies
 ```
@@ -546,7 +568,7 @@ E2E_PORT=3100 npx playwright test     # end-to-end, demo mode, fixed AI replies
 
 ### 8.5 Kiro artifacts
 
-- [ ] `.kiro/specs/` has 9 specs, `.kiro/steering/` has 3 documents, and `.kiro/hooks/` has 5 hooks.
+- [ ] `.kiro/specs/` has 10 specs, `.kiro/steering/` has 3 documents, and `.kiro/hooks/` has 5 hooks.
 - [ ] Try the secret-blocking hook: ask Kiro to write a fake key into a source file. It is blocked.
 
 ---
@@ -555,18 +577,12 @@ E2E_PORT=3100 npx playwright test     # end-to-end, demo mode, fixed AI replies
 
 These are next, in this order. The steps are how each will be tested once built. Until then they will not work.
 
-### 9.1 Claims and recalls that pay out
-
-- [ ] From a weakening ward or an active curse, **prepare a claim packet**: receipt, serial number, purchase date, and the provider or recall contact, bundled together.
-- [ ] Track the money you got back (refunds, replacements, claims) next to exorcism savings. It is totalled in the Graveyard and on the House.
-- [ ] Toshiba recall: the packet includes the recall number, remedy and contact, and marks the curse resolved when the replacement arrives.
-
-### 9.2 Shareable death certificates
+### 9.1 Shareable death certificates
 
 - [ ] After an exorcism, a **death certificate** for the subscription: name, date of death, cause (e.g. "Unused for 9 months"), money saved, and the tricks it tried on the way out.
 - [ ] Download it as an image or share a link. It reveals no private details beyond what is on the certificate.
 
-### 9.3 Quality and release
+### 9.2 Quality and release
 
 - [ ] Automated accessibility checks (axe) on every main page.
 - [ ] A workspace switcher placeholder for Family and Organization (marked "Arriving").
@@ -578,12 +594,12 @@ These are next, in this order. The steps are how each will be tested once built.
   - Google sign-in returns to the Vercel domain
 - [ ] A spending cap on the Groq key, a demo video script under 3 minutes, the Devpost text, and the repo made public with the MIT license.
 
-### 9.4 Polish already noted
+### 9.3 Polish already noted
 
 - [ ] The house front looks too dark from the gate during the walk.
 - [ ] The title overlaps the house at the start of the walk.
 
-### 9.5 Proposed: voice navigation ("Mirror, mirror, open the Dungeon")
+### 9.4 Proposed: voice navigation ("Mirror, mirror, open the Dungeon")
 
 Not built, and not in the five planned features. It is listed because you asked about it. If you want it:
 

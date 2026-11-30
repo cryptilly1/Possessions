@@ -10,3 +10,4 @@ export * from "./rites";
 export * from "./rituals";
 export * from "./plans";
 export * from "./crossing";
+export * from "./claims";

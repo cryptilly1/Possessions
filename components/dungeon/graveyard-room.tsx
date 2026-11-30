@@ -4,7 +4,7 @@ import { Creature } from "@/components/art/creature";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Feeder } from "@/lib/domain/types";
-import { defeatedFeeders, formatDate, formatMoney, lifetimeSpend, monthsActive } from "@/lib/engine";
+import { claimTotals, defeatedFeeders, formatDate, formatMoney, lifetimeSpend, monthsActive } from "@/lib/engine";
 import { creatureFor } from "@/lib/presentation";
 import { useHouse } from "@/lib/repo/house-provider";
 
@@ -14,8 +14,9 @@ export function GraveyardRoom() {
   const dead = defeatedFeeders(snapshot).sort((a, b) => (b.defeatedAt ?? "").localeCompare(a.defeatedAt ?? ""));
   const cur = snapshot.house.currency;
   const total = dead.reduce((n, f) => n + (f.recoveredMinor ?? 0), 0);
+  const claims = claimTotals(snapshot);
 
-  if (dead.length === 0) {
+  if (dead.length === 0 && claims.paid.length === 0) {
     return (
       <EmptyState
         creature="revenant"
@@ -37,6 +38,36 @@ export function GraveyardRoom() {
         </CardContent>
       </Card>
 
+      <Card className={claims.paid.length ? "border-ecto/40" : "border-dashed"} data-testid="claims-total-card">
+        <CardContent className="space-y-2">
+          <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-muted-foreground">Money back from claims</p>
+          <p className="font-display text-3xl tabular-nums text-ecto" data-testid="claims-total">
+            {formatMoney(claims.paidMinor, cur)}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {claims.paid.length
+              ? `Refunds, repairs and replacements that actually came back, from ${claims.paid.length} claim${claims.paid.length === 1 ? "" : "s"}.`
+              : "Nothing yet. Open a claim packet from a ward or a curse, and record what comes back."}
+            {claims.filedCount ? ` ${claims.filedCount} filed and waiting.` : ""}
+          </p>
+          {claims.paid.length > 0 && (
+            <ul className="divide-y divide-border rounded-md border border-border text-sm">
+              {claims.paid.map((r) => (
+                <li key={r.id} className="flex items-center justify-between gap-3 px-3 py-2">
+                  <span className="min-w-0 truncate">
+                    {r.title}
+                    <span className="block text-xs text-muted-foreground">
+                      {r.claim?.outcome} · {r.claim?.paidAt ? formatDate(r.claim.paidAt) : ""}
+                      {r.claim?.reference ? ` · case ${r.claim.reference}` : ""}
+                    </span>
+                  </span>
+                  <span className="shrink-0 tabular-nums text-ecto">{formatMoney(r.claim?.amountMinor ?? 0, r.claim?.currency ?? cur)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
       <ul className="grid gap-3">
         {dead.map((f: Feeder) => {
           const c = creatureFor(f, now, snapshot);

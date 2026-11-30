@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, ExternalLink, FileText, Flame, MessageCircle, MoreHorizontal, Pencil, Skull, Swords, Trash2 } from "lucide-react";
+import { Bell, ExternalLink, FileText, Flame, HandCoins, MessageCircle, MoreHorizontal, Pencil, Skull, Swords, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useBanish } from "@/components/house/use-banish";
@@ -29,6 +29,7 @@ import {
   usageContext,
   usageState,
   wardStatus,
+  claimable,
 } from "@/lib/engine";
 import { creatureFor, KIND_LABEL, SUBTYPE_LABEL, summarize, TONE_CLASS } from "@/lib/presentation";
 import { useHouse } from "@/lib/repo/house-provider";
@@ -289,6 +290,11 @@ function DrawerBody({
               {p.kind === "feeder" && p.status === "active" && (
                 <DropdownMenuItem onClick={() => useUi.getState().askExorcist(p.id)}>
                   <Flame /> Send the Exorcist
+                </DropdownMenuItem>
+              )}
+              {claimable(snapshot, p) && (
+                <DropdownMenuItem onClick={() => useUi.getState().openClaim(p.id)}>
+                  <HandCoins /> Prepare a claim
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />

@@ -10,6 +10,7 @@ import { OnboardingHost } from "@/components/onboarding/onboarding-host";
 import { ExtensionBridge } from "@/components/extension/extension-bridge";
 import { ExorcistHost } from "@/components/exorcist/exorcist-host";
 import { GuardianHost } from "@/components/guardian/guardian-host";
+import { ClaimHost } from "@/components/claims/claim-dialog";
 import { QuickSummon } from "@/components/summon/quick-summon";
 import { useUi } from "@/lib/ui-store";
 import { SignInDialog } from "@/components/auth/sign-in-dialog";
@@ -78,6 +79,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <ExtensionBridge />
       <ExorcistHost />
       <GuardianHost />
+      <ClaimHost />
 
       {/* The House sits in a frame: rounded, lifted off the window's top, right and bottom edges. */}
       <div className="relative z-[1] h-dvh lg:py-5 lg:pl-[calc(15rem+1.25rem)] lg:pr-5">

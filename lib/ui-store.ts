@@ -48,6 +48,10 @@ interface UiState {
   /** A finished walk waiting for the person to seal it. */
   exorcistReturn: ExorcismResult | null;
   setExorcistReturn: (r: ExorcismResult | null) => void;
+  /** The claim packet being shown, for a ward or a cursed possession. */
+  claimFor: string | null;
+  openClaim: (possessionId: string) => void;
+  closeClaim: () => void;
   /** The extension said hello on this page load. A stored "connected" flag can be stale; this cannot. */
   extensionLive: boolean;
   setExtensionLive: (on: boolean) => void;
@@ -95,6 +99,9 @@ export const useUi = create<UiState>((set, get) => ({
   closeExorcist: () => set({ exorcistFor: null }),
   exorcistReturn: null,
   setExorcistReturn: (exorcistReturn) => set({ exorcistReturn }),
+  claimFor: null,
+  openClaim: (claimFor) => set({ claimFor, detailId: null, searchOpen: false }),
+  closeClaim: () => set({ claimFor: null }),
   extensionLive: false,
   setExtensionLive: (extensionLive) => set({ extensionLive }),
 }));

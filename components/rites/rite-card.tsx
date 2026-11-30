@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import * as React from "react";
-import { ExternalLink, Flame, MessageCircleQuestion, Undo2 } from "lucide-react";
+import { ExternalLink, Flame, HandCoins, MessageCircleQuestion, Undo2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { Rite, RiteStatus } from "@/lib/domain/types";
-import { canTransition, formatDate, nextRenewal } from "@/lib/engine";
+import { canTransition, formatDate, formatMoney, nextRenewal } from "@/lib/engine";
 import { grimoireFor } from "@/lib/grimoire";
 import { useHouse } from "@/lib/repo/house-provider";
 import { useUi } from "@/lib/ui-store";
@@ -106,6 +106,17 @@ export function RiteCard({ rite }: { rite: Rite }) {
         </div>
         <div>
           <h3 className="font-display text-base tracking-wide">{rite.title}</h3>
+          {rite.claim && (
+            <p className={cn("text-xs", rite.claim.status === "paid" ? "text-ecto" : "text-muted-foreground")} data-testid={`claim-state-${rite.id}`}>
+              {rite.claim.status === "paid"
+                ? `Paid out: ${formatMoney(rite.claim.amountMinor ?? 0, rite.claim.currency ?? "USD")} (${rite.claim.outcome})`
+                : rite.claim.status === "filed"
+                  ? `Claim filed${rite.claim.reference ? `, case ${rite.claim.reference}` : ""}`
+                  : rite.claim.status === "denied"
+                    ? "Claim denied"
+                    : "Claim drafted"}
+            </p>
+          )}
           <p className="text-xs font-semibold tracking-wider text-blood">{rite.verdict}</p>
           {rite.detail && <p className="mt-1 text-sm text-muted-foreground">{rite.detail}</p>}
         </div>
@@ -170,6 +181,11 @@ export function RiteCard({ rite }: { rite: Rite }) {
           {rite.type === "exorcise" && rite.possessionId && (rite.status === "todo" || rite.status === "doing" || rite.status === "review") && (
             <Button size="sm" variant="destructive" disabled={busy} onClick={() => useUi.getState().askExorcist(rite.possessionId!)}>
               <Flame /> Send the Exorcist
+            </Button>
+          )}
+          {(rite.type === "claim_prep" || rite.type === "renew_prep") && rite.possessionId && rite.status !== "rejected" && (
+            <Button size="sm" variant={rite.status === "done" ? "ghost" : "outline"} onClick={() => useUi.getState().openClaim(rite.possessionId!)}>
+              <HandCoins /> {rite.claim?.status === "paid" ? "See the claim" : "Open the claim packet"}
             </Button>
           )}
           {rite.status === "todo" && (

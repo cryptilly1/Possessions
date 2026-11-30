@@ -66,6 +66,9 @@ export default function CursesPage() {
                       <Button variant="outline" size="sm" onClick={() => openConfessor(`Explain the recall on ${owner?.name ?? c.title} and what I should do.`)}>
                         Ask the Confessor
                       </Button>
+                      <Button variant="destructive" size="sm" onClick={() => useUi.getState().openClaim(c.possessionId)} data-testid={`claim-${c.id}`}>
+                        Prepare the claim
+                      </Button>
                       <Button size="sm" onClick={() => void apply({ type: "curse.setStatus", id: c.id, status: "resolved" })}>
                         Mark resolved
                       </Button>

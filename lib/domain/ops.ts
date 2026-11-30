@@ -1,5 +1,6 @@
 import type {
   AlertState,
+  Claim,
   Curse,
   Evidence,
   Haunt,
@@ -90,6 +91,22 @@ export type HouseOp =
   | { type: "rite.transition"; id: string; to: RiteStatus; actor: "human" | "agent" }
   | { type: "rite.ask"; id: string; question: string; options?: string[] }
   | { type: "rite.answer"; id: string; answer: string }
+  /**
+   * Move a claim along: filed with the provider, then paid (with what came back) or denied.
+   * Paid and denied are final. `liftCurse` resolves the recall on that possession once its remedy arrived.
+   */
+  | {
+      type: "claim.update";
+      riteId: string;
+      kind?: Claim["kind"];
+      status: Claim["status"];
+      reference?: string;
+      outcome?: NonNullable<Claim["outcome"]>;
+      amountMinor?: number;
+      currency?: string;
+      note?: string;
+      liftCurse?: boolean;
+    }
   | { type: "alert.setState"; alertId: string; state: AlertState["state"] | "clear"; until?: string }
   | { type: "house.update"; patch: Partial<Omit<House, "id" | "createdAt">> }
   | { type: "activity.log"; kind: string; text: string; possessionId?: string }
@@ -103,7 +120,8 @@ export type DomainEvent =
   | { type: "exorcism.completed"; possessionId: string; name: string; recoveredMinor: number; currency: string }
   | { type: "possession.created"; possessionId: string; name: string }
   | { type: "evidence.uploaded"; evidenceId: string; possessionId?: string }
-  | { type: "rite.proposed"; riteId: string };
+  | { type: "rite.proposed"; riteId: string }
+  | { type: "claim.paid"; riteId: string; possessionId?: string; name: string; outcome: NonNullable<Claim["outcome"]>; amountMinor: number; currency: string };
 
 export type OpResult =
   | { ok: true; snapshot: HouseSnapshot; events: DomainEvent[] }
@@ -415,6 +433,48 @@ export function applyOp(s: HouseSnapshot, op: HouseOp, ctx: OpContext = defaultC
         ...s,
         rites: s.rites.map((r) => (r.id === op.id ? { ...r, inbox: { ...r.inbox!, answer: op.answer } } : r)),
       });
+    }
+
+    case "claim.update": {
+      const rite = s.rites.find((r) => r.id === op.riteId);
+      if (!rite) return fail("That rite is no longer on the board.");
+      if (rite.type !== "claim_prep" && rite.type !== "renew_prep") return fail("Only a claim or coverage rite can carry a claim.");
+      const target = s.possessions.find((p) => p.id === rite.possessionId);
+      const name = target?.name ?? rite.title;
+      const current: Claim = rite.claim ?? {
+        kind: op.kind ?? (s.curses.some((c) => c.possessionId === rite.possessionId && c.status === "active") ? "recall" : "warranty"),
+        status: "drafting",
+      };
+      const NEXT: Record<Claim["status"], Claim["status"][]> = { drafting: ["drafting", "filed", "paid", "denied"], filed: ["filed", "paid", "denied"], paid: [], denied: [] };
+      if (!NEXT[current.status].includes(op.status)) return fail(`This claim is already ${current.status}. Start a new one for a new problem.`);
+      const reference = op.reference?.replace(/\s+/g, " ").trim().slice(0, 60) || current.reference;
+      const note = op.note?.replace(/\s+/g, " ").trim().slice(0, 300) || current.note;
+      let next: Claim = { ...current, status: op.status, reference, note };
+      let text = "";
+      if (op.status === "filed") {
+        next = { ...next, filedAt: current.filedAt ?? now };
+        text = `Claim filed for ${name}${reference ? ` (case ${reference})` : ""}.`;
+      }
+      if (op.status === "paid") {
+        if (!op.outcome) return fail("Say what came back: a refund, a replacement, a repair or a credit.");
+        if (op.amountMinor === undefined || !Number.isInteger(op.amountMinor) || op.amountMinor < 0) return fail("Enter what it was worth. A free replacement is worth what it would have cost.");
+        const currency = op.currency ?? (target && "currency" in target && target.currency ? target.currency : s.house.currency);
+        next = { ...next, filedAt: current.filedAt ?? now, paidAt: now, outcome: op.outcome, amountMinor: op.amountMinor, currency };
+        const what = { refund: "a refund of", replacement: "a replacement worth", repair: "a repair worth", credit: "a credit of" }[op.outcome];
+        text = `The claim on ${name} paid out: ${what} ${formatMoney(op.amountMinor, currency)}.`;
+        events.push({ type: "claim.paid", riteId: rite.id, possessionId: rite.possessionId, name, outcome: op.outcome, amountMinor: op.amountMinor, currency });
+      }
+      if (op.status === "denied") text = `The claim on ${name} was denied.`;
+      let activity = text ? log(s, ctx, "claim", text, rite.possessionId) : s.activity;
+      let curses = s.curses;
+      if (op.status === "paid" && op.liftCurse && rite.possessionId) {
+        const lifted = s.curses.filter((c) => c.possessionId === rite.possessionId && c.status === "active");
+        if (lifted.length) {
+          curses = s.curses.map((c) => (lifted.includes(c) ? { ...c, status: "resolved" as const } : c));
+          activity = log({ ...s, activity }, ctx, "curse", `The curse on ${name} was lifted. The remedy arrived.`, rite.possessionId);
+        }
+      }
+      return done({ ...s, rites: s.rites.map((r) => (r.id === rite.id ? { ...r, claim: next } : r)), curses, activity });
     }
 
     case "alert.setState": {

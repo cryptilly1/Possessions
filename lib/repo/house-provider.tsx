@@ -87,6 +87,11 @@ export function HouseProvider({ children, repoFactory = createRepo }: { children
       setSnapshot(snap);
       setNow(new Date());
       for (const ev of result.events) {
+        if (ev.type === "claim.paid") {
+          cue.rest();
+          const what = { refund: "a refund", replacement: "a replacement", repair: "a repair", credit: "a credit" }[ev.outcome];
+          toast.success(`${formatMoney(ev.amountMinor, ev.currency)} came back`, { description: `${ev.name}: ${what}. It is counted in the Graveyard.` });
+        }
         if (ev.type === "exorcism.completed") {
           // The scene plays its own sound. With motion off, the sound still marks the moment.
           if (!useFx.getState().exorcise({ possessionId: ev.possessionId, name: ev.name, recoveredMinor: ev.recoveredMinor, currency: ev.currency })) cue.exorcism();
