@@ -167,38 +167,139 @@ function Walker({ p, done }: { p: Presence; done: () => void }) {
 export function Exorcist({ p, done }: { p: Presence; done: () => void }) {
   React.useEffect(() => {
     cue.banish();
-    const t = window.setTimeout(done, 2600);
+    const t = window.setTimeout(done, 2800);
     return () => window.clearTimeout(t);
   }, [done]);
+  // Sparks leave the wand tip in a fan towards the thing being banished (to the figure's right in the drawing).
+  const sparks = React.useMemo(
+    () =>
+      Array.from({ length: 22 }, (_, i) => {
+        const a = -2.4 + (i / 21) * 1.5 + ((i * 37) % 10) / 40;
+        const d = 60 + ((i * 53) % 90);
+        return { dx: Math.cos(a) * d, dy: Math.sin(a) * d, delay: 0.95 + ((i * 7) % 10) / 14, size: 1.4 + ((i * 11) % 5) / 2.5, hue: i % 3 };
+      }),
+    [],
+  );
   return (
     <div className="presence-exorcist" data-side={p.side === "left" ? "left" : "right"} data-testid="presence-exorcist">
       <div className="presence-exorcist-glow" />
-      <svg viewBox="0 0 220 400" className="presence-exorcist-figure" aria-hidden>
+      <svg viewBox="0 0 280 440" className="presence-exorcist-figure" aria-hidden>
         <defs>
-          <linearGradient id="exo-rim" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#ffd9a0" stopOpacity="0.9" />
-            <stop offset="0.08" stopColor="#ffb060" stopOpacity="0.25" />
-            <stop offset="0.2" stopColor="#000" stopOpacity="0" />
+          <linearGradient id="ex-robe" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#1a1218" />
+            <stop offset="0.25" stopColor="#0b080c" />
+            <stop offset="0.7" stopColor="#060407" />
+            <stop offset="1" stopColor="#120c10" />
           </linearGradient>
+          <linearGradient id="ex-fold" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#000" stopOpacity="0" />
+            <stop offset="0.5" stopColor="#000" stopOpacity="0.85" />
+            <stop offset="1" stopColor="#000" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="ex-rim" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#ffd9a0" stopOpacity="0.95" />
+            <stop offset="0.1" stopColor="#ffa050" stopOpacity="0.3" />
+            <stop offset="0.25" stopColor="#000" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="ex-stole" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#3a0a10" />
+            <stop offset="1" stopColor="#1c0408" />
+          </linearGradient>
+          <radialGradient id="ex-hood" cx="0.5" cy="0.45" r="0.6">
+            <stop offset="0" stopColor="#000" />
+            <stop offset="0.75" stopColor="#030203" />
+            <stop offset="1" stopColor="#120b0e" />
+          </radialGradient>
+          <radialGradient id="ex-book" cx="0.5" cy="0.5" r="0.6">
+            <stop offset="0" stopColor="#ffcf7a" stopOpacity="0.9" />
+            <stop offset="1" stopColor="#ff7a2a" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="ex-wand" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor="#1a0f08" />
+            <stop offset="0.8" stopColor="#3d2614" />
+            <stop offset="1" stopColor="#6a4422" />
+          </linearGradient>
+          <filter id="ex-soft"><feGaussianBlur stdDeviation="0.6" /></filter>
+          <filter id="ex-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" /></filter>
         </defs>
-        {/* Robe and hood. */}
-        <path d="M110 30 C78 30 64 58 66 86 C52 98 44 130 40 170 C34 240 26 320 18 400 L202 400 C194 320 186 240 180 170 C176 130 168 98 154 86 C156 58 142 30 110 30 Z" fill="#050306" />
-        <path d="M110 30 C78 30 64 58 66 86 C52 98 44 130 40 170 C34 240 26 320 18 400" fill="none" stroke="url(#exo-rim)" strokeWidth="5" />
-        {/* The darkness inside the hood. */}
-        <path d="M110 52 C92 52 84 70 86 90 C96 98 124 98 134 90 C136 70 128 52 110 52 Z" fill="#000" />
-        {/* The raised arm: a sleeve and an open hand. */}
-        <g className="presence-exorcist-arm" style={{ transformOrigin: "150px 128px" }}>
-          <path d="M146 118 C168 112 188 98 198 74 L210 80 C204 108 182 130 156 140 Z" fill="#050306" />
-          <path d="M198 72 C200 62 204 54 208 52 C210 58 208 64 209 66 C212 56 216 50 220 50 C220 58 216 66 216 70 C220 64 224 60 228 62 C224 70 220 76 218 82 L208 84 Z" fill="#2a2420" />
-          <circle cx="212" cy="68" r="22" className="presence-exorcist-palm" />
+
+        <g filter="url(#ex-soft)">
+          {/* Cloak behind, and the robe. */}
+          <path d="M140 34 C100 34 82 66 84 98 C62 112 50 150 46 196 C40 268 32 352 20 440 L260 440 C248 352 240 268 234 196 C230 150 218 112 196 98 C198 66 180 34 140 34 Z" fill="url(#ex-robe)" />
+          {/* Folds falling from the shoulders. */}
+          {[
+            "M98 150 C92 230 84 330 74 440 L92 440 C98 330 104 236 108 156 Z",
+            "M132 170 C130 260 126 350 122 440 L138 440 C140 350 142 262 142 172 Z",
+            "M176 160 C182 240 188 340 196 440 L212 440 C204 340 196 236 186 154 Z",
+          ].map((d, i) => (
+            <path key={i} d={d} fill="url(#ex-fold)" opacity="0.55" />
+          ))}
+          {/* Stole: a dark red sash with stitched sigils, hanging from the neck. */}
+          <path d="M118 104 C116 180 112 300 108 420 L128 420 C130 300 134 182 136 108 Z" fill="url(#ex-stole)" />
+          <path d="M162 104 C164 180 168 300 172 420 L152 420 C150 300 146 182 144 108 Z" fill="url(#ex-stole)" />
+          {[190, 260, 330, 396].map((y) => (
+            <g key={y} stroke="#9a7a3a" strokeWidth="1.2" fill="none" opacity="0.7">
+              <circle cx={118} cy={y} r="5" />
+              <path d={`M${113} ${y} h10 M${118} ${y - 5} v10`} opacity="0.6" />
+              <circle cx={162} cy={y} r="5" />
+              <path d={`M${157} ${y} l10 -4 M${157} ${y} l10 4`} opacity="0.6" />
+            </g>
+          ))}
+          {/* Rope belt with a knot and a tassel. */}
+          <path d="M70 232 C110 246 170 246 210 232" stroke="#4a3a26" strokeWidth="5" fill="none" />
+          <path d="M150 244 C152 270 148 300 152 318" stroke="#4a3a26" strokeWidth="3.5" fill="none" />
+          <path d="M146 318 l12 0 l-2 22 l-8 0 z" fill="#4a3a26" />
+          {/* Hood and the dark inside it, with two faint embers for eyes. */}
+          <path d="M140 34 C100 34 82 66 84 98 C96 112 112 118 140 118 C168 118 184 112 196 98 C198 66 180 34 140 34 Z" fill="url(#ex-robe)" />
+          <path d="M140 54 C114 54 104 74 106 100 C118 108 162 108 174 100 C176 74 166 54 140 54 Z" fill="url(#ex-hood)" />
+          <g className="presence-exorcist-eyes">
+            <circle cx="128" cy="86" r="2.2" fill="#ff5a1e" />
+            <circle cx="152" cy="86" r="2.2" fill="#ff5a1e" />
+          </g>
+          {/* Rim light: the fire is behind him. */}
+          <path d="M140 34 C100 34 82 66 84 98 C62 112 50 150 46 196 C40 268 32 352 20 440" fill="none" stroke="url(#ex-rim)" strokeWidth="6" />
+          {/* The grimoire, held to the chest, its page glowing. */}
+          <g transform="translate(60 168) rotate(-12)">
+            <rect x="0" y="0" width="52" height="40" rx="3" fill="#2a1a10" stroke="#5a3e22" strokeWidth="1.5" />
+            <rect x="4" y="4" width="44" height="32" rx="2" fill="url(#ex-book)" className="presence-exorcist-page" />
+            <path d="M26 4 v32" stroke="#5a3e22" strokeWidth="1.2" />
+          </g>
+          <path d="M60 196 C64 186 78 182 90 186 L96 204 C84 206 70 206 60 196 Z" fill="#2e2620" />
+        </g>
+
+        {/* The raised arm, the wand, and what pours out of it. */}
+        <g className="presence-exorcist-arm" style={{ transformOrigin: "196px 136px" }}>
+          <path d="M188 120 C214 112 234 94 244 66 L262 74 C254 108 230 134 204 148 Z" fill="url(#ex-robe)" />
+          <path d="M244 66 C248 58 256 54 262 56 C266 62 264 70 262 74 Z" fill="#2e2620" />
+          <path d="M250 70 L270 4" stroke="url(#ex-wand)" strokeWidth="5" strokeLinecap="round" />
+          <path d="M268 10 l-4 -6 l6 -4 l4 6 z" fill="#c8a060" opacity="0.9" />
+          {/* Fire at the tip. */}
+          <g className="presence-exorcist-fire" style={{ transformOrigin: "271px 2px" }}>
+            <ellipse cx="271" cy="-4" rx="12" ry="18" fill="#ff6a1a" filter="url(#ex-glow)" opacity="0.9" />
+            <path d="M271 -24 C264 -12 262 -4 266 4 C268 0 270 -2 271 2 C273 -2 275 0 277 4 C281 -4 278 -12 271 -24 Z" fill="#ffd27a" />
+            <path d="M271 -14 C268 -8 268 -2 270 2 C272 -1 274 -6 271 -14 Z" fill="#fff6d6" />
+          </g>
+          <g className="presence-exorcist-sparks">
+            {sparks.map((sp, i) => (
+              <circle
+                key={i}
+                cx="271"
+                cy="-4"
+                r={sp.size}
+                fill={sp.hue === 0 ? "#fff1b8" : sp.hue === 1 ? "#ffb347" : "#ff6a1e"}
+                style={{ "--dx": `${sp.dx}px`, "--dy": `${sp.dy}px`, animationDelay: `${sp.delay}s` } as React.CSSProperties}
+              />
+            ))}
+          </g>
         </g>
       </svg>
+      <div className="presence-exorcist-smoke" />
     </div>
   );
 }
 
 /** Mounts whatever is present, and on its own summons one now and then. */
-export function Presences() {
+export function Presences({ layer }: { layer: "behind" | "front" }) {
   const current = usePresences((s) => s.current);
   const summon = usePresences((s) => s.summon);
   const dismiss = usePresences((s) => s.dismiss);
@@ -209,7 +310,8 @@ export function Presences() {
   const enabled = hauntEnabled({ ready, level, reduced, automated });
 
   React.useEffect(() => {
-    if (!enabled) return;
+    // One scheduler for both layers: the front layer runs it.
+    if (!enabled || layer !== "front") return;
     let t = 0;
     const next = () => {
       const [min, max] = level === "terrifying" ? [22_000, 45_000] : [40_000, 80_000];
@@ -228,41 +330,46 @@ export function Presences() {
       next();
     }, 15_000 + Math.random() * 10_000);
     return () => window.clearTimeout(t);
-  }, [enabled, level, summon]);
+  }, [enabled, level, summon, layer]);
 
   // Development and test builds only: summon a presence from the console or a test, e.g. __haunt("hand").
   React.useEffect(() => {
-    if (process.env.NODE_ENV === "production") return;
+    if (process.env.NODE_ENV === "production" || layer !== "front") return;
     (window as unknown as { __haunt?: (k: PresenceKind) => void }).__haunt = (k) => summon(k);
-  }, [summon]);
+  }, [summon, layer]);
 
   if (!enabled) return null;
-  const walkers = current.filter((p) => p.kind === "walker");
+  // Behind the page: the walker passes behind the cards, seen in the gaps.
+  if (layer === "behind") {
+    return (
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        {current
+          .filter((p) => p.kind === "walker")
+          .map((p) => (
+            <Walker key={p.id} p={p} done={() => dismiss(p.id)} />
+          ))}
+      </div>
+    );
+  }
   return (
-    <>
-    {/* Behind the page: the walker passes behind the cards, seen in the gaps. */}
-    <div aria-hidden className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-      {walkers.map((p) => (
-        <Walker key={p.id} p={p} done={() => dismiss(p.id)} />
-      ))}
-    </div>
     <div aria-hidden className="pointer-events-none fixed inset-0 z-[60] overflow-hidden">
-      {current.filter((p) => p.kind !== "walker").map((p) => {
-        const done = () => dismiss(p.id);
-        switch (p.kind) {
-          case "eyes":
-            return <Eyes key={p.id} p={p} done={done} />;
-          case "hand":
-            return <Hand key={p.id} p={p} done={done} />;
-          case "face":
-            return <Face key={p.id} p={p} done={done} />;
-          case "walker":
-            return null;
-          case "exorcist":
-            return <Exorcist key={p.id} p={p} done={done} />;
-        }
-      })}
+      {current
+        .filter((p) => p.kind !== "walker")
+        .map((p) => {
+          const done = () => dismiss(p.id);
+          switch (p.kind) {
+            case "eyes":
+              return <Eyes key={p.id} p={p} done={done} />;
+            case "hand":
+              return <Hand key={p.id} p={p} done={done} />;
+            case "face":
+              return <Face key={p.id} p={p} done={done} />;
+            case "exorcist":
+              return <Exorcist key={p.id} p={p} done={done} />;
+            default:
+              return null;
+          }
+        })}
     </div>
-    </>
   );
 }

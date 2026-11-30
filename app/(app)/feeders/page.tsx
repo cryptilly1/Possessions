@@ -28,7 +28,7 @@ import type { Feeder } from "@/lib/domain/types";
 import { BADGE_TONE, creatureFor } from "@/lib/presentation";
 import { useHouse, useIntel } from "@/lib/repo/house-provider";
 import { descendOnClick } from "@/lib/haunt/fx-store";
-import { useUi } from "@/lib/ui-store";
+import { openOnCardClick, useUi } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
 
 export default function FeedersPage() {
@@ -69,8 +69,8 @@ export default function FeedersPage() {
             const renewal = nextRenewal(f, now);
             const v = feederVerdict(f, snapshot, now);
             return (
-              <li key={f.id} id={f.id}>
-                <Card className="target:border-blood/70">
+              <li key={f.id} id={f.id} data-possession-card={f.id}>
+                <Card className="cursor-pointer transition-colors target:border-blood/70 hover:border-blood/40" onClick={openOnCardClick(() => openDetails(f.id))}>
                   <CardContent className="flex flex-wrap items-start gap-4">
                     <Creature kind={c.kind} state={c.state} className="size-16" title={`${f.name}, ${c.state}`} />
                     <div className="min-w-0 flex-1 space-y-2">

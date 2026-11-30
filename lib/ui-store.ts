@@ -1,3 +1,4 @@
+import type * as React from "react";
 import { create } from "zustand";
 
 interface UiState {
@@ -79,3 +80,12 @@ export const useUi = create<UiState>((set, get) => ({
     }),
   clearConfessorPrompt: () => set({ confessorPrompt: null }),
 }));
+
+/** A click on a card opens its details, unless the click was on a control inside it. */
+export function openOnCardClick(open: () => void) {
+  return (e: React.MouseEvent) => {
+    if ((e.target as Element).closest("button, a, input, select, textarea, [role=menuitem], [role=switch]")) return;
+    if (window.getSelection()?.toString()) return;
+    open();
+  };
+}

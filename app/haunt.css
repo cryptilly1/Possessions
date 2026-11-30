@@ -533,3 +533,105 @@ body[data-house-weak] main { animation: house-weak 11s linear infinite; }
   .presence-eyes, .presence-hand, .presence-face, .presence-walker, .presence-exorcist, .mood-glimpse, li[data-risen], body[data-house-weak] main, .blood-drip .drips span, .moon { animation: none !important; }
   .blood-drip .drips span { height: 18px; }
 }
+
+/* ======================================================================
+   The frame the House sits in
+   ====================================================================== */
+.app-frame { background: color-mix(in oklch, var(--background) 92%, transparent); }
+@media (min-width: 1024px) {
+  .app-frame {
+    border: 1px solid color-mix(in oklch, var(--border) 85%, transparent);
+    box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  }
+}
+/* Scenery was laid out against the window; inside the frame it fills the frame. */
+.app-frame .scenery { position: absolute; left: 0 !important; }
+.app-frame .scenery-house, .app-frame .scenery-curses { inset: 0; }
+.app-frame .presence-walker { position: absolute; }
+.app-frame-scroll { scrollbar-gutter: stable; }
+
+/* ---------- The mirror rises from a miniature at the foot of the page ---------- */
+.mirror-float {
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+  box-shadow: 0 40px 90px -20px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(230, 207, 142, 0.18), 0 0 60px -10px rgba(200, 150, 60, 0.25);
+  animation: mirror-rise 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.05) both;
+}
+.mirror-float[data-open="false"] { animation: mirror-sink 0.36s cubic-bezier(0.6, 0, 0.9, 0.5) forwards; pointer-events: none; }
+@keyframes mirror-rise { from { transform: translateY(12px) scale(0.1, 0.08); opacity: 0; filter: blur(4px); } 60% { opacity: 1; } to { transform: none; opacity: 1; filter: none; } }
+@keyframes mirror-sink { from { transform: none; opacity: 1; } to { transform: translateY(12px) scale(0.1, 0.08); opacity: 0; filter: blur(4px); } }
+
+.mini-mirror {
+  translate: -50% 0;
+  width: 46px; height: 60px; padding: 5px; cursor: pointer;
+  border-radius: 46% 46% 12px 12px / 30% 30% 12px 12px;
+  background: linear-gradient(135deg, #3d2a0c 0%, #b88b34 22%, #f0d58a 34%, #8a6424 52%, #d9b45a 70%, #5a3e12 100%);
+  box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.9), 0 0 22px -4px rgba(230, 190, 100, 0.45), inset 0 0 0 1px rgba(255, 236, 170, 0.35);
+  transition: transform 0.25s ease, opacity 0.25s ease, box-shadow 0.25s ease;
+  animation: mini-mirror-float 4.5s ease-in-out infinite;
+}
+.mini-mirror:hover, .mini-mirror:focus-visible { box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.9), 0 0 34px -2px rgba(255, 200, 110, 0.7), inset 0 0 0 1px rgba(255, 236, 170, 0.5); outline: none; }
+.mini-mirror[data-hidden="true"] { opacity: 0; transform: scale(0.6); pointer-events: none; }
+.mini-mirror-glass { display: block; width: 100%; height: 100%; border-radius: inherit;
+  background: radial-gradient(120% 80% at 50% 30%, #3a3c45 0%, #15161b 60%, #07070a 100%); box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.9);
+  position: relative; overflow: hidden; }
+.mini-mirror-glass::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.16) 45%, transparent 60%) 0 0 / 300% 100%; animation: mirror-sheen 6s ease-in-out infinite; }
+@keyframes mini-mirror-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .mirror-float, .mini-mirror, .mini-mirror-glass::after { animation: none !important; } }
+/* Automation: keep the miniature still so test clicks land on a stable target. */
+:root[data-automated] .mini-mirror { animation: none; }
+
+/* ======================================================================
+   ⌘K: seek within the House
+   ====================================================================== */
+.palette {
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(120, 20, 24, 0.22), transparent 60%),
+    linear-gradient(180deg, #120e15 0%, #0b090d 100%);
+  box-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(201, 169, 106, 0.22), 0 0 60px -12px rgba(160, 20, 20, 0.45), inset 0 1px 0 rgba(255, 220, 160, 0.06);
+}
+.palette::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.35; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+.palette-command { position: relative; padding: 0.35rem 0.4rem 0.2rem; }
+.palette-crest { display: flex; align-items: center; justify-content: center; gap: 0.7rem; padding: 0.7rem 0 0.35rem; }
+.palette-flame { width: 7px; height: 12px; border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
+  background: radial-gradient(circle at 50% 70%, #fff6cf 0 18%, #ffb347 40%, #e2551a 70%, transparent 72%);
+  box-shadow: 0 0 10px 3px rgba(255, 140, 40, 0.55); animation: flame 1.8s ease-in-out infinite; transform-origin: 50% 100%; }
+.palette-flame:last-child { animation-delay: -0.7s; }
+@keyframes flame { 0%, 100% { transform: scale(1, 1) rotate(-2deg); } 30% { transform: scale(0.92, 1.12) rotate(3deg); } 60% { transform: scale(1.05, 0.94) rotate(-1deg); } }
+.palette [data-slot="command-input-wrapper"] [data-slot="input-group"], .palette [data-slot="command-input-wrapper"] > div {
+  height: 2.6rem !important; border-radius: 0.7rem !important; background: rgba(0, 0, 0, 0.45) !important;
+  border: 1px solid rgba(201, 169, 106, 0.25) !important; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.6) !important; }
+.palette [data-slot="command-input"] { color: #ece6cf; font-size: 0.95rem; }
+.palette [data-slot="command-input"]::placeholder { color: rgba(201, 169, 106, 0.55); font-style: italic; }
+.palette [cmdk-group-heading] { font-family: var(--font-display), serif; letter-spacing: 0.2em !important; text-transform: uppercase; color: #b48a5a !important; font-size: 0.64rem !important; }
+.palette [data-slot="command-item"] { position: relative; border-radius: 0.55rem !important; color: #d6d2dd; transition: color 0.15s, background 0.15s; }
+.palette [data-slot="command-item"] svg { color: #9b8a7a; }
+.palette [data-slot="command-item"][data-selected="true"] {
+  background: linear-gradient(90deg, rgba(150, 20, 24, 0.35), rgba(150, 20, 24, 0.05) 70%, transparent) !important; color: #f1dfa6 !important; }
+.palette [data-slot="command-item"][data-selected="true"] svg { color: #ff8a4a; filter: drop-shadow(0 0 4px rgba(255, 110, 40, 0.7)); }
+.palette [data-slot="command-item"][data-selected="true"]::before { content: ""; position: absolute; left: 0; top: 18%; bottom: 18%; width: 3px; border-radius: 3px;
+  background: linear-gradient(#ffb347, #c81e1e); box-shadow: 0 0 10px #ff5a24; }
+.palette [data-slot="command-separator"] { background: linear-gradient(90deg, transparent, rgba(201, 169, 106, 0.3), transparent) !important; }
+.palette-mist { position: absolute; inset: auto -10% -30px -10%; height: 70px; pointer-events: none; filter: blur(14px); opacity: 0.45;
+  background: radial-gradient(40% 60% at 25% 60%, rgba(170, 160, 210, 0.35), transparent 70%), radial-gradient(40% 60% at 75% 60%, rgba(150, 140, 200, 0.3), transparent 70%);
+  animation: ap-fog 14s ease-in-out infinite alternate; }
+.palette-hint { position: relative; padding: 0.45rem 0.75rem 0.55rem; text-align: center; font-size: 0.68rem; letter-spacing: 0.08em; color: rgba(201, 169, 106, 0.55); border-top: 1px solid rgba(201, 169, 106, 0.12); }
+@media (prefers-reduced-motion: reduce) { .palette-flame, .palette-mist { animation: none !important; } }
+
+/* The Exorcist's detail: eyes, fire at the wand, sparks, smoke at his feet. */
+.presence-exorcist { height: 70vh; width: 44vh; }
+.presence-exorcist-figure { animation-duration: 2.8s; }
+.presence-exorcist-glow, .presence-exorcist-arm, .presence-exorcist-palm { animation-duration: 2.8s; }
+.presence-exorcist-eyes { filter: drop-shadow(0 0 3px #ff4a10); animation: ex-eyes 2.8s ease both; }
+@keyframes ex-eyes { 0%, 25% { opacity: 0; } 35%, 75% { opacity: 1; } 100% { opacity: 0; } }
+.presence-exorcist-page { animation: ex-page 2.8s ease both; }
+@keyframes ex-page { 0%, 20% { opacity: 0.2; } 40%, 80% { opacity: 1; } 100% { opacity: 0.2; } }
+.presence-exorcist-fire { opacity: 0; animation: ex-fire-on 2.8s ease both, ex-fire-flick 0.18s ease-in-out infinite alternate; }
+@keyframes ex-fire-on { 0%, 36% { opacity: 0; transform: scale(0.3); } 46%, 78% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.4); } }
+@keyframes ex-fire-flick { from { rotate: -6deg; } to { rotate: 6deg; } }
+.presence-exorcist-sparks circle { opacity: 0; animation: ex-spark 0.9s cubic-bezier(.2,.7,.3,1) both; }
+@keyframes ex-spark { 0% { opacity: 0; transform: translate(0, 0) scale(1); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2); } }
+.presence-exorcist-smoke { position: absolute; inset: auto -20% -8% -20%; height: 22%; border-radius: 50%; filter: blur(18px);
+  background: radial-gradient(closest-side, rgba(120, 110, 140, 0.55), transparent); animation: exo-glow 2.8s ease both; }
+@media (prefers-reduced-motion: reduce) { .presence-exorcist-fire, .presence-exorcist-sparks circle, .presence-exorcist-eyes { animation: none !important; } }

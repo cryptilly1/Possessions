@@ -25,14 +25,15 @@ test("a ward shows its coverage, and Edit hands over to Quick Summon", async ({ 
   const drawer = page.getByTestId("details-drawer");
   await expect(drawer.getByRole("heading", { name })).toBeVisible();
   await expect(drawer).toContainText(/expires/i);
-  await drawer.getByRole("button", { name: "Edit" }).click();
+  await drawer.getByTestId("drawer-actions").click();
+  await page.getByRole("menuitem", { name: "Edit" }).click();
   await expect(drawer).toBeHidden();
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
 test("the palette opens a possession's details", async ({ page }) => {
   await page.keyboard.press("Control+k");
-  await page.getByPlaceholder(/search pages/i).fill("netflix");
+  await page.getByPlaceholder(/speak a name/i).fill("netflix");
   await page.getByRole("option", { name: /netflix/i }).first().click();
   await expect(page.getByTestId("details-drawer").getByRole("heading", { name: "Netflix" })).toBeVisible();
 });

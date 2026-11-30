@@ -50,7 +50,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   }, [setSearchOpen, toggleConfessor]);
 
   return (
-    <div className="fog min-h-dvh">
+    <div className="fog h-dvh overflow-hidden">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 border-r border-sidebar-border bg-sidebar lg:block">
         <Sidebar />
       </aside>
@@ -61,13 +61,12 @@ function Shell({ children }: { children: React.ReactNode }) {
         </SheetContent>
       </Sheet>
 
-      <Scenery />
       <QuickSummon />
       <CommandPalette />
       <DetailsDrawer />
       <IdleScare />
       <FxScenes />
-      <Presences />
+      <Presences layer="front" />
       <HouseMoods />
       {isDemoSession && <SignInDialog />}
       <AutoCurseScan />
@@ -76,11 +75,21 @@ function Shell({ children }: { children: React.ReactNode }) {
       <OnboardingHost />
       <ExtensionBridge />
 
-      <div className="relative z-[1] lg:pl-60">
-        <Header onMenu={() => setMenuOpen(true)} />
-        <main id="main" className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8">
-          {children}
-        </main>
+      {/* The House sits in a frame: rounded, lifted off the window's top, right and bottom edges. */}
+      <div className="relative z-[1] h-dvh lg:py-5 lg:pl-[calc(15rem+1.25rem)] lg:pr-5">
+        <div className="app-frame relative h-full overflow-hidden lg:rounded-2xl" data-testid="app-frame">
+          {/* Fixed scenery and the figure that walks behind the page. They stay put while the page scrolls. */}
+          <div aria-hidden className="app-frame-backdrop absolute inset-0">
+            <Scenery />
+            <Presences layer="behind" />
+          </div>
+          <div className="app-frame-scroll absolute inset-0 overflow-y-auto overflow-x-hidden" data-testid="app-scroll">
+            <Header onMenu={() => setMenuOpen(true)} />
+            <main id="main" className="relative mx-auto w-full max-w-6xl px-4 pt-6 pb-24 md:px-8">
+              {children}
+            </main>
+          </div>
+        </div>
       </div>
     </div>
   );

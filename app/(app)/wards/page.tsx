@@ -11,7 +11,7 @@ import { expiryStatus, formatDate, usageContext, wardStatus } from "@/lib/engine
 import type { License, Possession, Relic, Ward } from "@/lib/domain/types";
 import { creatureFor, SUBTYPE_LABEL, summarize, TONE_CLASS } from "@/lib/presentation";
 import { useHouse } from "@/lib/repo/house-provider";
-import { useUi } from "@/lib/ui-store";
+import { openOnCardClick, useUi } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
 
 export default function WardsPage() {
@@ -39,8 +39,8 @@ export default function WardsPage() {
             return st.state === "none" ? "No expiry date." : `Expires ${formatDate(p.expiresAt!)}.`;
           })();
     return (
-      <li id={p.id}>
-        <Card className="target:border-ecto/70">
+      <li id={p.id} data-possession-card={p.id}>
+        <Card className="cursor-pointer transition-colors target:border-ecto/70 hover:border-ecto/40" onClick={openOnCardClick(() => openDetails(p.id))}>
           <CardContent className="flex flex-wrap items-center gap-4">
             <Creature kind={c.kind} state={c.state} className="size-14" title={`${p.name}, ${c.state}`} />
             <div className="min-w-0 flex-1">

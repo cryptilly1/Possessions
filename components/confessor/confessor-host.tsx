@@ -3,20 +3,18 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import * as React from "react";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { latestSnapshot, publishSnapshot } from "@/lib/confessor/snapshot-bridge";
 import { useHouseContext } from "@/lib/repo/house-provider";
 import { useUi } from "@/lib/ui-store";
-import { cn } from "@/lib/utils";
 import { ConfessorPanel, type ChatApi, type ConfessorMessage } from "./confessor-panel";
 
 /**
  * One conversation, two surfaces. Everywhere else it is a dock on the right. Inside the Dungeon it
- * is an embedded sheet over the hub, so the two never fight for space. They share the same chat.
+ * used to be a sheet; now one floating mirror serves every page. It rises from a miniature at the foot of the page.
  */
 export function ConfessorHost() {
   const { snapshot } = useHouseContext();
-  const { confessorOpen, closeConfessor, inDungeon, confessorPrompt, clearConfessorPrompt } = useUi();
+  const { confessorOpen, closeConfessor, openConfessor, confessorPrompt, clearConfessorPrompt } = useUi();
 
   // The server never stores a House. Each request carries the latest snapshot the client holds.
   React.useEffect(() => {
@@ -57,34 +55,44 @@ export function ConfessorHost() {
     return () => window.removeEventListener("keydown", onKey);
   }, [confessorOpen, closeConfessor]);
 
-  if (!mounted) return null;
-
-  const panel = (
-    <ConfessorPanel chat={chat} prompt={confessorPrompt} onPromptHandled={clearConfessorPrompt} onClose={closeConfessor} />
-  );
-
-  if (inDungeon) {
-    return (
-      <Sheet open={confessorOpen} onOpenChange={(o) => !o && closeConfessor()}>
-        <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-md" showCloseButton={false}>
-          <SheetTitle className="sr-only">The Confessor</SheetTitle>
-          <SheetDescription className="sr-only">Ask the Confessor about this investigation.</SheetDescription>
-          {panel}
-        </SheetContent>
-      </Sheet>
-    );
-  }
+  // The mirror stays in the page for a moment after closing, so it can sink back into the miniature.
+  const [shown, setShown] = React.useState(confessorOpen);
+  if (confessorOpen && !shown) setShown(true);
+  React.useEffect(() => {
+    if (confessorOpen) return;
+    const t = window.setTimeout(() => setShown(false), 380);
+    return () => window.clearTimeout(t);
+  }, [confessorOpen]);
 
   return (
-    <aside
-      className={cn(
-        "fixed bottom-0 right-0 top-14 z-40 w-full border-l border-border shadow-2xl transition-transform duration-200 sm:w-[26rem]",
-        confessorOpen ? "translate-x-0" : "invisible translate-x-full",
+    <>
+      <MiniMirror hidden={confessorOpen} onOpen={() => openConfessor()} />
+      {mounted && shown && (
+        <div
+          className="mirror-float fixed bottom-4 left-1/2 z-40 h-[min(80dvh,46rem)] w-[min(27rem,calc(100vw-1.5rem))] overflow-hidden rounded-[1.4rem] lg:left-[calc(50%+7.5rem)]"
+          data-open={confessorOpen}
+          data-testid="confessor-dock"
+        >
+          <ConfessorPanel chat={chat} prompt={confessorPrompt} onPromptHandled={clearConfessorPrompt} onClose={closeConfessor} />
+        </div>
       )}
-      aria-hidden={!confessorOpen}
-      data-testid="confessor-dock"
+    </>
+  );
+}
+
+/** The mirror, small, at the foot of the page. It rises into the Confessor when touched. */
+function MiniMirror({ hidden, onOpen }: { hidden: boolean; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label="Ask the mirror"
+      title="Ask the mirror (⌘⇧I)"
+      data-hidden={hidden}
+      className="mini-mirror fixed bottom-4 left-1/2 z-40 lg:left-[calc(50%+7.5rem)]"
+      data-testid="mini-mirror"
     >
-      {panel}
-    </aside>
+      <span className="mini-mirror-glass" />
+    </button>
   );
 }

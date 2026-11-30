@@ -67,10 +67,9 @@ test("Ask the Confessor from an alert opens it with the question answered", asyn
   await page.goto("/dungeon");
   const alert = page.getByTestId("alert-ward:ward_macbook");
   await alert.getByRole("button", { name: "Ask the Confessor" }).click();
-  // Inside the Dungeon the Confessor is an embedded sheet, not the dock.
-  await expect(page.getByRole("dialog").getByRole("region", { name: "The Confessor" })).toBeVisible();
-  await expect(page.getByRole("dialog")).toContainText("Warranty expires in 18 days.");
-  await expect(page.getByTestId("confessor-dock")).toHaveCount(0);
+  // The same floating mirror serves the Dungeon.
+  await expect(page.getByTestId("confessor-dock").getByRole("region", { name: "The Confessor" })).toBeVisible();
+  await expect(page.getByTestId("confessor-dock")).toContainText("Warranty expires in 18 days.");
 });
 
 test("entering the Dungeon closes the dock", async ({ page }) => {

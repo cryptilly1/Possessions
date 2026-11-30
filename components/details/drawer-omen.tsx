@@ -1,6 +1,14 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import * as React from "react";
+import { SceneBoundary } from "@/components/three/SceneBoundary";
 import type { HouseSnapshot, Possession } from "@/lib/domain/types";
+import { useHaunt } from "@/lib/haunt/store";
+import { detectWebGL } from "@/lib/three/webgl";
+
+const LanternScene = dynamic(() => import("./lantern-scene"), { ssr: false, loading: () => null });
+let webgl: boolean | null = null;
 import { daysUntil, nextRenewal, RITUAL_SOON_DAYS } from "@/lib/engine";
 import { creatureFor } from "@/lib/presentation";
 
@@ -30,12 +38,25 @@ const CAPTION: Record<Omen, string> = {
  * The foot of the details drawer. The 3D jack-o'-lanterns render here; until their models load
  * (or when WebGL is unavailable) this is the candle-glow fallback, coloured by the omen.
  */
-export function DrawerOmen({ omen, children }: { omen: Omen; children?: React.ReactNode }) {
+export function DrawerOmen({ omen }: { omen: Omen }) {
+  const reduced = useHaunt((s) => s.reduced);
+  const [failed, setFailed] = React.useState(false);
+  const has3d = React.useSyncExternalStore(
+    () => () => {},
+    () => (webgl ??= detectWebGL()),
+    () => false,
+  );
   return (
-    <footer className="drawer-omen relative h-36 shrink-0 overflow-hidden border-t border-border" data-omen={omen} data-testid="drawer-omen">
+    <footer className="drawer-omen relative h-40 shrink-0 overflow-hidden border-t border-border" data-omen={omen} data-testid="drawer-omen">
       <div aria-hidden className="drawer-omen-glow" />
-      {children}
-      <p className="absolute inset-x-0 bottom-2 text-center font-display text-[0.7rem] tracking-[0.2em] text-muted-foreground uppercase">
+      {has3d && !failed && (
+        <div aria-hidden className="absolute inset-0">
+          <SceneBoundary onError={() => setFailed(true)}>
+            <LanternScene omen={omen} reducedMotion={reduced} />
+          </SceneBoundary>
+        </div>
+      )}
+      <p className="absolute inset-x-0 bottom-2 z-[1] text-center font-display text-[0.7rem] tracking-[0.2em] text-muted-foreground uppercase">
         {CAPTION[omen]}
       </p>
     </footer>

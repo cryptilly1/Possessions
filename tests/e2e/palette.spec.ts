@@ -9,7 +9,7 @@ test("the header Search button opens the palette and navigates", async ({ page }
   await page.getByRole("button", { name: /search the house/i }).first().click();
   const dialog = page.getByRole("dialog", { name: /search the house/i });
   await expect(dialog).toBeVisible();
-  await dialog.getByPlaceholder(/search pages/i).fill("wards");
+  await dialog.getByPlaceholder(/speak a name/i).fill("wards");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/wards$/);
   await expect(dialog).toBeHidden();

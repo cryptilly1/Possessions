@@ -43,17 +43,25 @@ export function CommandPalette() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="top-1/3 translate-y-0 overflow-hidden rounded-xl! p-0" showCloseButton={false}>
+      <DialogContent className="palette top-[22%] translate-y-0 overflow-hidden rounded-2xl! border-0 p-0 sm:max-w-xl" showCloseButton={false}>
         <DialogHeader className="sr-only">
           <DialogTitle>Search the House</DialogTitle>
           <DialogDescription>Jump to a page, find a possession, or start an action.</DialogDescription>
         </DialogHeader>
-      <Command>
-      <CommandInput placeholder="Search pages, feeders, wards…" />
+      <Command className="palette-command bg-transparent">
+      <div className="palette-crest" aria-hidden>
+        <span className="palette-flame" />
+        <span className="font-display text-[0.62rem] tracking-[0.45em] text-[#c9a96a]">SEEK WITHIN THE HOUSE</span>
+        <span className="palette-flame" />
+      </div>
+      <CommandInput placeholder="Speak a name… a feeder, a ward, a room" className="font-display tracking-wide" />
       <CommandList>
-        <CommandEmpty>Nothing here answers to that name.</CommandEmpty>
+        <CommandEmpty>
+          <span className="font-display tracking-wide text-[#c9a96a]">Nothing here answers to that name.</span>
+          <span className="mt-1 block text-xs text-muted-foreground">The House keeps only what you have summoned.</span>
+        </CommandEmpty>
 
-        <CommandGroup heading="Actions">
+        <CommandGroup heading="ᚱ  Rites to perform">
           <CommandItem value="action add possession summon" onSelect={() => run(() => openSummon())}>
             <Plus /> Summon a possession
           </CommandItem>
@@ -66,7 +74,7 @@ export function CommandPalette() {
         </CommandGroup>
 
         <CommandSeparator />
-        <CommandGroup heading="Go to">
+        <CommandGroup heading="ᛞ  Rooms of the House">
           {ALL_NAV.map((item) => (
             <CommandItem
               key={item.href}
@@ -82,7 +90,7 @@ export function CommandPalette() {
         {snapshot && snapshot.possessions.length > 0 && (
           <>
             <CommandSeparator />
-            <CommandGroup heading="Possessions">
+            <CommandGroup heading="ᛟ  Possessions">
               {snapshot.possessions.map((p) => (
                 <CommandItem
                   key={p.id}
@@ -97,6 +105,8 @@ export function CommandPalette() {
           </>
         )}
       </CommandList>
+      <div className="palette-mist" aria-hidden />
+      <p className="palette-hint" aria-hidden>↑↓ to wander · ↵ to enter · esc to flee</p>
       </Command>
       </DialogContent>
     </Dialog>

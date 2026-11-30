@@ -22,7 +22,26 @@ const noRaycast = () => undefined
  * Carved jack-o'-lanterns, instanced: one draw call for bodies, one for the glowing faces and one for
  * the glow around them. No lights of their own. The glow flickers slowly; still under reduced motion.
  */
-export function Pumpkins({ pumpkins, reducedMotion, name = 'Pumpkins' }: { pumpkins: readonly PumpkinInstance[]; reducedMotion: boolean; name?: string }) {
+export function Pumpkins({
+  pumpkins,
+  reducedMotion,
+  name = 'Pumpkins',
+  faceColor = '#ffb547',
+  glowColor = '#ff8a2a',
+  flicker = 1,
+  glowSize = 1.1,
+}: {
+  pumpkins: readonly PumpkinInstance[]
+  reducedMotion: boolean
+  name?: string
+  /** Possession: the lanterns' mood. */
+  faceColor?: string
+  glowColor?: string
+  /** 1 is a steady candle; higher gutters and jumps. */
+  flicker?: number
+  glowSize?: number
+}) {
+  const faceMat = useRef<import('three').MeshBasicMaterial>(null)
   const body = useMemo(() => makePumpkinGeometry(), [])
   const face = useMemo(() => makePumpkinFaceGeometry(), [])
   const halo = useMemo(() => makeSoftBlobTexture(), [])
@@ -68,7 +87,10 @@ export function Pumpkins({ pumpkins, reducedMotion, name = 'Pumpkins' }: { pumpk
   useFrame(({ clock }) => {
     if (reducedMotion || !glowMat.current) return
     const t = clock.elapsedTime
-    glowMat.current.opacity = 0.5 + Math.sin(t * 5.3) * 0.06 + Math.sin(t * 13.7) * 0.04
+    const f = flicker
+    const k = 0.5 + Math.sin(t * 5.3 * f) * 0.06 * f + Math.sin(t * 13.7 * f) * 0.04 * f - (f > 1.5 && Math.sin(t * 2.1) > 0.92 ? 0.3 : 0)
+    glowMat.current.opacity = Math.max(0.1, k)
+    if (faceMat.current) faceMat.current.opacity = Math.min(1, 0.65 + k * 0.7)
   })
   if (!pumpkins.length) return null
   return (
@@ -77,10 +99,10 @@ export function Pumpkins({ pumpkins, reducedMotion, name = 'Pumpkins' }: { pumpk
         <meshStandardMaterial vertexColors roughness={0.7} emissive="#3a1404" emissiveIntensity={0.6} />
       </instancedMesh>
       <instancedMesh ref={faces} args={[face, undefined, pumpkins.length]} raycast={noRaycast}>
-        <meshBasicMaterial color="#ffb547" toneMapped={false} />
+        <meshBasicMaterial ref={faceMat} color={faceColor} toneMapped={false} transparent />
       </instancedMesh>
       <points geometry={glow} raycast={noRaycast}>
-        <pointsMaterial ref={glowMat} map={halo} color="#ff8a2a" size={1.1} transparent opacity={0.5} depthWrite={false} blending={AdditiveBlending} />
+        <pointsMaterial ref={glowMat} map={halo} color={glowColor} size={glowSize} transparent opacity={0.5} depthWrite={false} blending={AdditiveBlending} />
       </points>
     </group>
   )

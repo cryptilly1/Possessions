@@ -1,11 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, ExternalLink, FileText, MessageCircle, Pencil, Skull, Swords } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Bell, ExternalLink, FileText, MessageCircle, MoreHorizontal, Pencil, Skull, Swords, Trash2 } from "lucide-react";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useBanish } from "@/components/house/use-banish";
+import { useFx } from "@/lib/haunt/fx-store";
 import * as React from "react";
 import { Creature } from "@/components/art/creature";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Feeder, HouseSnapshot, Possession } from "@/lib/domain/types";
@@ -27,7 +32,6 @@ import {
 } from "@/lib/engine";
 import { creatureFor, KIND_LABEL, SUBTYPE_LABEL, summarize, TONE_CLASS } from "@/lib/presentation";
 import { useHouse } from "@/lib/repo/house-provider";
-import { descendOnClick } from "@/lib/haunt/fx-store";
 import { useUi } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
 import { DrawerOmen, omenFor } from "./drawer-omen";
@@ -175,18 +179,37 @@ export function DetailsDrawer() {
   const [shown, setShown] = React.useState<Possession | undefined>(p);
   if (p && p !== shown) setShown(p);
   const item = p ?? shown;
+  const banish = useBanish();
+  const [confirmDelete, setConfirmDelete] = React.useState<Possession | null>(null);
 
   return (
     <Sheet open={!!p} onOpenChange={(o) => !o && close()}>
-      <SheetContent side="right" className="details-drawer w-full gap-0 p-0 data-[side=right]:sm:max-w-2xl" data-testid="details-drawer">
+      <SheetContent side="right" className="details-drawer gap-0 overflow-hidden border p-0 data-[side=right]:top-3 data-[side=right]:right-3 data-[side=right]:bottom-3 data-[side=right]:h-auto data-[side=right]:w-[calc(100%-1.5rem)] data-[side=right]:rounded-2xl data-[side=right]:sm:top-5 data-[side=right]:sm:right-5 data-[side=right]:sm:bottom-5 data-[side=right]:sm:max-w-2xl" data-testid="details-drawer">
         {item && <DrawerBody p={item} snapshot={snapshot} now={now} onClose={close} onEdit={() => {
           close();
           openSummon({ editId: item.id });
         }} onAsk={() => {
           close();
           openConfessor(`Tell me about ${item.name}. What should I do with it?`);
-        }} />}
+        }} onDelete={() => setConfirmDelete(item)} />}
       </SheetContent>
+      <ConfirmDialog
+        open={!!confirmDelete}
+        onOpenChange={(o) => !o && setConfirmDelete(null)}
+        title={confirmDelete?.kind === "feeder" ? `Banish ${confirmDelete?.name ?? ""} from the House?` : `Delete ${confirmDelete?.name ?? ""}?`}
+        description="This removes it and its linked rituals and rites. You can undo it for a few seconds. To defeat a feeder and keep the record, exorcise it from the Dungeon instead."
+        confirmLabel={confirmDelete?.kind === "feeder" ? "Banish" : "Delete"}
+        destructive
+        onConfirm={async () => {
+          const target = confirmDelete;
+          if (!target) return;
+          setConfirmDelete(null);
+          close();
+          // Let the drawer slide away so the banishing happens where the item lives.
+          await new Promise((r) => window.setTimeout(r, 260));
+          await banish(target);
+        }}
+      />
     </Sheet>
   );
 }
@@ -198,6 +221,7 @@ function DrawerBody({
   onClose,
   onEdit,
   onAsk,
+  onDelete,
 }: {
   p: Possession;
   snapshot: HouseSnapshot;
@@ -205,7 +229,9 @@ function DrawerBody({
   onClose: () => void;
   onEdit: () => void;
   onAsk: () => void;
+  onDelete: () => void;
 }) {
+  const router = useRouter();
   const c = creatureFor(p, now, snapshot);
   const s = summarize(p, now, usageContext(snapshot));
   const evidence = snapshot.evidence.filter((e) => e.possessionId === p.id || p.evidenceIds.includes(e.id));
@@ -220,7 +246,36 @@ function DrawerBody({
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-start gap-3 border-b border-border p-5 pr-12">
+      <header className="relative flex items-start gap-3 border-b border-border p-5 pr-24">
+        <div className="absolute right-12 top-3">
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${p.name}`} data-testid="drawer-actions" />}>
+              <MoreHorizontal />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuItem onClick={onEdit}>
+                <Pencil /> Edit
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={onAsk}>
+                <MessageCircle /> Ask the Confessor
+              </DropdownMenuItem>
+              {p.kind === "feeder" && p.status === "active" && (
+                <DropdownMenuItem
+                  onClick={() => {
+                    onClose();
+                    if (!useFx.getState().descend(`/dungeon?room=feeding#${p.id}`)) router.push(`/dungeon?room=feeding#${p.id}`);
+                  }}
+                >
+                  <Swords /> Investigate
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onClick={onDelete}>
+                <Trash2 /> {p.kind === "feeder" ? "Banish" : "Delete"}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
         <Creature kind={c.kind} state={c.state} className="size-14 shrink-0" />
         <div className="min-w-0">
           <SheetTitle className="font-display text-xl tracking-wide">{p.name}</SheetTitle>
@@ -270,26 +325,6 @@ function DrawerBody({
             />
           )}
           {p.notes && <p className="whitespace-pre-wrap rounded-md border border-border bg-muted/30 p-3 text-sm">{p.notes}</p>}
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" onClick={onEdit}>
-              <Pencil /> Edit
-            </Button>
-            <Button size="sm" variant="outline" onClick={onAsk}>
-              <MessageCircle /> Ask the Confessor
-            </Button>
-            {p.kind === "feeder" && p.status === "active" && (
-              <Link
-                href={`/dungeon?room=feeding#${p.id}`}
-                onClick={(e) => {
-                  onClose();
-                  descendOnClick(`/dungeon?room=feeding#${p.id}`)(e);
-                }}
-                className={buttonVariants({ size: "sm" })}
-              >
-                <Swords /> Investigate
-              </Link>
-            )}
-          </div>
         </TabsContent>
 
         <TabsContent value="evidence" className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
