@@ -116,6 +116,13 @@ html[data-approach="pending"] body > *:not(.approach-root) { visibility: hidden;
 .scenery-graveyard { height: 46vh; }
 .scenery-house, .scenery-curses { inset: 0; height: auto; }
 .scenery-graveyard > svg { position: absolute; inset: 0; opacity: 0.85; }
+/* The 3D yard melts into the page above it rather than ending in a hard edge. */
+.scenery-graveyard-3d { height: 52vh; }
+.scenery-graveyard-3d > div { position: absolute; inset: 0; }
+.scenery-graveyard-3d canvas {
+  -webkit-mask-image: linear-gradient(to top, #000 62%, transparent);
+  mask-image: linear-gradient(to top, #000 62%, transparent);
+}
 
 .fog-bank { position: absolute; inset: auto 0 -4rem 0; height: 11rem; }
 .fog-bank-tall { height: 17rem; }

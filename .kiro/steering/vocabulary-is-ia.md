@@ -13,9 +13,9 @@ Possession is not a Halloween skin on a tracker. The vocabulary explains financi
 | Price increase | Mutation (`THE CREATURE HAS GROWN`) |
 | Upcoming renewal | Ritual |
 | Warranty / coverage | Ward (`WARD WEAKENING`) |
-| Safety recall | Curse |
+| Safety recall | Hex (the page is Hexes, `/hexes`; data and API names keep `curse`) |
 | Receipt, invoice, PDF | Evidence |
-| Cancelled / recovered | Defeated, in the Graveyard |
+| Cancelled / recovered | Exorcised, in the Graveyard (the status value stays `defeated`) |
 | Cancel a wasteful feeder | Exorcise |
 
 ## Rules

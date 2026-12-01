@@ -117,11 +117,12 @@ test("reduced motion never gets a jumpscare, even on request", async ({ page }) 
   await expect(page.getByRole("button", { name: "Scare me" })).toBeDisabled();
 });
 
-test("the header mutes the House, and the choice persists", async ({ page }) => {
+test("the header sets the wind's level, and the choice persists", async ({ page }) => {
   await page.goto("/house");
-  await page.getByRole("button", { name: "Mute the House" }).click();
+  await page.getByTestId("wind-control").click();
+  await page.getByRole("menuitemradio", { name: "Low" }).click();
   await page.reload();
-  await expect(page.getByRole("button", { name: "Let the House speak" })).toBeVisible();
+  await expect(page.getByTestId("wind-control")).toHaveAttribute("aria-label", "Wind volume: Low");
 });
 
 test("the login page starts at the gate; skipping puts you inside the House with the form", async ({ page }) => {

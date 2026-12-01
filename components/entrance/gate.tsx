@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { ConeGeometry, CylinderGeometry, Object3D, RepeatWrapping, type Group, type InstancedMesh } from "three";
 import { GATE_Z } from "@/lib/entrance/layout";
+import { play } from "@/lib/haunt/audio";
 import { makeStoneBumpTexture } from "@/lib/three/textures";
 import { ProceduralRaven, type RavenMotion } from "@/components/three/ProceduralRaven";
 import { noRaycast } from "./atmosphere";
@@ -106,20 +107,38 @@ function Leaf({ side }: { side: -1 | 1 }) {
   );
 }
 
-/** The gate: two stone pillars and an iron double gate that swings inward, slowly, when the walk begins. */
-export function Gate({ open, reducedMotion }: { open: boolean; reducedMotion: boolean }) {
+type RavenMode = "perched" | "leaving" | "gone" | "returning";
+
+/**
+ * The gate: two stone pillars and an iron double gate that swings inward, slowly, when the walk begins.
+ * A raven sits on the right pillar. Click it (or open the gate) and it takes off over the graves; while
+ * you wait at the gate it comes back to its post a while later.
+ */
+export function Gate({ open, reducedMotion, scare = open, interactive = false }: { open: boolean; reducedMotion: boolean; scare?: boolean; interactive?: boolean }) {
   const left = useRef<Group>(null);
   const right = useRef<Group>(null);
   const raven = useRef<Group>(null);
   const motion = useRef<RavenMotion>({ flying: false } as RavenMotion);
   const progress = useRef(0);
   const flight = useRef(0);
+  // Already gone if the scene opens with the gate open (e.g. straight inside).
+  const mode = useRef<RavenMode>(open ? "gone" : "perched");
+  const goneFor = useRef(0);
   const bump = useMemo(() => {
     const t = makeStoneBumpTexture(41, 256);
     t.wrapS = t.wrapT = RepeatWrapping;
     return t;
   }, []);
   useEffect(() => () => bump.dispose(), [bump]);
+  useEffect(() => () => void (document.body.style.cursor = ""), []);
+
+  const takeOff = () => {
+    if (mode.current !== "perched") return;
+    mode.current = "leaving";
+    document.body.style.cursor = "";
+    play("crow", { volume: 0.7, reverb: 0.5, pan: 0.45 });
+    play("wings", { volume: 0.55, pan: 0.4 });
+  };
 
   useFrame((_, dt) => {
     const want = open ? 1 : 0;
@@ -128,18 +147,40 @@ export function Gate({ open, reducedMotion }: { open: boolean; reducedMotion: bo
     const a = progress.current * 1.45;
     if (left.current) left.current.rotation.y = a;
     if (right.current) right.current.rotation.y = -a;
-    // The raven leaves its pillar as the gate moves, and flies off over the graves.
+
     const r = raven.current;
     if (!r) return;
-    if (open && !reducedMotion) {
-      motion.current.flying = true;
-      flight.current += dt;
-      const f = flight.current;
+    if (scare && mode.current === "perched") takeOff();
+    const m = mode.current;
+    if (m === "leaving") {
+      flight.current = reducedMotion ? 6 : flight.current + dt;
+      if (flight.current >= 6) {
+        mode.current = "gone";
+        goneFor.current = 0;
+      }
+    } else if (m === "gone") {
+      goneFor.current += dt;
+      // Back to its post once things are quiet at the gate again.
+      if (!scare && interactive && goneFor.current > 9) mode.current = "returning";
+    } else if (m === "returning") {
+      flight.current = reducedMotion ? 0 : flight.current - dt * 1.1;
+      if (flight.current <= 0) {
+        flight.current = 0;
+        mode.current = "perched";
+      }
+    }
+    const f = flight.current;
+    const airborne = mode.current === "leaving" || mode.current === "returning";
+    motion.current.flying = airborne;
+    if (mode.current === "perched") {
+      r.position.set(PILLAR_X + 0.05, 3.2, GATE_Z);
+      r.rotation.y = 0.6;
+      r.visible = true;
+    } else {
       r.position.set(PILLAR_X + 0.1 + f * 3.4, 2.95 + f * 1.9 + Math.sin(f * 6) * 0.08, GATE_Z - f * 2.4);
-      r.rotation.y = -2.3;
-      r.visible = f < 6;
-    } else if (open) {
-      r.visible = false;
+      // Facing away as it leaves, towards you as it comes home.
+      r.rotation.y = mode.current === "returning" ? 0.85 : -2.3;
+      r.visible = mode.current !== "gone";
     }
   });
 
@@ -171,6 +212,24 @@ export function Gate({ open, reducedMotion }: { open: boolean; reducedMotion: bo
       </group>
       <group ref={raven} position={[PILLAR_X + 0.05, 3.2, GATE_Z]} rotation-y={0.6}>
         <ProceduralRaven motion={motion} reducedMotion={reducedMotion} scale={0.9} />
+        {/* A generous, invisible target: the bird itself is small at this distance. */}
+        <mesh
+          position={[0, 0.2, 0]}
+          onPointerOver={(e) => {
+            if (!interactive || mode.current !== "perched") return;
+            e.stopPropagation();
+            document.body.style.cursor = "pointer";
+          }}
+          onPointerOut={() => void (document.body.style.cursor = "")}
+          onClick={(e) => {
+            if (!interactive) return;
+            e.stopPropagation();
+            takeOff();
+          }}
+        >
+          <sphereGeometry args={[0.55, 8, 6]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+        </mesh>
       </group>
     </group>
   );

@@ -1,8 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import * as React from "react";
+import { Volume2, VolumeX } from "lucide-react";
 import { EntranceBackdrop } from "@/components/entrance/entrance-backdrop";
-import { play, preload } from "@/lib/haunt/audio";
+import { audioReady, play, preload, unlock } from "@/lib/haunt/audio";
 import { useHaunt } from "@/lib/haunt/store";
 
 /** Stars at fixed positions so server and client agree. */
@@ -155,7 +157,22 @@ export function Approach() {
   const leave = useHaunt((s) => s.leaveApproach);
   const finish = useHaunt((s) => s.finishApproach);
   const enter = useHaunt((s) => s.enterHouse);
+  const arriveOutside = useHaunt((s) => s.arriveOutside);
+  const router = useRouter();
   const enterRef = React.useRef<HTMLButtonElement>(null);
+  // Came out from inside the House (Step outside), rather than arriving for the first time.
+  const [cameOut, setCameOut] = React.useState(false);
+  if (phase === "returning" && !cameOut) setCameOut(true);
+  if ((phase === "done" || phase === "idle") && cameOut) setCameOut(false);
+
+  // Backing out: any key or click skips to the gate.
+  React.useEffect(() => {
+    if (phase !== "returning") return;
+    preload(["door", "footsteps"]);
+    const onKey = () => arriveOutside();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [phase, arriveOutside]);
 
   // The gate: a still night until the visitor chooses to walk in. Their click is what lets the House speak.
   React.useEffect(() => {
@@ -200,6 +217,7 @@ export function Approach() {
 
   if (phase === "idle" || phase === "done") return null;
   const gate = phase === "gate";
+  const returning = phase === "returning";
 
   return (
     <div
@@ -208,16 +226,17 @@ export function Approach() {
       data-phase={phase}
       role="dialog"
       aria-label="Approaching the House"
-      onClick={() => !gate && leave(true)}
+      onClick={() => (returning ? arriveOutside() : !gate && leave(true))}
     >
       <div className={phase === "leaving" ? "approach-fade h-full w-full" : "h-full w-full"}>
         <EntranceBackdrop
-          stage={gate ? "gate" : phase === "walking" ? "walking" : "inside"}
+          stage={gate ? "gate" : returning ? "returning" : phase === "walking" ? "walking" : "inside"}
           reducedMotion={reduced}
           onArrive={() => leave(false)}
-          fallback={<PaintedApproach gate={gate} onShown={() => setPainted(true)} />}
+          onBack={arriveOutside}
+          fallback={<PaintedApproach gate={gate || returning} onShown={() => setPainted(true)} />}
         />
-        <div className="pointer-events-none absolute inset-x-0 top-[14%] flex flex-col items-center gap-3 text-center">
+        <div className={(returning ? "opacity-0 " : "") + "pointer-events-none absolute inset-x-0 top-[14%] flex flex-col items-center gap-3 text-center transition-opacity duration-700"}>
           <p className={(gate ? "approach-title-still" : "approach-title") + " font-display text-3xl tracking-[0.5em] text-[#ece6cf] md:text-5xl"}>POSSESSION</p>
           <p className={(gate ? "approach-sub-still" : "approach-sub") + " font-display text-sm tracking-[0.3em] text-[#c9bfa3]/80 md:text-base"}>
             Someone left the door open…
@@ -226,7 +245,7 @@ export function Approach() {
         <div className="approach-vignette" />
       </div>
       {gate && (
-        <div className="absolute inset-x-0 bottom-[12%] flex flex-col items-center gap-3">
+        <div className="absolute inset-x-0 bottom-[5%] flex flex-col items-center gap-3">
           <button
             ref={enterRef}
             type="button"
@@ -239,8 +258,24 @@ export function Approach() {
             Enter, if you dare
           </button>
           <p className="text-[0.7rem] tracking-[0.2em] text-white/50 uppercase">Best with sound on</p>
+          <p className="mt-2 max-w-md px-6 text-center text-xs leading-relaxed text-white/60" data-testid="gate-extension-note">
+            Before you go in: the Exorcist travels in a browser extension.{" "}
+            <button
+              type="button"
+              className="underline decoration-[#e8862a]/60 underline-offset-4 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e8862a]"
+              onClick={(e) => {
+                e.stopPropagation();
+                leave(true);
+                router.push("/extension");
+              }}
+            >
+              Install it
+            </button>
+            , or in the demo try the Northwind card at the sample checkout.
+          </p>
         </div>
       )}
+      {(gate || returning) && <GateSoundSign />}
       <button
         type="button"
         onClick={(e) => {
@@ -249,9 +284,39 @@ export function Approach() {
         }}
         className="absolute right-4 top-4 rounded-md border border-white/20 bg-black/40 px-3 py-1.5 text-xs uppercase tracking-widest text-white/80 hover:bg-black/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
-        Skip
+        {cameOut ? "Back inside" : "Skip"}
       </button>
     </div>
+  );
+}
+
+/**
+ * A sign on the gate post: sound on or off. It sets the House's master sound (the same switch as Sanctum's
+ * "All sound"), and turning it on also starts the wind, so you hear what you are choosing.
+ */
+function GateSoundSign() {
+  const pref = useHaunt((s) => s.sound);
+  const setSound = useHaunt((s) => s.setSound);
+  // Browsers keep audio locked until a click, so "on" is only shown once it can actually be heard.
+  const [unlocked, setUnlocked] = React.useState(audioReady);
+  const on = pref && unlocked;
+  return (
+    <button
+      type="button"
+      data-testid="gate-sound"
+      aria-pressed={on}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (on) return setSound(false);
+        setUnlocked(unlock());
+        setSound(true);
+        play("crow", { volume: 0.5, reverb: 0.5, pan: -0.3 });
+      }}
+      className="gate-sign absolute left-4 top-4 flex items-center gap-2 rounded-sm border border-[#6b4a2a] bg-[#1c120b]/85 px-3 py-1.5 font-display text-xs uppercase tracking-[0.25em] text-[#e6d3b0] shadow-[0_6px_18px_rgba(0,0,0,0.6)] hover:bg-[#2a1b10] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e8862a]"
+    >
+      {on ? <Volume2 className="size-4" aria-hidden /> : <VolumeX className="size-4" aria-hidden />}
+      Sound {on ? "on" : "off"}
+    </button>
   );
 }
 

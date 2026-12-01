@@ -20,11 +20,14 @@ export function EntranceBackdrop({
   stage,
   reducedMotion,
   onArrive,
+  onBack,
   fallback,
 }: {
   stage: EntranceStage;
   reducedMotion: boolean;
   onArrive: () => void;
+  /** The reverse walk reached the gate. */
+  onBack?: () => void;
   fallback: React.ReactNode;
 }) {
   const webgl = React.useSyncExternalStore(subscribeNoop, hasWebGL, () => false);
@@ -37,13 +40,17 @@ export function EntranceBackdrop({
       const t = window.setTimeout(onArrive, 600);
       return () => window.clearTimeout(t);
     }
-  }, [use3d, stage, onArrive]);
+    if (!use3d && stage === "returning" && onBack) {
+      const t = window.setTimeout(onBack, 600);
+      return () => window.clearTimeout(t);
+    }
+  }, [use3d, stage, onArrive, onBack]);
 
   if (!use3d) return <>{fallback}</>;
   return (
     <div className="absolute inset-0" data-testid="entrance-3d" data-stage={stage}>
       <SceneBoundary onError={() => setFailed(true)}>
-        <EntranceScene stage={stage} reducedMotion={reducedMotion} onArrive={onArrive} />
+        <EntranceScene stage={stage} reducedMotion={reducedMotion} onArrive={onArrive} onBack={onBack} />
       </SceneBoundary>
     </div>
   );

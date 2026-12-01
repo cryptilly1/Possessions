@@ -314,7 +314,7 @@ function ClaimBody({ possessionId, packet }: { possessionId: string; packet: Cla
               {cursed && (
                 <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" checked={lift} onChange={(e) => setLift(e.target.checked)} className="size-4 accent-[var(--color-ecto)]" />
-                  The remedy arrived. Lift the curse.
+                  The remedy arrived. Lift the hex.
                 </label>
               )}
               <p className="text-xs text-muted-foreground">Recording it closes the rite. That is a human step, and this click is yours. Prepared {formatDate(now)}.</p>

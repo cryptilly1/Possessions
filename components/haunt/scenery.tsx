@@ -1,6 +1,16 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
+import * as React from "react";
+import { SceneBoundary } from "@/components/three/SceneBoundary";
+import { defeatedFeeders, formatDate, monthsActive } from "@/lib/engine";
+import { EPITAPHS } from "@/lib/entrance/layout";
+import { useHouse } from "@/lib/repo/house-provider";
+import { detectWebGL, useReducedMotion } from "@/lib/three/webgl";
+import type { Epitaph } from "./graveyard-3d";
+
+const Graveyard3D = dynamic(() => import("./graveyard-3d"), { ssr: false, loading: () => null });
 
 type Scene = "graveyard" | "house" | "curses" | "fog";
 
@@ -73,9 +83,47 @@ function Stone({ s }: { s: (typeof STONES)[number] }) {
   );
 }
 
+const subscribeNoop = () => () => {};
+let webglCache: boolean | null = null;
+const hasWebGL = () => (webglCache ??= detectWebGL());
+// Automated browsers get the painted scene unless ?haunt asks for the full one, so tests stay light.
+const wants3d = () => hasWebGL() && (navigator.webdriver !== true || new URLSearchParams(location.search).has("haunt"));
+
+/** Your exorcised feeders, newest first, carved on the front row. Sample epitaphs fill the empty stones. */
+function useEpitaphs(): Epitaph[] {
+  const { snapshot, now } = useHouse();
+  return React.useMemo(() => {
+    const dead = defeatedFeeders(snapshot)
+      .sort((a, b) => (b.defeatedAt ?? "").localeCompare(a.defeatedAt ?? ""))
+      .slice(0, 4)
+      .map((f) => ({
+        id: f.id,
+        kicker: "Here lies",
+        title: f.name,
+        status: `Fed for ${monthsActive(f, now)} months`,
+        meta: f.defeatedAt ? `Exorcised ${formatDate(f.defeatedAt)}` : "Exorcised",
+      }));
+    const fill = EPITAPHS.slice(0, 4 - dead.length).map((e, i) => ({ ...e, id: `sample-${i}` }));
+    return [...dead, ...fill];
+  }, [snapshot, now]);
+}
+
 function GraveyardScene() {
+  const webgl = React.useSyncExternalStore(subscribeNoop, wants3d, () => false);
+  const reduced = useReducedMotion();
+  const epitaphs = useEpitaphs();
+  const [failed, setFailed] = React.useState(false);
+  if (webgl && !failed) {
+    return (
+      <div className="scenery scenery-graveyard scenery-graveyard-3d" data-testid="scenery-graveyard" data-mode="3d" aria-hidden>
+        <SceneBoundary onError={() => setFailed(true)}>
+          <Graveyard3D epitaphs={epitaphs} reducedMotion={reduced} />
+        </SceneBoundary>
+      </div>
+    );
+  }
   return (
-    <div className="scenery scenery-graveyard" data-testid="scenery-graveyard" aria-hidden>
+    <div className="scenery scenery-graveyard" data-testid="scenery-graveyard" data-mode="flat" aria-hidden>
       <svg viewBox="0 0 1440 320" preserveAspectRatio="xMidYMax slice" className="h-full w-full" focusable="false">
         <defs>
           <linearGradient id="gy-ground" x1="0" y1="0" x2="0" y2="1">

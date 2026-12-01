@@ -2,7 +2,7 @@
 
 **Possession** is a haunted intelligence system for everything that quietly drains your money or leaves you exposed.
 
-Subscriptions become **parasites**. Warranties become **wards**. Recalls become **curses**. Receipts become **evidence**. **The Dungeon** investigates. You **exorcise** what should not survive.
+Subscriptions become **parasites**. Warranties become **wards**. Recalls become **hexes**. Receipts become **evidence**. **The Dungeon** investigates. You **exorcise** what should not survive.
 
 This is not a Halloween skin on a tracker. The horror vocabulary **is** the information architecture — it explains financial and ownership behavior that is otherwise boring and easy to ignore.
 
@@ -50,9 +50,9 @@ flowchart LR
 | Upcoming renewal | **Ritual** | `RENEWAL RITUAL IN N DAYS` |
 | Trial flipped to paid | **Failed exorcism / escaped** | Trial ended; the creature survived |
 | Warranty / coverage | **Ward** | `WARD ACTIVE UNTIL …` / `WARD WEAKENING` |
-| Safety recall match | **Curse** | `CURSED OBJECT DETECTED` |
+| Safety recall match | **Hex** | `HEXED OBJECT DETECTED` |
 | Receipt, invoice, PDF, email | **Evidence** | Proof that unlocks identity, wards, cancel paths |
-| Cancelled / expired / recovered | **Defeated** | Graveyard entry + money recovered |
+| Cancelled / expired / recovered | **Exorcised** | Graveyard entry + money recovered |
 | Ownership health | **Vitality / Blood** | Dungeon vital meter |
 | Cancel a wasteful feeder | **Exorcise** | Rite with verdict e.g. `SAFE TO EXORCISE` |
 | AI assistant | **The Confessor** | Confess purchases; ask; get guidance |
@@ -73,9 +73,9 @@ Tone rule: **scare when severity demands it; always make the next tap obvious.**
 | The House | `/house` | Living overview — vitality pulse, recent movement, searchable possessions |
 | Feeders | `/feeders` | Recurring parasites and dormant creatures |
 | Wards | `/wards` | Warranties, licenses, IDs, coverage spells |
-| Curses | `/curses` | Recall / safety curse matches |
+| Hexes | `/hexes` | Recall / safety curse matches |
 | Evidence | `/evidence` | Receipts, contracts, scans, linked proof |
-| Graveyard | `/graveyard` | Defeated feeders and expired relics; recovered spend |
+| Graveyard | `/graveyard` | Exorcised feeders and expired relics; recovered spend |
 | Rituals | `/rituals` | Due / overdue omens and reminder boards |
 | Haunts | `/haunts` | Browser / import candidates awaiting judgment |
 | Séance | `/seance` | Mail connect → scan → import candidates |
@@ -104,7 +104,7 @@ Opening the Dungeon closes the Confessor dock and vice versa.
 ### Related objects
 
 - **Rituals / Omens** — user-set or derived from expiry defaults; filters: today, week, overdue, money, compliance, safety, seat cleanup.
-- **Curses** — not created as free-floating items; matched against owned objects on Curses.
+- **Hexes** — not created as free-floating items; matched against owned objects on Hexes.
 - **Haunts** — suggested entries from browser extension or financial file imports (separate from Séance).
 
 ---
@@ -142,7 +142,7 @@ flowchart LR
 2. **Something moves** — a feeder feeds, a ward weakens, a curse appears; severity copy matches risk.
 3. **Enter the Dungeon** — investigate in Feeding / Evidence / Graveyard rooms; read verdicts.
 4. **Act** — approve a rite (exorcise / renew prep / claim prep), set or snooze a ritual, ask the Confessor.
-5. **Graveyard payoff** — defeated creatures show money recovered.
+5. **Graveyard payoff** — exorcised creatures show money recovered.
 
 ---
 
@@ -237,10 +237,10 @@ Evidence is what lets the system decide which wards are real and which exorcisms
 
 #### Graveyard
 
-Defeated feeders and expired relics — not a boring “cancelled” list.
+Exorcised feeders and expired relics — not a boring “cancelled” list.
 
 ```text
-DEFEATED
+EXORCISED
 💀 Creative Cloud
 Fed for 18 months
 ₦306,000 recovered
@@ -441,7 +441,7 @@ Warranty expires in 18 days.
 
 Explain remaining protection — clear next action.
 
-### Scene 5 — Curse
+### Scene 5 — Hex
 
 ```text
 ☠️ CURSE DETECTED
@@ -449,7 +449,7 @@ Explain remaining protection — clear next action.
 
 Exact owned object linked to a recall. Metaphor turns from cute to useful.
 
-**Cut to Graveyard (optional beat):** defeated feeder + recovered spend.
+**Cut to Graveyard (optional beat):** exorcised feeder + recovered spend.
 
 **Kiro beat (required for judges):** brief cut to `/.kiro` — a spec, hook, or steering doc on screen. Name Specs, Steering, Hooks, MCP in the written Devpost description; add Kiro to Built With.
 
@@ -502,7 +502,7 @@ Judges should never hunt for proof of Kiro. Keep `/.kiro` at the **repo root** a
 | New Evidence uploaded | Investigate → attach to object / open case |
 | Renewal / ritual approaching | Raise omen in Rituals + Feeding Room |
 | Ward nearing expiry | `WARD WEAKENING` alert |
-| Recall match found | Raise `CURSE` |
+| Recall match found | Raise `HEX` |
 | Feeder price changed | Raise `MUTATION` |
 | Exorcism completed | Move to Graveyard; credit recovered spend |
 

@@ -21,7 +21,7 @@ Money apps treat this as a spreadsheet problem, and spreadsheets are easy to ign
 
 Possession turns your subscriptions, warranties, recalls and receipts into a haunted House:
 
-- **Feeders** are subscriptions. **Wards** are warranties and coverage. **Curses** are product recalls matched to things you own. **Evidence** is your receipts.
+- **Feeders** are subscriptions. **Wards** are warranties and coverage. **Hexes** are product recalls matched to things you own. **Evidence** is your receipts.
 - **The Dungeon** investigates. Its verdicts come from a deterministic engine, not a model. When it cannot see whether you use something, like a desktop app, it asks you instead of guessing.
 - **The live Exorcist** walks a vendor's cancel flow for you, one visible step at a time. It names each dark pattern on screen: confirmshaming, retention bait, false urgency, pre-ticked traps, forced surveys, disguised exits, pause traps and roach motels. It **stops before the final click until you approve it**. The vendor's confirmation number comes back as evidence.
 - **A Ward at the door** is pre-purchase protection. On a subscription checkout it shows the real yearly cost, the date the trial turns into a charge, and how hard leaving will be. **Possess with protection** adds it to your House with a reminder two days before the first charge.

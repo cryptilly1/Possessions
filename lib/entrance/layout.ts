@@ -129,6 +129,9 @@ export function placePumpkins() {
     [1.3, -7.6, -0.3, 0.36],
     [4.2, 4.6, 1.2, 0.3],
     [-6.6, -0.4, 2.0, 0.28],
+    // Two lanterns on the ground outside the gate, in view while you wait.
+    [-2.8, 11.2, 0.7, 0.44],
+    [3.0, 12.2, -0.6, 0.4],
   ];
   return spots.map(([x, z, ry, s]) => {
     const onSteps = z < -7.4;
@@ -147,6 +150,22 @@ export const WALK: Keyframe[] = [
   { pose: { position: [0, 1.85, -11.7], target: [0, 2.55, -20] }, duration: 1.9 },
 ];
 
+/** Where the walk ends: just inside the front door. */
+export const INSIDE_POSE: Pose = WALK[WALK.length - 1].pose;
+/**
+ * Stepping outside: the walk played backwards. The camera keeps facing the House and backs out through
+ * the door, down the path and out of the gate, the way a film runs in reverse.
+ */
+export const RETURN: Keyframe[] = [
+  ...WALK.slice(0, -1)
+    .map((k, i) => ({ pose: k.pose, duration: WALK[i + 1].duration }))
+    .reverse(),
+  { pose: GATE_POSE, duration: WALK[0].duration },
+];
+export const RETURN_CUES = {
+  doorCloses: 1.4,
+  gateCloses: RETURN.reduce((t, k) => t + k.duration, 0) - 0.9,
+};
 /** Seconds from the start of the walk at which things happen. */
 export const WALK_CUES = {
   gateOpens: 0.15,

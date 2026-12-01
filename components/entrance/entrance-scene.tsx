@@ -2,18 +2,21 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { GATE_POSE, HOUSE, WALK, WALK_CUES, placePumpkins } from "@/lib/entrance/layout";
+import { GATE_POSE, HOUSE, INSIDE_POSE, RETURN, RETURN_CUES, WALK, WALK_CUES, placePumpkins } from "@/lib/entrance/layout";
 import { play } from "@/lib/haunt/audio";
 import { CameraDirector } from "@/lib/three/camera-director";
 import { Bats, type Flight } from "@/components/three/Bats";
 import { Pumpkins } from "@/components/three/Pumpkins";
 import { RisingMist } from "@/components/three/RisingMist";
+import { SheetGhost } from "@/components/three/SheetGhost";
 import { CobblePath, DeadTrees, Ground, GroundFog, Lightning, Moon, NIGHT, SkyDome, Stars } from "./atmosphere";
 import { Gate } from "./gate";
+import { CirclingRavens, Crawler, PumpkinGlow } from "./gate-life";
 import { Graves } from "./graves";
 import { Manor } from "./manor";
 
-export type EntranceStage = "gate" | "walking" | "inside";
+/** "returning" is the walk in reverse: from inside the door back out to the gate. */
+export type EntranceStage = "gate" | "walking" | "inside" | "returning";
 
 const TOWER_Z = HOUSE.frontZ - 1.0;
 const FLIGHTS: Flight[] = [
@@ -36,13 +39,15 @@ const FLIGHTS: Flight[] = [
 ];
 
 /** Moves the camera: a slow breath while waiting at the gate, then the walk, then stillness inside. */
-function Director({ stage, reducedMotion, onArrive }: { stage: EntranceStage; reducedMotion: boolean; onArrive: () => void }) {
+function Director({ stage, reducedMotion, onArrive, onBack }: { stage: EntranceStage; reducedMotion: boolean; onArrive: () => void; onBack: () => void }) {
   const camera = useThree((s) => s.camera);
   const director = useRef<CameraDirector | null>(null);
   const arrive = useRef(onArrive);
+  const back = useRef(onBack);
   useEffect(() => {
     arrive.current = onArrive;
-  }, [onArrive]);
+    back.current = onBack;
+  }, [onArrive, onBack]);
 
   useEffect(() => {
     camera.position.set(...GATE_POSE.position);
@@ -55,11 +60,20 @@ function Director({ stage, reducedMotion, onArrive }: { stage: EntranceStage; re
     const d = director.current;
     if (!d) return;
     if (stage === "walking") d.play(WALK, () => arrive.current());
+    if (stage === "returning") {
+      // Start from just inside the door, then back out the way you came.
+      d.play([{ pose: INSIDE_POSE, duration: 0 }]);
+      d.play(RETURN, () => back.current());
+    }
+    if (stage === "gate") {
+      d.cancel();
+      camera.position.set(...GATE_POSE.position);
+      camera.lookAt(...GATE_POSE.target);
+    }
     if (stage === "inside") {
       d.cancel();
-      const last = WALK[WALK.length - 1].pose;
-      camera.position.set(...last.position);
-      camera.lookAt(...last.target);
+      camera.position.set(...INSIDE_POSE.position);
+      camera.lookAt(...INSIDE_POSE.target);
     }
   }, [stage, camera]);
 
@@ -74,11 +88,13 @@ function Director({ stage, reducedMotion, onArrive }: { stage: EntranceStage; re
   return null;
 }
 
-function World({ stage, reducedMotion, onArrive }: { stage: EntranceStage; reducedMotion: boolean; onArrive: () => void }) {
+function World({ stage, reducedMotion, onArrive, onBack }: { stage: EntranceStage; reducedMotion: boolean; onArrive: () => void; onBack: () => void }) {
   const walking = stage === "walking";
   const inside = stage === "inside";
-  const [gateOpen, setGateOpen] = useState(inside);
-  const [doorOpen, setDoorOpen] = useState(inside);
+  const returning = stage === "returning";
+  const atGate = stage === "gate";
+  const [gateOpen, setGateOpen] = useState(inside || returning);
+  const [doorOpen, setDoorOpen] = useState(inside || returning);
   const [figure, setFigure] = useState(false);
   const [strike, setStrike] = useState(0);
   const pumpkins = useMemo(() => placePumpkins(), []);
@@ -93,7 +109,6 @@ function World({ stage, reducedMotion, onArrive }: { stage: EntranceStage; reduc
       setGateOpen(true);
       play("door", { volume: 0.5, rate: 1.35, reverb: 0.4 });
     });
-    at(WALK_CUES.ravenTakesOff, () => play("crow", { volume: 0.6, reverb: 0.5, pan: 0.5 }));
     at(WALK_CUES.lightning, () => {
       setStrike((n) => n + 1);
       setFigure(true);
@@ -107,6 +122,26 @@ function World({ stage, reducedMotion, onArrive }: { stage: EntranceStage; reduc
       steps.stop(0.3);
     };
   }, [walking]);
+
+  // Backing out: the door swings shut in front of you, then the gate.
+  useEffect(() => {
+    if (!returning) return;
+    const timers: number[] = [];
+    const at = (s: number, fn: () => void) => timers.push(window.setTimeout(fn, s * 1000));
+    const steps = play("footsteps", { volume: 0.6, duration: RETURN_CUES.gateCloses, loop: false, rate: 0.9 });
+    at(RETURN_CUES.doorCloses, () => {
+      setDoorOpen(false);
+      play("door", { volume: 0.8, rate: 0.8, reverb: 0.6 });
+    });
+    at(RETURN_CUES.gateCloses, () => {
+      setGateOpen(false);
+      play("door", { volume: 0.45, rate: 1.4, reverb: 0.4 });
+    });
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      steps.stop(0.3);
+    };
+  }, [returning]);
 
   return (
     <>
@@ -127,13 +162,17 @@ function World({ stage, reducedMotion, onArrive }: { stage: EntranceStage; reduc
       <CobblePath />
       <DeadTrees />
       <Graves reducedMotion={reducedMotion} />
-      <Gate open={gateOpen || inside} reducedMotion={reducedMotion} />
+      <Gate open={gateOpen || inside} reducedMotion={reducedMotion} scare={walking || inside} interactive={atGate} />
       <Manor reducedMotion={reducedMotion} doorOpen={doorOpen || inside} figure={figure} foyerLit={doorOpen || inside} />
-      <Pumpkins pumpkins={pumpkins} reducedMotion={reducedMotion} />
+      <Pumpkins pumpkins={pumpkins} reducedMotion={reducedMotion} flicker={1.7} glowSize={1.6} />
+      <PumpkinGlow spots={pumpkins.filter((p) => p.z > 9)} reducedMotion={reducedMotion} />
+      <CirclingRavens reducedMotion={reducedMotion} />
+      <Crawler reducedMotion={reducedMotion} interactive={atGate} />
+      <SheetGhost reducedMotion={reducedMotion} z={2.6} span={11} cycle={22} offset={6} scale={1.45} interactive={atGate} />
       <Bats flights={FLIGHTS} reducedMotion={reducedMotion} />
       <GroundFog reducedMotion={reducedMotion} />
       <RisingMist count={26} reducedMotion={reducedMotion} />
-      <Director stage={stage} reducedMotion={reducedMotion} onArrive={onArrive} />
+      <Director stage={stage} reducedMotion={reducedMotion} onArrive={onArrive} onBack={onBack} />
     </>
   );
 }
@@ -143,6 +182,8 @@ export interface EntranceSceneProps {
   reducedMotion: boolean;
   /** The camera has come through the door. */
   onArrive: () => void;
+  /** The reverse walk has reached the gate. */
+  onBack?: () => void;
 }
 
 /** Redraws an idle scene at a modest rate, so a backdrop never competes with the page in front of it. */
@@ -156,7 +197,9 @@ function IdleTicker({ fps }: { fps: number }) {
 }
 
 /** The walk up to the Hollow House, in 3D. Loaded only on the client and only when needed. */
-export default function EntranceScene({ stage, reducedMotion, onArrive }: EntranceSceneProps) {
+const noop = () => {};
+
+export default function EntranceScene({ stage, reducedMotion, onArrive, onBack = noop }: EntranceSceneProps) {
   // Full speed only while the camera moves: the walk, and a moment after arriving inside while it settles.
   // Waiting at the gate or sitting behind the sign-in form, the scene is a backdrop and redraws at 30 fps.
   const [settling, setSettling] = useState(false);
@@ -169,7 +212,7 @@ export default function EntranceScene({ stage, reducedMotion, onArrive }: Entran
       window.clearTimeout(off);
     };
   }, [stage]);
-  const busy = stage === "walking" || settling;
+  const busy = stage === "walking" || stage === "returning" || settling;
   return (
     <Canvas
       aria-hidden
@@ -179,7 +222,7 @@ export default function EntranceScene({ stage, reducedMotion, onArrive }: Entran
       gl={{ antialias: true, powerPreference: "high-performance" }}
     >
       {!reducedMotion && !busy && <IdleTicker fps={30} />}
-      <World stage={stage} reducedMotion={reducedMotion} onArrive={onArrive} />
+      <World stage={stage} reducedMotion={reducedMotion} onArrive={onArrive} onBack={onBack} />
     </Canvas>
   );
 }

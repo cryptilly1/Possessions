@@ -2,7 +2,7 @@
 
 **A haunted intelligence system for everything that quietly drains your money or leaves you exposed.**
 
-Subscriptions become **feeders**. Warranties become **wards**. Recalls become **curses**. Receipts become **evidence**. The **Dungeon** investigates, and you **exorcise** what should not survive.
+Subscriptions become **feeders**. Warranties become **wards**. Recalls become **hexes**. Receipts become **evidence**. The **Dungeon** investigates, and you **exorcise** what should not survive.
 
 The horror vocabulary is the information architecture, not a skin: each term maps to a real concept (see [docs/PRODUCT.md](docs/PRODUCT.md)), and every scary headline ships with an obvious next action.
 
@@ -21,7 +21,7 @@ A 3-minute path through it:
 5. **The Grimoire** (`/grimoire`): an open atlas of how to cancel 29 vendors, with a 1 to 5 difficulty and only the tricks on the public record. Ask the Confessor "How do I cancel Amazon Prime?".
 6. **Practice on the sample store** (top of the Rites board): the live Exorcist opens a sample vendor in a new tab, walks its cancel flow, names each dark pattern on screen, and waits for your click before the last step. It brings the confirmation number home as Evidence.
 7. **Wards** (`/wards`): the MacBook's warranty expires in 18 days.
-8. **Curses** (`/curses`): a laptop adapter matched to a real CPSC recall. **Prepare the claim** builds the packet (recall number, model, remedy, the official notice, and what is missing). Mark it filed, record the replacement, and the money shows in the **Graveyard**.
+8. **Hexes** (`/hexes`): a laptop adapter matched to a real CPSC recall. **Prepare the claim** builds the packet (recall number, model, remedy, the official notice, and what is missing). Mark it filed, record the replacement, and the money shows in the **Graveyard**.
 9. **The Cauldron Rite**: drag any receipt image onto the page. The app becomes an underground dungeon, the Exorcist stirs while the document is actually read, details rise as gems, and a prefilled form appears.
 10. **The Confessor** (header button): ask what is draining you, what you can exorcise, or say "I just bought…".
 
@@ -29,7 +29,7 @@ A 3-minute path through it:
 
 | Area | Status |
 |---|---|
-| House, Quick Summon, Feeders, Wards, Curses, Rituals, Graveyard | Built |
+| House, Quick Summon, Feeders, Wards, Hexes, Rituals, Graveyard | Built |
 | Dungeon: Feeding, Evidence and Graveyard rooms, alerts, re-scan | Built |
 | Rites board with agent inbox and human-only execution | Built |
 | Confessor (Groq, tools, streaming, confirm-before-save, voice input) | Built. Falls back to deterministic answers if the model is down or rate limited |

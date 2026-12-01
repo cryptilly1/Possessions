@@ -84,7 +84,8 @@ export function makeBurst(kind: BurstKind, level: FrightLevel): Bat[] {
   }
 }
 
-export type ApproachPhase = "idle" | "gate" | "walking" | "leaving" | "done";
+/** "returning" is stepping back outside: the walk in reverse, ending at the gate. */
+export type ApproachPhase = "idle" | "gate" | "walking" | "returning" | "leaving" | "done";
 
 /** What a jumpscare is about, and the easy next step shown the moment it ends. */
 export interface Scare {
@@ -129,6 +130,10 @@ interface HauntState {
   finishApproach: () => void;
   /** Sanctum's "Replay the approach". Plays on request, whatever the fright level. */
   replayApproach: () => void;
+  /** Back out of the House to the gate. From there you can walk in again, or skip straight back. */
+  stepOutside: () => void;
+  /** The reverse walk reached the gate (or was skipped to it). */
+  arriveOutside: () => void;
   clearBats: () => void;
   setSound: (on: boolean) => void;
   /** The click that opens the House. Unlocks audio and starts the walk. */
@@ -221,9 +226,20 @@ export const useHaunt = create<HauntState>((set, get) => ({
   finishApproach: () => set({ approach: "done" }),
 
   replayApproach: () => {
-    if (get().approach === "walking" || get().approach === "leaving") return;
+    if (get().approach === "walking" || get().approach === "returning" || get().approach === "leaving") return;
     unlock();
     set({ approach: "walking" });
+  },
+
+  stepOutside: () => {
+    const ph = get().approach;
+    if (ph !== "done" && ph !== "idle") return;
+    unlock();
+    set({ approach: "returning" });
+  },
+
+  arriveOutside: () => {
+    if (get().approach === "returning") set({ approach: "gate" });
   },
 
   enterHouse: () => {

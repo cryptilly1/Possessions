@@ -67,7 +67,7 @@ location.reload();
 - **Wards:**
   - MacBook Pro 14" (AppleCare+), expires in **18 days**.
   - Toshiba Satellite laptop, expired.
-- **Curse:** the Toshiba's AC adapter, matched to real CPSC recall **#24122**.
+- **Hex:** the Toshiba's AC adapter, matched to real CPSC recall **#24122**.
 - **Haunts waiting:** Canva Pro checkout (from the extension) and Grammarly Premium (from the Séance).
 - **Others:** Passport (expires in 52 days) and Car insurance policy (40 days).
 - **Vitality:** about **54, THE HOUSE IS UNEASY**. Dates move daily, so read the number off the screen.
@@ -81,11 +81,19 @@ location.reload();
 Plays the **first time this browser opens the app**, then never again unless you replay it.
 
 - [ ] Run the reset snippet (0.3), then open `http://localhost:3000`.
-- [ ] You see a black night gate: **POSSESSION**, "Someone left the door open…", a button **Enter, if you dare**, and "Best with sound on".
+- [ ] You see a black night gate: **POSSESSION**, "Someone left the door open…", a button **Enter, if you dare**, "Best with sound on", and a note to install the extension (or try the Northwind card at the sample checkout). **Install it** skips the walk and opens `/extension`.
+- [ ] The gate is alive while you wait:
+  - ravens wheel over the graves, and bats circle the tower
+  - two jack-o'-lanterns flicker on the ground outside the gate, and their light moves on the ground
+  - a ghost drifts across the graveyard behind the bars. Hover it (pointer cursor) and click: it wails and fades, then comes back on a later pass
+  - a large spider crosses the path inside the gate in short bursts. Click it and it bolts
+  - a raven sits on the right gate post. Hover it (pointer cursor) and click: it caws and flies off over the graves. About 9 s later it flies back to its post
+- [ ] **Sound sign** (top left, "Sound on" / "Sound off"). It is the same switch as Sanctum's **All sound**. Turning it on also unlocks audio, starts the wind and plays a caw.
 - [ ] Click **Enter, if you dare**. The camera walks through the gate, past the graveyard and up to the manor door, with footsteps, thunder and the door.
 - [ ] At the door, bats pour out (12, or 18 at Terrifying) and you are inside the House.
 - [ ] **Skip:** at the gate press **Esc** or **Skip** (top right). During the walk, any key or click skips it. Skipping gives no bats.
 - [ ] **Replay:** Sanctum → **Appearance** → Welcome scene → **Replay the approach**. It starts straight into the walk, with no gate screen. It also works at Calm.
+- [ ] **Step outside** (sidebar footer). The walk plays in reverse: the camera backs out of the door, the door shuts, you back down the path, the gate shuts, and you are at the gate again. Any key or click skips straight to the gate. From there, **Enter, if you dare** walks you back in, and **Back inside** (top right, where Skip was) or **Esc** returns you at once.
 - [ ] **No-WebGL fallback:** start Chrome with `--disable-gpu`. You get a painted 2D night scene instead (about 4.6 s: footsteps, thunder at about 2 s, door at about 3.7 s).
 - [ ] **Never plays on:** `/login` (it has its own walk, see 1.2), `/demo-store/*` (the sample store looks like an ordinary website), at Calm, or with Reduce motion on.
 
@@ -108,7 +116,8 @@ Sanctum (`/sanctum`) → **Appearance**:
   - **Terrifying**: more bats, more often, every time a room opens. Shorter idle wait.
 - [ ] **Scare me** fires a jumpscare right away.
 - [ ] **Release the bats** fires a bat burst right away. Both buttons are disabled at Calm or with Reduce motion on.
-- [ ] **Sound** On/Off, which is also the speaker icon in the header ("Mute the House" / "Let the House speak"). Off stops the ambient drone immediately.
+- [ ] **All sound** On/Off. Off silences everything at once (wind, scares, mirror voice).
+- [ ] **Wind**: Off, Low, Medium (the default), High. This is also the speaker icon in the header, a dropdown with the same four levels. It changes **only the wind**. Bats, whispers and scares are not affected; the fright level controls those. With All sound off, the header icon shows a crossed speaker and offers **Turn sound on**.
 - [ ] **Motion**: shows "Reduced motion is on" when your OS asks for less motion.
 - [ ] **Theme**: light/dark.
 - [ ] Turn your OS Reduce motion on and reload. There are no bats, scares, burn or drag effects. Actions still work, just without animation.
@@ -121,7 +130,7 @@ Every jumpscare goes: silence, a hit, a shader face lunges at you for about 1.6 
 |---|---|---|
 | **On demand** | Open any page with `?scare=1` (e.g. `/house?scare=1`), then click once anywhere. About 1 s later: "Got you." | The click is needed for audio |
 | **Scare me** | Sanctum → Appearance → **Scare me** | Ignores the 120 s gap |
-| **Curse** | Open `/curses` (the seed has an active curse). After 1.6 s: "Your Toshiba Satellite laptop is cursed." → **Show me the remedy** | Once per tab session. Needs 120 s since the last scare, or a reload |
+| **Hex** | Open `/hexes` (the seed has an active hex). After 1.6 s: "Your Toshiba Satellite laptop is hexed." → **Show me the remedy** | Once per tab session. Needs 120 s since the last scare, or a reload |
 | **The Dungeon, third time** | Visit `/dungeon` three times in one tab session. On the 3rd the lights go out: a lantern follows your cursor, a heartbeat, footsteps. Then "It followed you down." → **Face it** | Shortcut: `sessionStorage.setItem("possession:dungeon-count","2")`, then open `/dungeon` |
 | **The mirror looks back** | Open the Confessor and type **who are you** (or "show yourself", "are you real"). After the answer: "You asked to see me." | Always fires |
 | **The mirror, unasked** | After 3 or more answers in the Confessor, a 25% chance per answer: "The mirror looked back." | Once per tab session |
@@ -159,7 +168,7 @@ They don't appear at Calm or with Reduce motion on.
 
 | Mood | How to see it |
 |---|---|
-| **Tab call-back** | Switch to another tab. The title becomes "Come back…" and the icon becomes an eye. Come back after more than 4 s and something stands there for a blink. At most twice per page load. |
+| **Tab call-back** | Switch to another tab. The title becomes "Come back…" and the icon becomes an eye. Come back after more than 4 s and, a beat later, the face appears with its sound on the same frame, holds for about a second and fades. It never shows before the sound is ready. At most twice per page load. |
 | **Knocks** | Three knocks and a toast "Something knocks." → **Answer the door** (opens Rituals). It needs an **overdue** ritual. Check Rituals → Overdue. The seed usually has none, so this one may not fire on the demo House. |
 | **Breath** | Rest the pointer on a button or link for 6.5 s. Someone breathes in your ear. At most once every 2 minutes. |
 | **Footsteps** | Footsteps pass by every 2.5–4.5 minutes. |
@@ -172,13 +181,15 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
 
 ### 1.8 Themed chrome
 
+- [ ] **Beckon:** when a pop-up's button takes you to another page (a scare's "Show me the remedy", the knock toast, a Rite card's link to the Graveyard, the Confessor's follow-ups), the page scrolls to the thing it meant, which pulses with a gold outline for about 3 s and a soft toll plays.
+- [ ] The main panel sits 8 px from the top, right and bottom of the window. The sidebar has no panel of its own; it sits on the window background. The panel does not shift when the phone menu slides in.
+
 - [ ] **Toasts** look like parchment with a mist puff. Icons: success = flame, info = ghost, warning = eye, error = skull.
 - [ ] **⌘K palette** (Cmd+K or Ctrl+K, or the header **Search**):
   - It has a "Seek within the House" crest with two flames and the placeholder "Speak a name… a feeder, a ward, a room".
   - Groups with runes: Rites to perform, Rooms of the House, Possessions.
   - Mist at the bottom, and the hint "↑↓ to wander · ↵ to enter · esc to flee".
   - Type nonsense to see "Nothing here answers to that name."
-- [ ] **Inset frame:** the main content is a rounded panel about 20 px in from the top, right and bottom edges.
 - [ ] **Mini mirror:** a small gold mirror floats at the bottom centre. Clicking it makes the full mirror rise from it (Part 3).
 
 ---
@@ -204,7 +215,7 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
   - "Adobe Creative Cloud is gone." and "+$239.88 a year, back in your hands"
   - falling coins
 - [ ] It ends after about 5 s, or on click or Esc.
-- [ ] The toast "Adobe Creative Cloud defeated" appears. The drain drops to **$30.97**, and the Graveyard gains Adobe.
+- [ ] The toast "Adobe Creative Cloud exorcised" appears. The drain drops to **$30.97**, and the Graveyard gains Adobe.
 
 ### 2.3 Alerts (Dungeon alerts panel)
 
@@ -239,7 +250,7 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
 | **What can I exorcise?** | Adobe: SAFE TO EXORCISE, saves $239.88 a year, with **Review the rites** and **Open the Feeding Room** |
 | **Which wards are weakening?** | The MacBook warranty is weakening, with **Open Wards** |
 | **What rituals hit in the next 30 days?** | The upcoming rituals |
-| **Is anything I own cursed?** | The Toshiba adapter, recall #24122, with **Open Curses** |
+| **Is anything I own hexed?** | The Toshiba adapter, recall #24122, with **Open Hexes** |
 | **House summary** | A summary with an **Enter the Dungeon** button |
 
 - [ ] **Pills under answers:** after an answer, round buttons suggest next steps. Examples:
@@ -269,14 +280,12 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
 
 - [ ] Click the **ear** icon in the header to start listening. It is off on every new visit and the icon pulses with your voice.
 - [ ] Say **"Mirror, mirror, what's draining me?"**. You hear a whisper, the mirror opens, and the question is asked.
-- [ ] Say **"Mirror, mirror on the wall"** with nothing after it. The mirror opens with the toast "The mirror is listening…".
-- [ ] **It keeps listening while it is open.** Ask one question after another without saying "Mirror, mirror" again. Check that:
-  - The mirror shows **Listening** in place of the mic button, and **Waiting…** while it answers.
-  - Nothing you say while it is answering, or reading its answer aloud, is taken as a question, so it never answers its own voice.
-  - A single stray word or a cough is ignored.
-  - Say **"That's all"** (or "Goodbye", "Never mind") and the mirror closes. The ear stays on for the next "Mirror, mirror".
-  - Say **"Stop listening"** and the mirror closes and the ear turns off.
-  - Opening the mirror by clicking it while the ear is on works the same way: just speak.
+- [ ] Say **"Mirror, mirror on the wall"** with nothing after it. The mirror opens and listens for **one** question:
+  - The input shows a yellow **Listening…** bar, and the mic button turns into a **Stop** button.
+  - Ask your question. It is answered, and then the mirror **stops listening**. To ask another by voice, click the mic (or say "Mirror, mirror" again).
+  - Say nothing: after about 8 s it stops listening on its own, for privacy.
+  - Nothing you say while it answers, or while it reads its answer aloud, is taken as a question.
+  - The ear stays on throughout, ready for the next "Mirror, mirror". There are no periodic "still listening" reminders; the ear icon is the indicator.
 - [ ] A sentence with one stray "mirror" does **not** wake it. It needs "mirror" twice, or "mirror … on the wall".
 - [ ] Typing "mirror mirror what's due" in the box sends only "what's due".
 - [ ] ⚠️ **"Mirror, mirror, open the Dungeon" does not navigate today.** It opens the mirror and asks the question. With the live model you may get a "dungeon →" button, but you still have to click it. In fixed-reply mode you get the help text. The nearest thing today is **"Mirror, mirror, house summary"**, then click **Enter the Dungeon**. Voice navigation is proposed (9.3).
@@ -292,21 +301,24 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
 
 ### 4.1 The House (`/house`)
 
-- [ ] Vitality vial and score, with up to 3 reasons. The Drain card shows **$50.96** every month and a 12-month chart. The blood moon is above.
+- [ ] Vitality vial and score, with up to 3 reasons. The Drain card shows **$50.96** every month and a 12-month chart.
+- [ ] The moon sits at the top right of the House page and scrolls away with it. Every 80 s it turns to a blood moon, and blood drips from it while it is red.
+- [ ] Without the extension connected, a card after about 2 s says the Exorcist travels in a browser extension, with **Try the Northwind checkout** and **Install the extension**. Dismiss (×) hides it for good.
 - [ ] The **Something moves** banner shows the top alert (e.g. "SAFE TO EXORCISE: Adobe Creative Cloud") with **Enter the Dungeon**.
 - [ ] Possessions:
   - tabs All, Feeders, Wards, Licenses
   - **Search possessions**
   - **click anywhere on a row** to open its details
   - per-row edit and trash icons
-- [ ] Recent movement shows the curse match, the Netflix price rise, and the Dropbox exorcism.
+  - exorcised feeders are not listed here; they are in the Graveyard
+- [ ] Recent movement (a card with a timeline) shows the hex match, the Netflix price rise, and the Dropbox exorcism.
 
 ### 4.2 The details drawer
 
 - [ ] Click a row. A rounded drawer opens with a margin from the screen edges.
 - [ ] Tabs: **Overview** (verdict, facts, "The way out"), **Evidence**, **Rituals & rites**, **History** (price history and movement).
 - [ ] At the bottom: **3D jack-o'-lanterns**. Their mood follows the item:
-  - "The lanterns scream." for cursed or dormant items
+  - "The lanterns scream." for hexed or dormant items
   - "The lanterns gutter. Something is coming due." when something is due soon
   - "The lanterns burn steady." otherwise
 - [ ] The ⋯ menu has:
@@ -315,7 +327,10 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
   - **Investigate** (feeders)
   - **Send the Exorcist** (feeders, Part 5)
   - **Banish** or **Delete**
-- [ ] Check Toshiba: the Overview shows the curse with its hazard and remedy.
+- [ ] **Send the Exorcist**, **Ask the Confessor** and **Prepare the claim** open on top of the drawer; the drawer stays open behind them. It closes only when an action exorcises, banishes or deletes the item.
+- [ ] The lanterns sit straight on the drawer with no border or separate panel.
+- [ ] Without the extension, "The way out" says to install it if you want the Exorcist to cancel for you.
+- [ ] Check Toshiba: the Overview shows the hex with its hazard and remedy.
 
 ### 4.3 Quick Summon (header button)
 
@@ -330,7 +345,9 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
 - [ ] **Rituals** (`/rituals`):
   - Views: All, Today, This week, Overdue, Money, Safety, Compliance.
   - Snooze for 1 or 7 days, and **Done**.
-- [ ] **Graveyard** (`/graveyard`): Dropbox Plus with $143.88 recovered, and joke epitaphs.
+- [ ] **Graveyard** (`/graveyard`): **Recovered so far** and **Money back from claims** side by side, then Dropbox Plus with $143.88 recovered.
+- [ ] Behind it, a 3D graveyard: carved headstones (the front row carries your exorcised feeders, newest first, then sample epitaphs), grave candles, fog, and a sheet ghost with a hollow face drifting between the rows. Without WebGL (or in automated browsers without `?haunt`) the flat painted graveyard is shown instead.
+- [ ] Rituals and Rites: the page title stays put and only the list (Rituals) or the columns (Rites, on wide screens) scroll. On phones the page scrolls normally.
 
 ### 4.4b Death certificates
 
@@ -346,31 +363,31 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
   - The certificate shows with no House and no login, even in local mode.
   - There is no approach scene, and nothing is created in that browser.
   - The page has **Find your own feeders**. A broken link says "This certificate could not be read".
-- [ ] Exorcise Adobe on the Rites board. The "defeated" toast has a **Death certificate** button. The cause reads "Starvation. Unused for 9 months."
+- [ ] Exorcise Adobe on the Rites board. The "exorcised" toast has a **Death certificate** button. The cause reads "Starvation. Unused for 9 months."
 - [ ] Exorcise **Northwind** with the live Exorcist (Part 6), then open its certificate. It lists the tricks it tried on the way out, and the epitaph reads "It tried N tricks on the way out. None worked."
 - [ ] A feeder that was still in use but grew in price gets "Greed. It grew from $X to $Y."
 - [ ] The link holds only what is printed: no account, no other possessions, no confirmation numbers.
 
-### 4.5 Curses (`/curses`)
+### 4.5 Hexes (`/hexes`)
 
-- [ ] The Toshiba laptop shows "Cursed object detected", CPSC #24122, the hazard and "What to do:", with a link to cpsc.gov.
-- [ ] The curse jumpscare (1.4) fires on the first visit each tab session.
+- [ ] The Toshiba laptop shows "Hexed object detected", CPSC #24122, the hazard and "What to do:", with a link to cpsc.gov.
+- [ ] The hex jumpscare (1.4) fires on the first visit each tab session.
 - [ ] **Scan for recalls** checks the real CPSC API ("Scanning…") and needs internet. A ward needs a **Model** to be matched.
-- [ ] **Ask the Confessor** on a curse opens the mirror with "Explain the recall on…".
+- [ ] **Ask the Confessor** on a hex opens the mirror with "Explain the recall on…".
 
 ### 4.5b Claims that pay out
 
-- [ ] On `/curses`, press **Prepare the claim** on the Toshiba recall. The **claim packet** opens:
+- [ ] On `/hexes`, press **Prepare the claim** on the Toshiba recall. The **claim packet** opens:
   - recall CPSC #24122, notice, hazard and remedy
   - model PA1750-04, with serial number shown as **Missing**
   - "Before you send it": a receipt or photo of the label, with **Attach it** (opens the Cauldron)
   - the steps, and an **Official recall notice (cpsc.gov)** link
 - [ ] **Copy the packet** puts plain text on the clipboard. **Download** saves `claim-toshiba-satellite-laptop.txt`.
 - [ ] Type a case number such as `DYN-55102` and press **Mark as filed**. The badge says **filed** and the text reads "case DYN-55102. Waiting for them."
-- [ ] Choose **Replacement**, enter **49.99**, keep "The remedy arrived. Lift the curse." ticked, and press **Record what came back**. Check that:
+- [ ] Choose **Replacement**, enter **49.99**, keep "The remedy arrived. Lift the hex." ticked, and press **Record what came back**. Check that:
   - The toast "$49.99 came back" appears, with a soft sound.
   - The packet says "Paid out …: a replacement worth $49.99."
-  - The curse is lifted, and vitality in the header goes up.
+  - The hex is lifted, and vitality in the header goes up.
   - On the Rites board, "Prepare recall remedy…" is **Done** with "Paid out: $49.99 (replacement)".
 - [ ] **Graveyard** shows a new card, **Money back from claims: $49.99** "from 1 claim", listed with its outcome, date and case. It is separate from "Recovered so far", which is spend avoided by exorcisms.
 - [ ] **Warranty claim:** open the MacBook's details → ⋯ → **Prepare a claim**.
