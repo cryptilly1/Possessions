@@ -23,12 +23,15 @@ export function SampleGuardian() {
       if (e.source === window && e.data?.type === "possession:extension") extension = true;
     };
     window.addEventListener("message", onHello);
+    // The extension may have said hello before this listener existed. Its bridge also marks the page, and its own
+    // Ward may already be showing. Either way, step aside.
+    const extensionHere = () => extension || document.documentElement.hasAttribute("data-possession-extension") || !!document.querySelector("[data-possession-guardian]");
     const t = window.setTimeout(async () => {
-      if (extension) return;
+      if (extensionHere()) return;
       const [detect, guardian] = await Promise.all([import("@/extension/detect.js").then(pick<Detect>), import("@/extension/guardian.js").then(pick<Guardian>)]);
       const facts = detect.collectFacts(document, location);
       const found = detect.detectPage(facts);
-      if (!found || extension) return;
+      if (!found || extensionHere()) return;
       const assessment = guardian.assess(found, facts.excerpt, guardian.lookup(atlas.vendors, found.vendor, found.origin));
       host = guardian.show({
         assessment,

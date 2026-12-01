@@ -13,7 +13,12 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /haunt\.spec\.ts/ },
+    // The 3D walk is drawn in software in a headless browser. Three of those at once starve the CPU, so the haunt
+    // spec runs on its own, after everything else, one test at a time, with one retry for a slow software frame.
+    { name: "entrance-3d", use: { ...devices["Desktop Chrome"] }, testMatch: /haunt\.spec\.ts/, dependencies: ["chromium"], fullyParallel: false, retries: 1 },
+  ],
   webServer: {
     command: `npx next dev -p ${PORT}`,
     url: `http://localhost:${PORT}`,

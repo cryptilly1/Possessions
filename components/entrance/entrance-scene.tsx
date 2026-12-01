@@ -145,16 +145,40 @@ export interface EntranceSceneProps {
   onArrive: () => void;
 }
 
+/** Redraws an idle scene at a modest rate, so a backdrop never competes with the page in front of it. */
+function IdleTicker({ fps }: { fps: number }) {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    const t = window.setInterval(() => invalidate(), 1000 / fps);
+    return () => window.clearInterval(t);
+  }, [invalidate, fps]);
+  return null;
+}
+
 /** The walk up to the Hollow House, in 3D. Loaded only on the client and only when needed. */
 export default function EntranceScene({ stage, reducedMotion, onArrive }: EntranceSceneProps) {
+  // Full speed only while the camera moves: the walk, and a moment after arriving inside while it settles.
+  // Waiting at the gate or sitting behind the sign-in form, the scene is a backdrop and redraws at 30 fps.
+  const [settling, setSettling] = useState(false);
+  useEffect(() => {
+    if (stage !== "inside") return;
+    const on = window.setTimeout(() => setSettling(true), 0);
+    const off = window.setTimeout(() => setSettling(false), 2500);
+    return () => {
+      window.clearTimeout(on);
+      window.clearTimeout(off);
+    };
+  }, [stage]);
+  const busy = stage === "walking" || settling;
   return (
     <Canvas
       aria-hidden
       camera={{ position: GATE_POSE.position as [number, number, number], fov: 52, near: 0.1, far: 260 }}
       dpr={[1, 1.6]}
-      frameloop={reducedMotion ? "demand" : "always"}
+      frameloop={!reducedMotion && busy ? "always" : "demand"}
       gl={{ antialias: true, powerPreference: "high-performance" }}
     >
+      {!reducedMotion && !busy && <IdleTicker fps={30} />}
       <World stage={stage} reducedMotion={reducedMotion} onArrive={onArrive} />
     </Canvas>
   );

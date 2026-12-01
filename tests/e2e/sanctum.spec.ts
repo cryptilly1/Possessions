@@ -61,6 +61,8 @@ test("AI privacy: the master switch disables the category switches", async ({ pa
 });
 
 test("plan: usage is real, Basic enforces its limits, and shared plans are honest about arriving", async ({ page }) => {
+  // Mid-month, so the seeded Séance import (three days old) always falls in "this month", whatever day the suite runs.
+  await page.clock.setFixedTime(new Date("2026-11-20T12:00:00Z"));
   await page.goto("/sanctum?tab=plan");
   await expect(page.getByTestId("usage-imports-this-month")).toHaveText("1 of 200");
   await expect(page.getByTestId("usage-documents-kept")).toHaveText("3 of 1,000");

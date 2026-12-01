@@ -15,6 +15,8 @@
     });
   };
   hello();
+  // A lasting mark that the extension is here. A page that starts listening after the hello can still tell.
+  document.documentElement.setAttribute("data-possession-extension", chrome.runtime.getManifest().version);
 
   window.addEventListener("message", function (e) {
     // Only this window and this origin may talk to us. A frame or another tab cannot.
