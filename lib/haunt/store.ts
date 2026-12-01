@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { cue, readSoundPref, setSoundEnabled, startAmbient, stopAmbient, unlock } from "./audio";
+import { cue, readSoundPref, readWindLevel, setSoundEnabled, setWindLevel, startAmbient, stopAmbient, unlock, type WindLevel } from "./audio";
 
 /**
  * Fright level controls every scare. Calm is a plain app. Haunted is the default.
@@ -110,6 +110,9 @@ interface HauntState {
   approach: ApproachPhase;
   bats: Bat[];
   sound: boolean;
+  /** How loud the background wind is. Only the wind. */
+  wind: WindLevel;
+  setWind: (level: WindLevel) => void;
   scare: Scare | null;
   /** The idle scare is building: heartbeat, darkening. Moving cancels it. */
   creeping: boolean;
@@ -158,6 +161,11 @@ export const useHaunt = create<HauntState>((set, get) => ({
   approach: "idle",
   bats: [],
   sound: true,
+  wind: "medium",
+  setWind: (level) => {
+    setWindLevel(level);
+    set({ wind: level });
+  },
   scare: null,
   creeping: false,
   lastScareAt: 0,
@@ -191,7 +199,7 @@ export const useHaunt = create<HauntState>((set, get) => ({
     } else {
       document.documentElement.removeAttribute("data-approach");
     }
-    set({ ...next, sound: readSoundPref(), approach: play ? "gate" : "done" });
+    set({ ...next, sound: readSoundPref(), wind: readWindLevel(), approach: play ? "gate" : "done" });
     // Any first click or key unlocks audio, so ambience can start even when the approach is skipped.
     const first = () => {
       window.removeEventListener("pointerdown", first, true);

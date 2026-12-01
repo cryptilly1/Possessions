@@ -224,7 +224,7 @@ export function RiteCard({ rite }: { rite: Rite }) {
             </Button>
           )}
           {rite.status === "done" && rite.type === "exorcise" && (
-            <Link href="/graveyard" className="text-sm text-ecto underline underline-offset-2">
+            <Link href={`/graveyard#${rite.possessionId}`} className="text-sm text-ecto underline underline-offset-2">
               See it in the Graveyard
             </Link>
           )}

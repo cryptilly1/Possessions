@@ -8,6 +8,7 @@ import { hauntEnabled, useHaunt } from "@/lib/haunt/store";
 import { LoginForm } from "@/components/auth/login-form";
 import { Button } from "@/components/ui/button";
 import { isJudgeMode, startDemo } from "@/lib/mode";
+import { BrandMark } from "@/components/art/brand-mark";
 
 
 const WALKED_KEY = "possession:login-walked";
@@ -89,7 +90,7 @@ export default function LoginPage() {
       {ready && current === "inside" && (
         <div className="login-card relative z-10 w-full max-w-sm rounded-xl border border-[#e8862a]/30 bg-card/88 p-6 shadow-[0_0_60px_-12px_rgba(232,134,42,0.45)] backdrop-blur-md">
           <p className="mb-4 text-center font-display text-sm tracking-[0.3em] text-muted-foreground">
-            <span className="text-blood">⛧</span> POSSESSION
+            <BrandMark className="mr-1 align-[-0.2em]" /> POSSESSION
           </p>
           <React.Suspense fallback={null}>
             <LoginForm />

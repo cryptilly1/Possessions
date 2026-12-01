@@ -76,8 +76,8 @@ test("scene 4: the ward is weakening with a clear next action", async ({ page })
 });
 
 test("scene 5: a curse is linked to the exact owned object", async ({ page }) => {
-  await page.goto("/curses");
-  await expect(page.getByText("Cursed object detected", { exact: true })).toBeVisible();
+  await page.goto("/hexes");
+  await expect(page.getByText("Hexed object detected", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Toshiba Satellite laptop" })).toBeVisible();
   await expect(page.getByText(/burn and fire hazards/)).toBeVisible();
   await expect(page.getByRole("link", { name: /Official notice/ })).toHaveAttribute("href", /cpsc\.gov/);

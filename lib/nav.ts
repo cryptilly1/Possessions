@@ -28,7 +28,7 @@ export const NAV_PRIMARY: NavItem[] = [
   { href: "/house", label: "The House", meaning: "Overview of everything you own and pay for", icon: Home },
   { href: "/feeders", label: "Feeders", meaning: "Subscriptions and recurring payments", icon: Ghost },
   { href: "/wards", label: "Wards", meaning: "Warranties, licenses and coverage", icon: Shield },
-  { href: "/curses", label: "Curses", meaning: "Product recalls matched to your things", icon: Skull },
+  { href: "/hexes", label: "Hexes", meaning: "Product recalls matched to your things", icon: Skull },
   { href: "/evidence", label: "Evidence", meaning: "Receipts, contracts and scans", icon: FileSearch },
   { href: "/rituals", label: "Rituals", meaning: "Renewals and reminders", icon: Bell },
   { href: "/graveyard", label: "Graveyard", meaning: "Cancelled subscriptions and money recovered", icon: Cross },

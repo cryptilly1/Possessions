@@ -385,7 +385,7 @@ function ReturnDialog() {
                   <Flame /> Seal the exorcism
                 </Button>
               ) : (
-                <Link href="/dungeon/rites" className={buttonVariants({ variant: "outline" })} onClick={() => setReturn(null)}>
+                <Link href={rite ? `/dungeon/rites#${rite.id}` : "/dungeon/rites"} className={buttonVariants({ variant: "outline" })} onClick={() => setReturn(null)}>
                   Open the Rites board
                 </Link>
               )}

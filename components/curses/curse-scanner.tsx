@@ -44,14 +44,14 @@ export function useCurseScan() {
           if (r.ok && owner) {
             useHaunt.getState().jumpscare({
               reason: "curse",
-              title: fresh.length === 1 ? `Your ${owner.name} is cursed.` : `${fresh.length} of your things are cursed.`,
+              title: fresh.length === 1 ? `Your ${owner.name} is hexed.` : `${fresh.length} of your things are hexed.`,
               body: `${first.title}. ${first.remedy ?? first.hazard}`,
-              action: { label: "See what to do", href: "/curses" },
+              action: { label: "See what to do", href: `/hexes#${fresh[0].id}` },
             });
           }
         }
         if (!opts?.quiet) {
-          toast(fresh.length ? `${fresh.length} new curse${fresh.length === 1 ? "" : "s"} detected` : "No new curses", {
+          toast(fresh.length ? `${fresh.length} new hex${fresh.length === 1 ? "" : "es"} detected` : "No new hexes", {
             description: `Checked ${data.checked} object${data.checked === 1 ? "" : "s"} against CPSC recalls${data.live ? "" : " (offline copy)"}.`,
           });
         }

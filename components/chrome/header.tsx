@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, MessageCircleWarning, Plus, Search, Volume2, VolumeX } from "lucide-react";
+import { Menu, MessageCircleWarning, Plus, Search, Volume, Volume1, Volume2, VolumeX } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import type { WindLevel } from "@/lib/haunt/audio";
 import { descendOnClick } from "@/lib/haunt/fx-store";
 import { useHaunt } from "@/lib/haunt/store";
 import { isDemoSession } from "@/lib/mode";
@@ -89,18 +91,50 @@ export function Header({ onMenu }: { onMenu: () => void }) {
   );
 }
 
+const WIND_LABEL: Record<WindLevel, string> = { off: "Off", low: "Low", medium: "Medium", high: "High" };
+
+/** The wind's volume, in levels. Only the wind: scares follow the fright level, and "All sound" lives in Sanctum. */
 function SoundToggle() {
   const sound = useHaunt((s) => s.sound);
   const setSound = useHaunt((s) => s.setSound);
+  const wind = useHaunt((s) => s.wind);
+  const setWind = useHaunt((s) => s.setWind);
   const calm = useHaunt((s) => s.level === "calm");
   if (calm) return null;
+  const Icon = !sound || wind === "off" ? VolumeX : wind === "low" ? Volume : wind === "medium" ? Volume1 : Volume2;
   return (
-    <Button variant="ghost" size="icon" aria-label={sound ? "Mute the House" : "Let the House speak"} aria-pressed={!sound} title={sound ? "Mute" : "Sound on"} onClick={() => setSound(!sound)}>
-      {sound ? <Volume2 /> : <VolumeX />}
-    </Button>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={<Button variant="ghost" size="icon" aria-label={sound ? `Wind volume: ${WIND_LABEL[wind]}` : "All sound is off"} title={sound ? `Wind: ${WIND_LABEL[wind]}` : "All sound is off"} data-testid="wind-control" />}
+      >
+        <Icon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        {sound ? (
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Wind</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={wind} onValueChange={(v) => setWind(v as WindLevel)}>
+              {(["high", "medium", "low", "off"] as const).map((l) => (
+                <DropdownMenuRadioItem key={l} value={l}>
+                  {WIND_LABEL[l]}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuGroup>
+        ) : (
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>All sound is off</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value="off" onValueChange={() => setSound(true)}>
+              <DropdownMenuRadioItem value="on">Turn sound on</DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuGroup>
+        )}
+        <DropdownMenuSeparator />
+        <p className="px-2 py-1.5 text-xs text-muted-foreground">Scares follow the fright level. Turn every sound off in Sanctum.</p>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
-
 /** In the demo on a deploy with accounts: a quiet way to open your own House. */
 function DemoSignIn() {
   const open = useUi((s) => s.setSignInOpen);

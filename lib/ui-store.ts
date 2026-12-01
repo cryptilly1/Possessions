@@ -22,6 +22,12 @@ interface UiState {
   /** The Confessor is thinking or writing an answer. A listening mic waits until it is done. */
   confessorBusy: boolean;
   setConfessorBusy: (busy: boolean) => void;
+  /** After "Mirror, mirror" with no question yet: the mic waits for one, until this time. Null when not waiting. */
+  voiceAwaitingUntil: number | null;
+  setVoiceAwaiting: (until: number | null) => void;
+  /** The mirror's own mic button is recording a phrase. The ear does not listen over it. */
+  dictating: boolean;
+  setDictating: (on: boolean) => void;
   /** Listening for "Mirror, mirror". Off until turned on, and never remembered across visits. */
   wakeOn: boolean;
   setWakeOn: (on: boolean) => void;
@@ -55,7 +61,7 @@ interface UiState {
   claimFor: string | null;
   openClaim: (possessionId: string) => void;
   closeClaim: () => void;
-  /** The defeated feeder whose death certificate is open. */
+  /** The exorcised feeder whose death certificate is open. */
   certificateFor: string | null;
   openCertificate: (possessionId: string) => void;
   closeCertificate: () => void;
@@ -76,6 +82,10 @@ export const useUi = create<UiState>((set, get) => ({
   detailId: null,
   risenId: null,
   setRisenId: (risenId) => set({ risenId }),
+  voiceAwaitingUntil: null,
+  setVoiceAwaiting: (voiceAwaitingUntil) => set({ voiceAwaitingUntil }),
+  dictating: false,
+  setDictating: (dictating) => set({ dictating }),
   confessorBusy: false,
   setConfessorBusy: (confessorBusy) => set({ confessorBusy }),
   wakeOn: false,
@@ -91,7 +101,7 @@ export const useUi = create<UiState>((set, get) => ({
 
   // Inside the Dungeon the Confessor opens as an embedded sheet, so the dock and the Dungeon never fight for space.
   openConfessor: (prompt) => set({ confessorOpen: true, confessorPrompt: prompt ?? null }),
-  closeConfessor: () => set({ confessorOpen: false }),
+  closeConfessor: () => set({ confessorOpen: false, voiceAwaitingUntil: null }),
   toggleConfessor: () => (get().confessorOpen ? get().closeConfessor() : get().openConfessor()),
   openSummon: (preset) => set({ summonOpen: true, summonPreset: preset ?? null }),
   closeSummon: () => set({ summonOpen: false, summonPreset: null }),
@@ -104,12 +114,13 @@ export const useUi = create<UiState>((set, get) => ({
     }),
   clearConfessorPrompt: () => set({ confessorPrompt: null }),
   exorcistFor: null,
-  askExorcist: (exorcistFor) => set({ exorcistFor, detailId: null, searchOpen: false }),
+  // The drawer stays open underneath: closing the dialog brings you back to it.
+  askExorcist: (exorcistFor) => set({ exorcistFor, searchOpen: false }),
   closeExorcist: () => set({ exorcistFor: null }),
   exorcistReturn: null,
   setExorcistReturn: (exorcistReturn) => set({ exorcistReturn }),
   claimFor: null,
-  openClaim: (claimFor) => set({ claimFor, detailId: null, searchOpen: false }),
+  openClaim: (claimFor) => set({ claimFor, searchOpen: false }),
   closeClaim: () => set({ claimFor: null }),
   certificateFor: null,
   openCertificate: (certificateFor) => set({ certificateFor, detailId: null, searchOpen: false }),

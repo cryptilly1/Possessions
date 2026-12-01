@@ -11,7 +11,7 @@ import { creatureFor } from "@/lib/presentation";
 import { useHouse } from "@/lib/repo/house-provider";
 import { useUi } from "@/lib/ui-store";
 
-/** Defeated feeders, and the money you took back. */
+/** Exorcised feeders, and the money you took back. */
 export function GraveyardRoom() {
   const { snapshot, now } = useHouse();
   const dead = defeatedFeeders(snapshot).sort((a, b) => (b.defeatedAt ?? "").localeCompare(a.defeatedAt ?? ""));
@@ -24,13 +24,14 @@ export function GraveyardRoom() {
       <EmptyState
         creature="revenant"
         title="The Graveyard is empty"
-        body="Nothing has been defeated yet. When you exorcise a feeder it rests here, with the money you recovered."
+        body="Nothing has been exorcised yet. When you exorcise a feeder it rests here, with the money you recovered."
       />
     );
   }
 
   return (
     <div className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-2">
       <Card className="border-ecto/40 glow-ecto">
         <CardContent>
           <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-muted-foreground">Recovered so far</p>
@@ -50,7 +51,7 @@ export function GraveyardRoom() {
           <p className="text-xs text-muted-foreground">
             {claims.paid.length
               ? `Refunds, repairs and replacements that actually came back, from ${claims.paid.length} claim${claims.paid.length === 1 ? "" : "s"}.`
-              : "Nothing yet. Open a claim packet from a ward or a curse, and record what comes back."}
+              : "Nothing yet. Open a claim packet from a ward or a hex, and record what comes back."}
             {claims.filedCount ? ` ${claims.filedCount} filed and waiting.` : ""}
           </p>
           {claims.paid.length > 0 && (
@@ -71,20 +72,21 @@ export function GraveyardRoom() {
           )}
         </CardContent>
       </Card>
+      </div>
       <ul className="grid gap-3">
         {dead.map((f: Feeder) => {
           const c = creatureFor(f, now, snapshot);
           return (
             <li key={f.id}>
-              <Card data-testid={`grave-${f.id}`}>
+              <Card id={f.id} data-testid={`grave-${f.id}`}>
                 <CardContent className="flex flex-wrap items-center gap-4">
                   <Creature kind={c.kind} state="defeated" className="size-14" animate={false} />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-muted-foreground">Defeated</p>
+                    <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-muted-foreground">Exorcised</p>
                     <h3 className="font-display text-lg tracking-wide">{f.name}</h3>
                     <p className="text-sm text-muted-foreground">
                       Fed for {monthsActive(f, now)} months, {formatMoney(lifetimeSpend(f, now), f.currency)} consumed
-                      {f.defeatedAt ? ` · defeated ${formatDate(f.defeatedAt)}` : ""}
+                      {f.defeatedAt ? ` · exorcised ${formatDate(f.defeatedAt)}` : ""}
                     </p>
                   </div>
                   <div className="ml-auto flex flex-col items-end gap-2 max-sm:w-full max-sm:flex-row max-sm:items-center max-sm:justify-between">

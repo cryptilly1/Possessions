@@ -6,6 +6,7 @@ export function PageHeader({
   description,
   actions,
   className,
+  sticky = true,
 }: {
   title: string;
   /** Plain-language meaning of the metaphor, so the theme never costs clarity. */
@@ -13,9 +14,17 @@ export function PageHeader({
   description?: React.ReactNode;
   actions?: React.ReactNode;
   className?: string;
+  /** The title and description stay put while the page scrolls. The House scrolls as one piece. */
+  sticky?: boolean;
 }) {
   return (
-    <div className={cn("mb-6 flex flex-wrap items-end justify-between gap-3", className)}>
+    <div
+      className={cn(
+        "mb-6 flex flex-wrap items-end justify-between gap-3",
+        sticky && "page-header-sticky -mx-4 -mt-6 px-4 pt-6 pb-3 md:-mx-8 md:px-8",
+        className,
+      )}
+    >
       <div>
         {kicker && <p className="mb-1 text-[0.7rem] font-medium uppercase tracking-[0.22em] text-muted-foreground">{kicker}</p>}
         <h1 className="font-display text-3xl font-semibold tracking-wide">{title}</h1>

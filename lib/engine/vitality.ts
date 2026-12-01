@@ -46,7 +46,7 @@ export function vitality(s: HouseSnapshot, now: Date): Vitality {
   const penalties = [
     { reason: "Dormant feeders drink your money", points: Math.min(35, Math.round(dormantShare * 35)) },
     { reason: "Wards weakening or broken", points: Math.min(25, weakening * 8 + broken * 4) },
-    { reason: "Active curses", points: Math.min(30, activeCurses * 15) },
+    { reason: "Active hexes", points: Math.min(30, activeCurses * 15) },
     { reason: "Price mutations", points: Math.min(10, mutations * 5) },
     { reason: "Lapsed licenses", points: Math.min(10, expiredLicenses * 10) },
   ].filter((p) => p.points > 0);

@@ -4,9 +4,10 @@ import Link from "next/link";
 import * as React from "react";
 import { ArrowLeft } from "lucide-react";
 import { PracticeExorcism } from "@/components/exorcist/practice-exorcism";
+import { FillPage } from "@/components/shared/fill-page";
 import { RiteCard } from "@/components/rites/rite-card";
 import { PageHeader } from "@/components/shared/page-header";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import type { RiteStatus } from "@/lib/domain/types";
 import { useHouse } from "@/lib/repo/house-provider";
 import { cn } from "@/lib/utils";
@@ -23,56 +24,51 @@ export default function RitesPage() {
   const [showRejected, setShowRejected] = React.useState(false);
   const rejected = snapshot.rites.filter((r) => r.status === "rejected");
 
+  const columns = showRejected ? [...COLUMNS, { status: "rejected" as RiteStatus, title: "Rejected", hint: "Turned down. You can reconsider." }] : COLUMNS;
   return (
-    <>
+    <FillPage>
       <PageHeader
         kicker="Human-gated actions"
         title="Rites board"
         description="Agents propose and prepare. High-risk rites, like executing an exorcism or submitting a claim, stay locked until you complete them."
         actions={
-          <Link href="/dungeon" className={cn(buttonVariants({ variant: "outline" }))}>
-            <ArrowLeft /> The Dungeon
-          </Link>
+          <>
+            {rejected.length > 0 && (
+              <Button variant="ghost" size="sm" onClick={() => setShowRejected((v) => !v)} aria-pressed={showRejected}>
+                Rejected ({rejected.length})
+              </Button>
+            )}
+            <Link href="/dungeon" className={cn(buttonVariants({ variant: "outline" }))}>
+              <ArrowLeft /> The Dungeon
+            </Link>
+          </>
         }
       />
-
-      <div className="mb-6">
+      <div className="mb-4 shrink-0">
         <PracticeExorcism />
       </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {COLUMNS.map((col) => {
+      {/* Only the cards move. Each column scrolls on its own on a wide screen; narrower, the board scrolls as one. */}
+      <div className={cn("grid gap-4 md:min-h-0 md:flex-1 md:grid-cols-2 md:overflow-y-auto xl:overflow-visible", showRejected ? "xl:grid-cols-5" : "xl:grid-cols-4")}>
+        {columns.map((col) => {
           const items = snapshot.rites.filter((r) => r.status === col.status);
           return (
-            <section key={col.status} aria-label={col.title} className="space-y-3" data-testid={`column-${col.status}`}>
-              <div>
+            <section key={col.status} aria-label={col.title} className="flex flex-col gap-3 xl:min-h-0" data-testid={`column-${col.status}`}>
+              <div className="shrink-0">
                 <h2 className="text-xs font-semibold uppercase tracking-[0.22em]">
                   {col.title} <span className="tabular-nums text-muted-foreground">({items.length})</span>
                 </h2>
                 <p className="text-xs text-muted-foreground">{col.hint}</p>
               </div>
-              {items.length === 0 && <p className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">Empty</p>}
-              {items.map((r) => (
-                <RiteCard key={r.id} rite={r} />
-              ))}
+              <div className="space-y-3 xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:overscroll-contain xl:pb-24 xl:pr-1 rites-column">
+                {items.length === 0 && <p className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">Empty</p>}
+                {items.map((r) => (
+                  <RiteCard key={r.id} rite={r} />
+                ))}
+              </div>
             </section>
           );
         })}
       </div>
-
-      {rejected.length > 0 && (
-        <section className="mt-8 space-y-3">
-          <button type="button" className="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground underline-offset-2 hover:underline" onClick={() => setShowRejected((s) => !s)} aria-expanded={showRejected}>
-            Rejected ({rejected.length})
-          </button>
-          {showRejected && (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              {rejected.map((r) => (
-                <RiteCard key={r.id} rite={r} />
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-    </>
+    </FillPage>
   );
 }

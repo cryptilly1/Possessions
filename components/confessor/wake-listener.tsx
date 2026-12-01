@@ -9,38 +9,47 @@ import { useUi } from "@/lib/ui-store";
 import { conversationTurn, friendlyMicError, listen, parseWake, transcribe } from "@/lib/voice/listen";
 import { mirrorIsSpeaking } from "./voice";
 
-/** How long after "Mirror, mirror" the next phrase counts as the question. */
-const AWAKE_MS = 9000;
+/** After "Mirror, mirror" alone, how long the mic waits for the question before it stops, for privacy. */
+export const AWAIT_MS = 8000;
 
 /**
  * "Mirror, mirror (on the wall)" opens the Confessor and asks whatever follows.
  * Off until the person turns it on. While on, each short phrase is sent to the server to be transcribed;
  * anything that is not addressed to the mirror is dropped there and then.
  *
- * Once the mirror is open, it keeps listening: every phrase is a question, no wake words needed, until
- * the mirror closes ("That's all" closes it, "Stop listening" turns the ear off). It never listens while
- * an answer is being written or read aloud, so it cannot take its own voice for a question.
+ * Said alone, "Mirror, mirror" opens the mirror and waits for one question, shown as "Listening…" in the
+ * mirror's input. After that question, or after a few silent seconds, the mirror stops listening: the next
+ * question needs the mic button or another "Mirror, mirror". The ear itself keeps listening for the wake words.
  */
 export function WakeListener() {
   const on = useUi((s) => s.wakeOn);
   const setOn = useUi((s) => s.setWakeOn);
+  const awaitingUntil = useUi((s) => s.voiceAwaitingUntil);
   const [level, setLevel] = React.useState(0);
   const [hearing, setHearing] = React.useState(false);
+
+  // A summoned mirror that hears nothing stops listening on its own.
+  React.useEffect(() => {
+    if (!awaitingUntil) return;
+    const t = window.setTimeout(() => {
+      if (useUi.getState().voiceAwaitingUntil === awaitingUntil) useUi.getState().setVoiceAwaiting(null);
+    }, Math.max(0, awaitingUntil - Date.now()));
+    return () => window.clearTimeout(t);
+  }, [awaitingUntil]);
 
   React.useEffect(() => {
     if (!on) return;
     let halt: (() => void) | null = null;
     let cancelled = false;
-    let awakeUntil = 0;
     let inFlight = false;
     const ask = (q: string) => {
-      // The whisper marks the mirror waking. In an open conversation it would only get in the way.
       if (!useUi.getState().confessorOpen) play("whisper", { volume: 0.25, duration: 1.2, reverb: 0.6 });
       useUi.getState().openConfessor(q || undefined);
     };
-    /** The mirror is open and free to hear the next question. */
-    const conversing = () => useUi.getState().confessorOpen;
-    const mirrorTalking = () => useUi.getState().confessorBusy || mirrorIsSpeaking();
+    const awaiting = () => {
+      const st = useUi.getState();
+      return !!st.voiceAwaitingUntil && Date.now() < st.voiceAwaitingUntil && st.confessorOpen;
+    };
     void listen({
       silenceMs: 900,
       maxMs: 12_000,
@@ -50,37 +59,28 @@ export function WakeListener() {
       onSegment: async (seg) => {
         // Long speech is conversation in the room, not a question for the mirror. Skip it and save the call.
         if (seg.ms > 12_000 || inFlight) return;
-        if (conversing() && mirrorTalking()) return;
+        // The mirror's own mic is recording, or the mirror is talking: this phrase is not for the ear.
+        const st = useUi.getState();
+        if (st.dictating || (st.confessorOpen && (st.confessorBusy || mirrorIsSpeaking()))) return;
         inFlight = true;
         try {
           const text = await transcribe(seg.blob);
-          // An answer may have started while this phrase was being read. Its question was already asked.
-          if (conversing() && mirrorTalking()) return;
           const asked = parseWake(text);
-          if (asked === null && conversing()) {
-            const turn = conversationTurn(text);
-            if (turn.kind === "ask") ask(turn.text);
-            else if (turn.kind === "farewell") {
-              useUi.getState().closeConfessor();
-              toast("The mirror goes still.", { description: "Say “Mirror, mirror” when you need it again." });
-            } else if (turn.kind === "stop") {
-              useUi.getState().closeConfessor();
-              setOn(false);
-              toast("The mirror stopped listening.");
+          if (asked !== null) {
+            if (asked) {
+              useUi.getState().setVoiceAwaiting(null);
+              ask(asked);
+            } else {
+              ask("");
+              useUi.getState().setVoiceAwaiting(Date.now() + AWAIT_MS);
             }
             return;
           }
-          if (asked !== null) {
-            if (asked) ask(asked);
-            else {
-              awakeUntil = Date.now() + AWAKE_MS;
-              ask("");
-              toast("The mirror is listening…", { description: "Ask away. It keeps listening until you close it, or say “That's all”." });
-            }
-          } else if (Date.now() < awakeUntil && text.trim()) {
-            awakeUntil = 0;
-            ask(text.trim());
-          }
+          if (!awaiting()) return; // not addressed to the mirror
+          const turn = conversationTurn(text);
+          if (turn.kind === "ignore") return; // a cough or a stray word: keep waiting for the question
+          useUi.getState().setVoiceAwaiting(null);
+          if (turn.kind === "ask") ask(turn.text);
         } catch {
           // A missed phrase is not worth an error. Keep listening.
         } finally {
@@ -101,6 +101,7 @@ export function WakeListener() {
       halt?.();
       setLevel(0);
       setHearing(false);
+      useUi.getState().setVoiceAwaiting(null);
     };
   }, [on, setOn]);
 
@@ -110,7 +111,7 @@ export function WakeListener() {
       size="icon"
       aria-pressed={on}
       aria-label={on ? "Stop listening for “Mirror, mirror”" : "Listen for “Mirror, mirror”"}
-      title={on ? "Listening for “Mirror, mirror”. While the mirror is open, just speak. Click to stop." : "Say “Mirror, mirror” to ask the Confessor"}
+      title={on ? "Listening for “Mirror, mirror”. Click to stop." : "Say “Mirror, mirror” to ask the Confessor"}
       onClick={() => setOn(!on)}
       className="relative"
       data-testid="wake-toggle"

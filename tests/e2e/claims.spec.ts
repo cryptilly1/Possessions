@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 const state = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("possession.house.v1")!));
 
 test("a recall becomes a claim packet, is filed, pays out, lifts the curse, and the money shows in the Graveyard", async ({ page }) => {
-  await page.goto("/curses");
+  await page.goto("/hexes");
   await page.getByTestId("claim-curse_24122_ward_toshiba").click();
 
   const packet = page.getByTestId("claim-packet");

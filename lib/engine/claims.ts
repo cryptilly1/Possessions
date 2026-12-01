@@ -100,7 +100,7 @@ export function claimPacket(s: HouseSnapshot, possessionId: string, now: Date): 
       curse.remedy ?? "Follow the manufacturer's recall instructions.",
       curse.url ? "Use the official notice for the right contact details, not a search result." : "Contact the manufacturer through its official website.",
       "Send this packet. Write down any case number and mark the claim filed here.",
-      "When the remedy arrives, record what came back and lift the curse.",
+      "When the remedy arrives, record what came back and lift the hex.",
     );
     if (curse.url) official = { label: "Official recall notice (cpsc.gov)", url: curse.url };
   } else if (ward) {

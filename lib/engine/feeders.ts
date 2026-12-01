@@ -167,7 +167,7 @@ export const BADGE_LABEL: Record<FeederBadge, string> = {
   USAGE_UNKNOWN: "CAN'T TELL IF YOU USE IT",
   RITUAL_SOON: "RENEWAL RITUAL SOON",
   FEEDING: "FEEDING",
-  DEFEATED: "DEFEATED",
+  DEFEATED: "EXORCISED",
 };
 
 export function feederBadges(f: Feeder, now: Date, ctx: UsageContext): FeederBadge[] {

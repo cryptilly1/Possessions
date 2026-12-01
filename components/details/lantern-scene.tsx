@@ -1,8 +1,9 @@
 "use client";
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { Group, PointLight } from "three";
+import { makeSoftBlobTexture } from "@/lib/three/textures";
 import { Pumpkins } from "@/components/three/Pumpkins";
 import type { Omen } from "./drawer-omen";
 
@@ -24,6 +25,8 @@ function Ledge({ omen, reducedMotion }: { omen: Omen; reducedMotion: boolean }) 
     ],
     [],
   );
+  const shadow = useMemo(() => makeSoftBlobTexture(), []);
+  useEffect(() => () => shadow.dispose(), [shadow]);
   useFrame(({ clock }) => {
     if (reducedMotion) return;
     const t = clock.elapsedTime;
@@ -35,15 +38,15 @@ function Ledge({ omen, reducedMotion }: { omen: Omen; reducedMotion: boolean }) 
   });
   return (
     <>
-      <color attach="background" args={["#08060a"]} />
-      <fog attach="fog" args={["#08060a", 4, 9]} />
       <ambientLight intensity={0.12} />
       <pointLight ref={light} position={[0, 0.8, 1.4]} color={mood.light} intensity={6} distance={6} decay={1.6} />
-      {/* A worn stone ledge for them to sit on. */}
-      <mesh position={[0, -0.06, 0]}>
-        <boxGeometry args={[5.6, 0.12, 1.4]} />
-        <meshStandardMaterial color="#1c1820" roughness={1} />
-      </mesh>
+      {/* No ledge: each lantern sits in its own soft pool of shadow, so the drawer flows straight into them. */}
+      {pumpkins.map((p, i) => (
+        <mesh key={i} position={[p.x, 0.005, p.z]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[1.3 * p.scale, 0.9 * p.scale]} />
+          <meshBasicMaterial map={shadow} color="#000000" transparent opacity={0.8} depthWrite={false} />
+        </mesh>
+      ))}
       <group ref={row}>
         <Pumpkins pumpkins={pumpkins} reducedMotion={reducedMotion} faceColor={mood.face} glowColor={mood.glow} flicker={mood.flicker} glowSize={1.6} />
       </group>
@@ -54,7 +57,7 @@ function Ledge({ omen, reducedMotion }: { omen: Omen; reducedMotion: boolean }) 
 /** Jack-o'-lanterns at the foot of the drawer. Their faces say how the House feels about this possession. */
 export default function LanternScene({ omen, reducedMotion }: { omen: Omen; reducedMotion: boolean }) {
   return (
-    <Canvas aria-hidden camera={{ position: [0, 0.75, 3.1], fov: 38 }} dpr={[1, 1.5]} frameloop={reducedMotion ? "demand" : "always"} gl={{ antialias: true }}>
+    <Canvas aria-hidden camera={{ position: [0, 0.75, 3.1], fov: 38 }} dpr={[1, 1.5]} frameloop={reducedMotion ? "demand" : "always"} gl={{ antialias: true, alpha: true }}>
       <Ledge omen={omen} reducedMotion={reducedMotion} />
     </Canvas>
   );

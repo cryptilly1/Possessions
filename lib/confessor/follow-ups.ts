@@ -41,7 +41,7 @@ export function followUps({ tools, asked, snapshot, now }: { tools: string[]; as
         out.push({ kind: "answer", label: `I still use ${short(f.name)}`, op: { type: "usage.report", id: f.id, answer: "used" }, done: `Noted: you still use ${short(f.name)}. It stays alive.` });
         out.push({ kind: "answer", label: `I haven't used ${short(f.name)}`, op: { type: "usage.report", id: f.id, answer: "unused" }, done: `Noted: ${short(f.name)} is idle. The Dungeon can prepare its exorcism.` });
       } else {
-        out.push({ kind: "go", label: `Exorcise ${short(f.name)}`, href: "/dungeon/rites" });
+        out.push({ kind: "go", label: `Exorcise ${short(f.name)}`, href: `/dungeon/rites#rite:exorcise:${f.id}` });
       }
     }
     out.push({ kind: "go", label: "Open the Feeding Room", href: "/dungeon?room=feeding" });
@@ -58,8 +58,8 @@ export function followUps({ tools, asked, snapshot, now }: { tools: string[]; as
     out.push({ kind: "go", label: "Open Wards", href: "/wards" });
     out.push({ kind: "go", label: "Prepare a renewal packet", href: "/dungeon/rites" });
   }
-  if (may("curses") && (has("curses") || /recall|curse|unsafe|hazard/.test(q))) {
-    out.push({ kind: "go", label: "Open Curses", href: "/curses" });
+  if (may("curses") && (has("curses") || /recall|curse|hex|unsafe|hazard/.test(q))) {
+    out.push({ kind: "go", label: "Open Hexes", href: "/hexes" });
     out.push({ kind: "ask", label: "What should I do about it?", text: "What should I do about the recalled item?" });
   }
   if (out.length === 0) {

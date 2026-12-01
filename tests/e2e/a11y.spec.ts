@@ -9,7 +9,7 @@ const PAGES = [
   "/house",
   "/feeders",
   "/wards",
-  "/curses",
+  "/hexes",
   "/evidence",
   "/rituals",
   "/graveyard",
@@ -63,7 +63,7 @@ test("no automated accessibility violations in the open overlays", async ({ page
   await audit(page, "[data-testid=confessor-dock]");
   await page.keyboard.press("Escape");
 
-  await page.goto("/curses");
+  await page.goto("/hexes");
   await page.getByTestId("claim-curse_24122_ward_toshiba").click();
   await expect(page.getByTestId("claim-packet")).toBeVisible();
   await audit(page, "[data-testid=claim-packet]");

@@ -47,7 +47,7 @@ export function DrawerOmen({ omen }: { omen: Omen }) {
     () => false,
   );
   return (
-    <footer className="drawer-omen relative h-40 shrink-0 overflow-hidden border-t border-border" data-omen={omen} data-testid="drawer-omen">
+    <footer className="drawer-omen relative h-40 shrink-0 overflow-hidden" data-omen={omen} data-testid="drawer-omen">
       <div aria-hidden className="drawer-omen-glow" />
       {has3d && !failed && (
         <div aria-hidden className="absolute inset-0">

@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   body.set("response_format", "json");
   body.set("temperature", "0");
   // Names the model will hear often, so it spells them the House's way.
-  body.set("prompt", "Mirror, mirror on the wall. Possession, the House, feeders, wards, curses, rituals, exorcise, Dungeon, Confessor.");
+  body.set("prompt", "Mirror, mirror on the wall. Possession, the House, feeders, wards, hexes, rituals, exorcise, Dungeon, Confessor.");
 
   try {
     const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {

@@ -7,7 +7,7 @@ type Scene = "graveyard" | "house" | "curses" | "fog";
 function sceneFor(pathname: string): Scene | null {
   if (pathname === "/graveyard" || pathname.startsWith("/graveyard/")) return "graveyard";
   if (pathname === "/house") return "house";
-  if (pathname === "/curses") return "curses";
+  if (pathname === "/hexes") return "curses";
   // The Dungeon is its own world and draws its own rooms.
   if (pathname === "/dungeon" || pathname.startsWith("/dungeon/")) return null;
   return "fog";
@@ -106,17 +106,7 @@ function GraveyardScene() {
 function HouseScene() {
   return (
     <div className="scenery scenery-house" data-testid="scenery-house" aria-hidden>
-      <div className="moon" />
-      <svg viewBox="0 0 300 200" className="scenery-branch" focusable="false">
-        <g stroke="#05040a" strokeWidth="5" strokeLinecap="round" fill="none">
-          <path d="M300 30 C250 40 200 60 150 100 M210 55 L170 20 M170 82 L130 70 M150 100 L110 130 M185 70 L215 100" />
-        </g>
-        <g fill="#05040a">
-          <ellipse cx="205" cy="52" rx="10" ry="7" />
-          <path d="M214 49 l12 3 l-12 3 Z" />
-          <circle cx="198" cy="48" r="5" />
-        </g>
-      </svg>
+      {/* The moon and its branch now sit at the top of the House page itself (HouseMoon), so they scroll away. */}
       <FogBank />
     </div>
   );

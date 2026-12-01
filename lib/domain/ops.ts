@@ -471,7 +471,7 @@ export function applyOp(s: HouseSnapshot, op: HouseOp, ctx: OpContext = defaultC
         const lifted = s.curses.filter((c) => c.possessionId === rite.possessionId && c.status === "active");
         if (lifted.length) {
           curses = s.curses.map((c) => (lifted.includes(c) ? { ...c, status: "resolved" as const } : c));
-          activity = log({ ...s, activity }, ctx, "curse", `The curse on ${name} was lifted. The remedy arrived.`, rite.possessionId);
+          activity = log({ ...s, activity }, ctx, "curse", `The hex on ${name} was lifted. The remedy arrived.`, rite.possessionId);
         }
       }
       return done({ ...s, rites: s.rites.map((r) => (r.id === rite.id ? { ...r, claim: next } : r)), curses, activity });

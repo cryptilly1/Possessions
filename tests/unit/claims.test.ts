@@ -70,7 +70,7 @@ describe("a claim's life: filed, then paid or denied", () => {
     expect(recallRite(r.snapshot).claim).toMatchObject({ status: "paid", reference: "DYN-55102", paidAt: NOW.toISOString() });
     expect(r.snapshot.curses[0].status).toBe("resolved");
     expect(r.snapshot.activity[1].text).toBe("The claim on Toshiba Satellite laptop paid out: a replacement worth $49.99.");
-    expect(r.snapshot.activity[0].text).toContain("The curse on Toshiba Satellite laptop was lifted");
+    expect(r.snapshot.activity[0].text).toContain("The hex on Toshiba Satellite laptop was lifted");
 
     const t = claimTotals(r.snapshot);
     expect(t.paidMinor).toBe(4999);

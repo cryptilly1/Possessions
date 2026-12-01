@@ -36,7 +36,7 @@ export const PAGES = {
   house: "/house",
   feeders: "/feeders",
   wards: "/wards",
-  curses: "/curses",
+  curses: "/hexes",
   evidence: "/evidence",
   rituals: "/rituals",
   graveyard: "/graveyard",
@@ -237,7 +237,7 @@ export const TOOLS = {
 
   curses: def({
     name: "curses",
-    description: "Active safety-recall curses matched to owned objects, with hazard and remedy.",
+    description: "Active hexes: safety recalls matched to owned objects, with hazard and remedy.",
     inputSchema: z.object({}),
     categories: ["curses"],
     run: (_i, { snapshot: s }) => {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import * as React from "react";
 import { BellRing, Check, Clock, LayoutGrid, List } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
+import { FillPage, FillScroll } from "@/components/shared/fill-page";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -54,7 +55,7 @@ export default function RitualsPage() {
   const Card_ = ({ r }: { r: Ritual }) => {
     const w = when(r, now);
     return (
-      <Card data-testid={`ritual-${r.id}`}>
+      <Card id={r.id} data-testid={`ritual-${r.id}`}>
         <CardContent className="flex flex-wrap items-center gap-3">
           <BellRing className={cn("size-5 shrink-0", w.tone)} />
           <div className="min-w-0 flex-1">
@@ -97,7 +98,7 @@ export default function RitualsPage() {
   ];
 
   return (
-    <>
+    <FillPage>
       <PageHeader
         kicker="Renewals and reminders"
         title="Rituals"
@@ -114,7 +115,7 @@ export default function RitualsPage() {
         }
       />
 
-      <Tabs value={filter} onValueChange={(v) => setFilter(v as RitualFilter)} className="mb-4">
+      <Tabs value={filter} onValueChange={(v) => setFilter(v as RitualFilter)} className="mb-4 shrink-0">
         <TabsList className="flex-wrap">
           {FILTERS.map((f) => (
             <TabsTrigger key={f.value} value={f.value}>
@@ -124,6 +125,7 @@ export default function RitualsPage() {
         </TabsList>
       </Tabs>
 
+      <FillScroll>
       {shown.length === 0 ? (
         <EmptyState creature="specter" title="No rituals pending" body="No omens match this filter. Anything you snooze returns when its time is up." />
       ) : view === "list" ? (
@@ -148,6 +150,7 @@ export default function RitualsPage() {
           ))}
         </div>
       )}
-    </>
+      </FillScroll>
+    </FillPage>
   );
 }

@@ -83,7 +83,7 @@ export function AlertsPanel() {
         <ul className="space-y-3">
           {shown.map((a) => (
             <li key={a.id}>
-              <Card className={cn("border-l-4", SEV_TONE[a.severity], a.severity === "severe" && "blood-drip relative overflow-visible")} data-testid={`alert-${a.id}`}>
+              <Card className={cn("border-l-4", SEV_TONE[a.severity], a.severity === "severe" && "blood-drip relative overflow-visible")} id={a.id} data-testid={`alert-${a.id}`}>
                 {a.severity === "severe" && (
                   <span aria-hidden className="drips">
                     <span style={{ left: "12%", animationDelay: "0.4s" }} />

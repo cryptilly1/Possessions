@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
 import { computeRituals, filterRituals } from "@/lib/engine";
-import { cue, play } from "@/lib/haunt/audio";
+import { cue, play, preload, unlock, whenLoaded } from "@/lib/haunt/audio";
 import { hauntEnabled, useHaunt } from "@/lib/haunt/store";
 import { useHouse, useIntel } from "@/lib/repo/house-provider";
 import { Apparition } from "./apparition";
@@ -38,7 +38,8 @@ export function HouseMoods() {
   const automated = useHaunt((s) => s.automated);
   const jumpscare = useHaunt((s) => s.jumpscare);
   const enabled = hauntEnabled({ ready, level, reduced, automated });
-  const [glimpse, setGlimpse] = React.useState(false);
+  // "armed": mounted but invisible while you are away, so the face is ready the instant you return.
+  const [glimpse, setGlimpse] = React.useState<"off" | "armed" | "show">("off");
   const [lightsOut, setLightsOut] = React.useState(false);
   const [lantern, setLantern] = React.useState({ x: 0, y: 0 });
 
@@ -50,7 +51,9 @@ export function HouseMoods() {
   }, [enabled, vitality.score]);
 
   // 15. Three knocks when a ritual is overdue. Once a visit, with the way to answer it.
-  const overdue = React.useMemo(() => filterRituals(computeRituals(snapshot, now), "overdue", now).length, [snapshot, now]);
+  const overdueList = React.useMemo(() => filterRituals(computeRituals(snapshot, now), "overdue", now), [snapshot, now]);
+  const overdue = overdueList.length;
+  const firstOverdue = overdueList[0]?.id;
   React.useEffect(() => {
     if (!enabled || overdue === 0) return;
     const t = window.setTimeout(() => {
@@ -58,15 +61,15 @@ export function HouseMoods() {
       cue.knocks();
       toast("Something knocks.", {
         description: `${overdue} ritual${overdue === 1 ? " is" : "s are"} overdue. It will not stop until you answer.`,
-        action: { label: "Answer the door", onClick: () => router.push("/rituals") },
+        action: { label: "Answer the door", onClick: () => router.push(firstOverdue ? `/rituals#${firstOverdue}` : "/rituals") },
       });
     }, 7000);
     return () => window.clearTimeout(t);
-  }, [enabled, overdue, router]);
+  }, [enabled, overdue, firstOverdue, router]);
 
   // 5. Opening the Curses with a live recall: the face, then what to do about it.
   React.useEffect(() => {
-    if (!enabled || pathname !== "/curses") return;
+    if (!enabled || pathname !== "/hexes") return;
     const curse = snapshot.curses.find((c) => c.status === "active");
     if (!curse) return;
     const owner = snapshot.possessions.find((p) => p.id === curse.possessionId);
@@ -74,9 +77,9 @@ export function HouseMoods() {
       if (busy() || !ONCE("possession:curse-scared")) return;
       jumpscare({
         reason: "curse",
-        title: `Your ${owner?.name ?? "possession"} is cursed.`,
+        title: `Your ${owner?.name ?? "possession"} is hexed.`,
         body: `${curse.title}. ${curse.remedy ?? curse.hazard}`,
-        action: { label: "Show me the remedy" },
+        action: { label: "Show me the remedy", href: `/hexes#${curse.id}` },
       });
     }, 1600);
     return () => window.clearTimeout(t);
@@ -126,12 +129,18 @@ export function HouseMoods() {
     const original = { title: document.title, icon: icon?.href };
     let leftAt = 0;
     let shown = 0;
-    const onVis = () => {
+    let hide = 0;
+    const onVis = async () => {
       if (document.visibilityState === "hidden") {
         leftAt = Date.now();
         original.title = document.title;
         document.title = "Come back…";
         if (icon) icon.href = EYE_ICON;
+        if (shown < 2) {
+          // Ready before you return: the face's shader compiles out of sight, and its sounds load.
+          setGlimpse("armed");
+          preload(["impact", "moan"]);
+        }
         return;
       }
       document.title = original.title;
@@ -139,10 +148,16 @@ export function HouseMoods() {
       const away = Date.now() - leftAt;
       if (leftAt && away > 4000 && shown < 2 && !busy() && !useHaunt.getState().scare && (shown === 0 || Math.random() < 0.4)) {
         shown++;
-        setGlimpse(true);
+        // The audio wakes with the tab. Wait until it and the sounds are ready, so the face and the sound hit together.
+        unlock();
+        await Promise.race([whenLoaded(["impact", "moan"]), new Promise((r) => window.setTimeout(r, 1200))]);
+        await new Promise((r) => window.setTimeout(r, 250));
+        if (document.visibilityState !== "visible") return setGlimpse("off");
+        setGlimpse("show");
         cue.glimpse();
-        window.setTimeout(() => setGlimpse(false), 340);
-      }
+        window.clearTimeout(hide);
+        hide = window.setTimeout(() => setGlimpse("off"), 950);
+      } else setGlimpse("off");
     };
     document.addEventListener("visibilitychange", onVis);
     return () => {
@@ -215,8 +230,8 @@ export function HouseMoods() {
 
   return (
     <>
-      {glimpse && (
-        <div aria-hidden className="mood-glimpse" data-testid="mood-glimpse">
+      {glimpse !== "off" && (
+        <div aria-hidden className="mood-glimpse" data-state={glimpse} data-testid={glimpse === "show" ? "mood-glimpse" : undefined}>
           <Apparition width={260} height={300} className="h-full w-full" />
         </div>
       )}

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { useUi } from "@/lib/ui-store";
 import { friendlyMicError, listen, stripWake, transcribe } from "@/lib/voice/listen";
 
 /** Voice works wherever the page can record: every modern browser on https or localhost. */
@@ -25,6 +26,7 @@ export function useDictation(onText: (text: string, final: boolean) => void) {
     stopRef.current?.();
     stopRef.current = null;
     setListening(false);
+    useUi.getState().setDictating(false);
   }, []);
   const start = React.useCallback(async () => {
     setError(null);
@@ -36,6 +38,7 @@ export function useDictation(onText: (text: string, final: boolean) => void) {
           stopRef.current?.();
           stopRef.current = null;
           setListening(false);
+          useUi.getState().setDictating(false);
           setTranscribing(true);
           try {
             const text = stripWake(await transcribe(seg.blob));
@@ -50,9 +53,11 @@ export function useDictation(onText: (text: string, final: boolean) => void) {
       });
       stopRef.current = halt;
       setListening(true);
+      useUi.getState().setDictating(true);
     } catch (e) {
       setError(friendlyMicError(e));
       setListening(false);
+      useUi.getState().setDictating(false);
     }
   }, []);
   React.useEffect(() => () => stopRef.current?.(), []);

@@ -232,7 +232,7 @@ export const CREATURE_LORE: Record<CreatureKind, { name: string; lore: string }>
   revenant: { name: "Revenant", lore: "Keeps coming back from the grave, renewal after renewal." },
   shade: { name: "Shade", lore: "A shadow with no story yet." },
   sentinel: { name: "Sentinel", lore: "A ward. It stands guard until its time runs out." },
-  hex: { name: "Hexed Skull", lore: "A recalled object. The curse is real." },
+  hex: { name: "Hexed Skull", lore: "A recalled object. The hex is real." },
   seal: { name: "Seal", lore: "A license or identity that must be renewed before it fades." },
   relic: { name: "Relic", lore: "A document that proves you were promised something." },
 };

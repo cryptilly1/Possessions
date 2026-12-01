@@ -14,7 +14,7 @@ const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: { default: "Possession", template: "%s · Possession" },
   description:
-    "A haunted intelligence system for everything that quietly drains your money or leaves you exposed. Subscriptions are parasites. Warranties are wards. Recalls are curses. You exorcise what should not survive.",
+    "A haunted intelligence system for everything that quietly drains your money or leaves you exposed. Subscriptions are feeders. Warranties are wards. Recalls are hexes. You exorcise what should not survive.",
 };
 
 export const viewport: Viewport = {

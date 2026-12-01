@@ -21,15 +21,15 @@ export default function CursesPage() {
     <>
       <PageHeader
         kicker="Product recalls matched to your things"
-        title="Curses"
-        description="Curses are never created by hand. The Dungeon matches official safety recalls against what you own."
+        title="Hexes"
+        description="Hexes are never created by hand. The Dungeon matches official safety recalls against what you own."
         actions={<CurseScanner />}
       />
 
       {active.length === 0 ? (
         <EmptyState
           creature="hex"
-          title="No curses detected"
+          title="No hexes detected"
           body="Nothing you own matches a recall. Add model and brand details to your wards so the Dungeon can check them."
         />
       ) : (
@@ -40,9 +40,9 @@ export default function CursesPage() {
               <li key={c.id} id={c.id}>
                 <Card className="border-spectre/40 glow-spectre target:border-spectre">
                   <CardContent className="flex flex-wrap items-start gap-4">
-                    <Creature kind="hex" state="cursed" className="size-16" title="Cursed object" />
+                    <Creature kind="hex" state="cursed" className="size-16" title="Hexed object" />
                     <div className="min-w-0 flex-1 space-y-2">
-                      <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-spectre">Cursed object detected</p>
+                      <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-spectre">Hexed object detected</p>
                       <h2 className="font-display text-xl tracking-wide">{owner?.name ?? c.title}</h2>
                       <p className="text-sm">{c.hazard}</p>
                       {c.remedy && (
@@ -86,7 +86,7 @@ export default function CursesPage() {
 
       {past.length > 0 && (
         <section className="mt-8 space-y-2" aria-labelledby="lifted">
-          <h2 id="lifted" className="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">Lifted curses</h2>
+          <h2 id="lifted" className="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">Lifted hexes</h2>
           <ul className="divide-y divide-border rounded-lg border border-border">
             {past.map((c) => (
               <li key={c.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">

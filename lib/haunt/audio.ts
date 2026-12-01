@@ -24,6 +24,11 @@ export type SoundName =
   | "laugh";
 
 export const SOUND_KEY = "possession:sound";
+export const WIND_KEY = "possession:wind";
+/** How loud the background wind is. Everything else (bats, whispers, scares) follows the fright level. */
+export type WindLevel = "off" | "low" | "medium" | "high";
+export const WIND_LEVELS: WindLevel[] = ["off", "low", "medium", "high"];
+const WIND_GAIN: Record<WindLevel, number> = { off: 0, low: 0.45, medium: 1, high: 1.7 };
 
 export interface PlayOptions {
   volume?: number;
@@ -40,6 +45,8 @@ export interface PlayOptions {
   /** Sweep across the speakers over the clip: from one pan position to another. */
   panTo?: number;
   fadeIn?: number;
+  /** The background wind has its own volume, set from the header. */
+  bus?: "wind";
 }
 
 export interface Voice {
@@ -51,6 +58,8 @@ const SILENT: Voice = { stop: () => {} };
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let reverbIn: GainNode | null = null;
+let windBus: GainNode | null = null;
+let windLevel: WindLevel = "medium";
 const buffers = new Map<SoundName, Promise<AudioBuffer | null>>();
 let enabled = true;
 let ambient: { voices: Voice[]; timer: number | null } | null = null;
@@ -64,6 +73,26 @@ export function readSoundPref(): boolean {
   } catch {
     return true;
   }
+}
+
+export function readWindLevel(): WindLevel {
+  try {
+    const v = window.localStorage.getItem(WIND_KEY);
+    return WIND_LEVELS.includes(v as WindLevel) ? (v as WindLevel) : "medium";
+  } catch {
+    return "medium";
+  }
+}
+
+/** Only the wind gets louder or softer. Turning everything off is Sanctum's "All sound". */
+export function setWindLevel(level: WindLevel) {
+  windLevel = level;
+  try {
+    window.localStorage.setItem(WIND_KEY, level);
+  } catch {
+    // Not saved. Still applies to this visit.
+  }
+  if (windBus && ctx) windBus.gain.setTargetAtTime(WIND_GAIN[level], ctx.currentTime, 0.25);
 }
 
 export function setSoundEnabled(on: boolean) {
@@ -105,6 +134,10 @@ export function unlock(): boolean {
     conv.buffer = impulse(ctx, 3.2, 2.6);
     reverbIn = ctx.createGain();
     reverbIn.connect(conv).connect(master);
+    windLevel = readWindLevel();
+    windBus = ctx.createGain();
+    windBus.gain.value = WIND_GAIN[windLevel];
+    windBus.connect(master);
   }
   if (ctx.state === "suspended") void ctx.resume();
   return true;
@@ -120,6 +153,12 @@ function load(name: SoundName): Promise<AudioBuffer | null> {
     buffers.set(name, p);
   }
   return p;
+}
+
+/** Resolves once these sounds are decoded and ready, so a scare and its sound can start on the same frame. */
+export async function whenLoaded(names: SoundName[]): Promise<void> {
+  if (!ctx) return;
+  await Promise.all(names.map(load));
 }
 
 /** Start fetching sounds before they are needed, so the first scare lands on time. */
@@ -155,7 +194,7 @@ export function play(name: SoundName, o: PlayOptions = {}): Voice {
       gain.connect(p);
       node = p;
     }
-    node.connect(master);
+    node.connect(o.bus === "wind" && windBus ? windBus : master);
     if (o.reverb && reverbIn) {
       const send = c.createGain();
       send.gain.value = o.reverb;
@@ -462,6 +501,10 @@ export const cue = {
     play("wail", { volume: 1, rate: 1.35, reverb: 0.5, duration: 2.6, pan: -0.6, panTo: 0.6 });
   },
   /** Three knocks at the door, the last one louder. */
+  /** A soft, far-off bell: "look here". */
+  beckon() {
+    play("toll", { volume: 0.16, duration: 2.4, reverb: 0.75, rate: 1.25 });
+  },
   knocks() {
     knock(0, 0.8);
     knock(0.42, 0.85);
@@ -504,7 +547,7 @@ export const cue = {
 /** Night ambience: wind on a loop, an owl or a crow now and then. */
 export function startAmbient() {
   if (!ctx || ambient) return;
-  const wind = play("wind", { volume: 0.12, loop: true, fadeIn: 4 });
+  const wind = play("wind", { volume: 0.12, loop: true, fadeIn: 4, bus: "wind" });
   const state = { voices: [wind], timer: null as number | null };
   const next = () => {
     state.timer = window.setTimeout(

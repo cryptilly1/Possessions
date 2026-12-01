@@ -127,10 +127,27 @@ function FeederBody({ f, snapshot, now }: { f: Feeder; snapshot: HouseSnapshot; 
                 Cancellation page <ExternalLink className="size-3" />
               </a>
             )}
+            <ExtensionNote feeder={f} />
           </Block>
         );
       })()}
     </>
+  );
+}
+
+/** The Exorcist needs the browser extension to enter a real vendor's site. Say so where it matters. */
+function ExtensionNote({ feeder }: { feeder: Feeder }) {
+  const live = useUi((s) => s.extensionLive);
+  const page = grimoireFor(feeder.name, feeder.brand);
+  if (live || page?.sample) return null;
+  return (
+    <p className="mt-3 rounded-md border border-ember/35 bg-ember/10 px-3 py-2 text-xs" data-testid="drawer-extension-note">
+      Want the Exorcist to try cancelling this for you? Install the{" "}
+      <Link href="/extension" className="underline underline-offset-2">
+        Possession browser extension
+      </Link>
+      . It walks the cancel flow, names each trick, and waits for your click before the last step.
+    </p>
   );
 }
 
@@ -331,7 +348,7 @@ function DrawerBody({
 
         <TabsContent value="overview" className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5">
           {curses.length > 0 && (
-            <Block title="Curses" icon={Skull} count={curses.length}>
+            <Block title="Hexes" icon={Skull} count={curses.length}>
               <ul className="space-y-2">
                 {curses.map((x) => (
                   <li key={x.id} className="rounded-md border border-blood/50 bg-blood/10 p-3 text-sm">

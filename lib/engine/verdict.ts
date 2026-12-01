@@ -57,7 +57,7 @@ export function feederVerdict(f: Feeder, s: HouseSnapshot, now: Date): Verdict {
     return {
       ...common,
       kind: "keep",
-      headline: "DEFEATED",
+      headline: "EXORCISED",
       action: "Nothing left to do. This creature is in the Graveyard.",
       reason: f.recoveredMinor
         ? `Exorcised. ${formatMoney(f.recoveredMinor, currency)} recovered.`

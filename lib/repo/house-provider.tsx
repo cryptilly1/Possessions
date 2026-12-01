@@ -96,7 +96,7 @@ export function HouseProvider({ children, repoFactory = createRepo }: { children
         if (ev.type === "exorcism.completed") {
           // The scene plays its own sound. With motion off, the sound still marks the moment.
           if (!useFx.getState().exorcise({ possessionId: ev.possessionId, name: ev.name, recoveredMinor: ev.recoveredMinor, currency: ev.currency })) cue.exorcism();
-          toast.success(`${ev.name} defeated`, {
+          toast.success(`${ev.name} exorcised`, {
             description: `${formatMoney(ev.recoveredMinor, ev.currency)} a year recovered.`,
             action: { label: "Death certificate", onClick: () => useUi.getState().openCertificate(ev.possessionId) },
             duration: 9000,

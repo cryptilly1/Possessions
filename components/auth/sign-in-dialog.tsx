@@ -5,6 +5,7 @@ import * as React from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useUi } from "@/lib/ui-store";
 import { LoginForm } from "./login-form";
+import { BrandMark } from "@/components/art/brand-mark";
 
 /** Sign in from inside the demo House. Afterwards the page reloads into your own House. */
 export function SignInDialog() {
@@ -17,7 +18,7 @@ export function SignInDialog() {
         <DialogTitle className="sr-only">Sign in with your own account</DialogTitle>
         <DialogDescription className="sr-only">Your own House is private. The demo House stays in this browser.</DialogDescription>
         <p className="text-center font-display text-sm tracking-[0.3em] text-muted-foreground">
-          <span className="text-blood">⛧</span> POSSESSION
+          <BrandMark className="mr-1 align-[-0.2em]" /> POSSESSION
         </p>
         <React.Suspense fallback={null}>
           <LoginForm nextPath={pathname || "/house"} />

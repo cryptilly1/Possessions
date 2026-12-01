@@ -28,12 +28,12 @@ export function ActivityTimeline({ items, now, limit = 8 }: { items: Activity[];
     return <p className="text-sm text-muted-foreground">Quiet. Nothing has moved yet.</p>;
   }
   return (
-    <ol className="space-y-3">
+    <ol className="relative space-y-4 before:absolute before:bottom-2 before:left-3 before:top-2 before:w-px before:bg-border">
       {items.slice(0, limit).map((a) => {
         const Icon = ICON[a.kind] ?? Ghost;
         return (
           <li key={a.id} className="flex gap-3 text-sm">
-            <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-border bg-muted text-muted-foreground">
+            <span className="relative mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-border bg-card text-muted-foreground">
               <Icon className="size-3.5" />
             </span>
             <span className="min-w-0">

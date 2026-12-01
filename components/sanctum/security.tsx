@@ -20,7 +20,7 @@ const AI_CATEGORIES: { id: AiCategory; label: string; hint: string }[] = [
   { id: "feeders", label: "Feeders", hint: "Subscriptions, costs and renewals" },
   { id: "wards", label: "Wards", hint: "Warranties and coverage" },
   { id: "licenses", label: "Licenses and documents", hint: "Passports, permits, insurance" },
-  { id: "curses", label: "Curses", hint: "Recall matches" },
+  { id: "curses", label: "Hexes", hint: "Recall matches" },
   { id: "dungeon", label: "Dungeon signals", hint: "Vitality, alerts and the House summary" },
 ];
 
@@ -164,7 +164,7 @@ function DataControls() {
           <Download /> Export
         </Button>
       </Row>
-      <Row label="Retention cleanup" hint="Remove dismissed haunts, lifted curses, finished rites and activity older than 90 days.">
+      <Row label="Retention cleanup" hint="Remove dismissed haunts, lifted hexes, finished rites and activity older than 90 days.">
         <Button variant="outline" size="sm" onClick={() => void cleanup()}>
           Clean up
         </Button>

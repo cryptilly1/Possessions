@@ -47,8 +47,8 @@ export function summarize(p: Possession, now: Date, ctx: UsageContext): { value:
     case "feeder": {
       if (p.status === "defeated") {
         return {
-          value: p.recoveredMinor ? `${formatMoney(p.recoveredMinor, p.currency)} recovered` : "Defeated",
-          status: "DEFEATED",
+          value: p.recoveredMinor ? `${formatMoney(p.recoveredMinor, p.currency)} recovered` : "Exorcised",
+          status: "EXORCISED",
           tone: "muted",
         };
       }

@@ -110,10 +110,10 @@ export function deriveAlerts(s: HouseSnapshot, now: Date): Alert[] {
       id: `curse:${c.id}`,
       category: "safety",
       severity: "severe",
-      title: `CURSED OBJECT DETECTED: ${owner?.name ?? c.title}`,
+      title: `HEXED OBJECT DETECTED: ${owner?.name ?? c.title}`,
       body: `${c.hazard}${c.remedy ? ` Remedy: ${c.remedy}` : ""}`,
       possessionId: c.possessionId,
-      href: `/curses#${c.id}`,
+      href: `/hexes#${c.id}`,
       externalUrl: c.url,
       askPrompt: `Explain the recall on ${owner?.name ?? "my item"} and what I should do.`,
     });

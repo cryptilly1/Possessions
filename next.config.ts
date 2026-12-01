@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   // Test runs set this to keep disk use small. Everyday `npm run dev` keeps Turbopack's cache for fast restarts.
   ...(process.env.NEXT_NO_DEV_FS_CACHE === "1" ? { experimental: { turbopackFileSystemCacheForDev: false } } : {}),
+  // Recalls were called curses; they are hexes now. Old links still land.
+  async redirects() {
+    return [{ source: "/curses", destination: "/hexes", permanent: true }];
+  },
   turbopack: {
     root: process.cwd(),
     rules: {

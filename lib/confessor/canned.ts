@@ -20,7 +20,7 @@ export function matchIntent(input: string): Intent {
   const isQuestion = /\?\s*$/.test(t) || /^(what|which|how|where|when|why|do|did|does|have|has|is|are|can|could|should)\b/.test(t);
   if (cancelTarget(input)) return "cancel_guide";
   if (!isQuestion && /\bi('ve| have)?\s*(just\s+)?(bought|purchased|got|picked up|signed up for|subscribed to)\b/.test(t)) return "bought";
-  if (/\b(curse|recall|unsafe|dangerous|fire hazard)/.test(t)) return "curses";
+  if (/\b(curse|hex|recall|unsafe|dangerous|fire hazard)/.test(t)) return "curses";
   if (/\b(exorcis|cancel|waste|dormant|unused|not using|worth keeping|get rid)/.test(t)) return "exorcise";
   if (/\b(drain|draining|spend|spending|paying|costing|cost me|per month|a month|monthly)\b/.test(t) && !/ritual|renew/.test(t)) return "drain";
   if (/\b(ritual|renew|renewal|coming up|due|next \d+ days|reminder)/.test(t)) return "rituals";
@@ -130,11 +130,11 @@ export function cannedReply(input: string, snapshot: HouseSnapshot, now: Date): 
       const g = gate(r);
       if (g) return g;
       const items = r.items as { object: string; recall: string; hazard: string; remedy: string }[];
-      if (!items.length) return { intent, text: "No curses. Nothing you own matches a recall.", navigate: [go("/curses", "Open Curses")] };
+      if (!items.length) return { intent, text: "No hexes. Nothing you own matches a recall.", navigate: [go("/hexes", "Open Hexes")] };
       return {
         intent,
-        text: items.map((i) => `${i.object} is cursed. ${i.hazard}${i.remedy ? ` What to do: ${i.remedy}` : ""} (${i.recall})`).join("\n\n"),
-        navigate: [go("/curses", "Open Curses")],
+        text: items.map((i) => `${i.object} is hexed. ${i.hazard}${i.remedy ? ` What to do: ${i.remedy}` : ""} (${i.recall})`).join("\n\n"),
+        navigate: [go("/hexes", "Open Hexes")],
       };
     }
     case "summary": {

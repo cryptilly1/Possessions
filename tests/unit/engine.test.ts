@@ -201,7 +201,7 @@ describe("vitality", () => {
     expect(v.score).toBeGreaterThanOrEqual(0);
     expect(v.score).toBeLessThan(75);
     expect(v.penalties.map((p) => p.reason)).toEqual(
-      expect.arrayContaining(["Active curses", "Wards weakening or broken", "Price mutations"]),
+      expect.arrayContaining(["Active hexes", "Wards weakening or broken", "Price mutations"]),
     );
     expect(v.vitals.recoveredMinor).toBe(14388);
   });
@@ -256,7 +256,7 @@ describe("alerts", () => {
 
   it("names the curse owner", () => {
     const a = deriveAlerts(seed(), NOW).find((x) => x.id.startsWith("curse:"))!;
-    expect(a.title).toBe("CURSED OBJECT DETECTED: Toshiba Satellite laptop");
+    expect(a.title).toBe("HEXED OBJECT DETECTED: Toshiba Satellite laptop");
   });
 });
 

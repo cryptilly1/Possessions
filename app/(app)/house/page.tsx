@@ -7,6 +7,9 @@ import { VitalityVial } from "@/components/art/vitality-vial";
 import { ActivityTimeline } from "@/components/house/activity-timeline";
 import { DrainChart } from "@/components/house/drain-chart";
 import { PossessionsTable } from "@/components/house/possessions-table";
+import { ExtensionHint } from "@/components/house/extension-hint";
+import { HouseMoon } from "@/components/house/house-moon";
+import { Card as Panel, CardContent as PanelBody } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,7 +30,9 @@ export default function HousePage() {
 
   return (
     <>
+      <HouseMoon />
       <PageHeader
+        sticky={false}
         kicker="Overview"
         title="The House"
         description={
@@ -36,6 +41,7 @@ export default function HousePage() {
             : `Something moves. ${alerts.length} thing${alerts.length === 1 ? "" : "s"} want your attention.`
         }
       />
+      <ExtensionHint />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>
@@ -111,11 +117,15 @@ export default function HousePage() {
         <div className="lg:col-span-2">
           <PossessionsTable />
         </div>
-        <section aria-labelledby="activity-h">
-          <h2 id="activity-h" className="mb-3 font-display text-lg tracking-wide">
-            Recent movement
-          </h2>
-          <ActivityTimeline items={snapshot.activity} now={now} />
+        <section aria-labelledby="activity-h" className="lg:pt-[3.25rem]">
+          <Panel className="recent-movement">
+            <PanelBody>
+              <h2 id="activity-h" className="mb-4 font-display text-lg tracking-wide">
+                Recent movement
+              </h2>
+              <ActivityTimeline items={snapshot.activity} now={now} />
+            </PanelBody>
+          </Panel>
         </section>
       </div>
     </>

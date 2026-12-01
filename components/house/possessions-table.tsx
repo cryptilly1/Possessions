@@ -36,7 +36,9 @@ export function PossessionsTable() {
   const [query, setQuery] = React.useState("");
   const [toDelete, setToDelete] = React.useState<Possession | null>(null);
 
+  // Exorcised feeders live in the Graveyard now, not in the House.
   const rows = snapshot.possessions
+    .filter((p) => !(p.kind === "feeder" && p.status === "defeated"))
     .filter((p) => (tab === "all" ? true : tab === "license" ? p.kind === "license" || p.kind === "relic" : p.kind === tab))
     .filter((p) => matchesQuery(p, query));
 

@@ -78,7 +78,7 @@ test("pages carry their own scenery", async ({ page }) => {
   await expect(page.getByTestId("scenery-graveyard")).toBeVisible();
   await page.goto("/house");
   await expect(page.getByTestId("scenery-house")).toBeVisible();
-  await page.goto("/curses");
+  await page.goto("/hexes");
   await expect(page.getByTestId("scenery-curses")).toBeVisible();
 });
 

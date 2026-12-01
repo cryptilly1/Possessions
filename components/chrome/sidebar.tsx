@@ -11,6 +11,7 @@ import { crossingComplete } from "@/lib/engine";
 import { isActive, NAV_INTEL, NAV_PRIMARY, NAV_SYSTEM, type NavItem } from "@/lib/nav";
 import { useHouseContext } from "@/lib/repo/house-provider";
 import { cn } from "@/lib/utils";
+import { BrandMark } from "@/components/art/brand-mark";
 
 function NavGroup({ title, items, onNavigate }: { title: string; items: NavItem[]; onNavigate?: () => void }) {
   const pathname = usePathname();
@@ -49,7 +50,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col gap-6 px-3 py-5">
       <Link href="/house" onClick={onNavigate} className="flex items-center gap-2 px-3" aria-label="Possession, home">
-        <span aria-hidden className="text-2xl leading-none text-blood">⛧</span>
+        <BrandMark className="text-2xl" />
         <span className="font-display text-lg font-semibold tracking-[0.18em]">POSSESSION</span>
       </Link>
 

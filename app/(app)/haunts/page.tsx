@@ -48,7 +48,7 @@ export default function HauntsPage() {
             const Src = SOURCE[h.source];
             return (
               <li key={h.id}>
-                <Card data-testid={`haunt-${h.id}`}>
+                <Card id={h.id} data-testid={`haunt-${h.id}`}>
                   <CardContent className="flex flex-wrap items-center gap-4">
                     <Creature kind="specter" state="dormant" className="size-12" />
                     <div className="min-w-0 flex-1">

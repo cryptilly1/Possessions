@@ -16,7 +16,7 @@ export function VitalityStrip() {
     { label: "Drain from dormant feeders", value: `${Math.round(v.dormantShare * 100)}%` },
     { label: "Active feeders", value: String(v.activeFeeders) },
     { label: "Wards weakening", value: String(v.weakeningWards) },
-    { label: "Active curses", value: String(v.activeCurses) },
+    { label: "Active hexes", value: String(v.activeCurses) },
     { label: "Recovered", value: formatMoney(v.recoveredMinor, cur, { compact: true }) },
   ];
 

@@ -12,6 +12,7 @@ import { ExorcistHost } from "@/components/exorcist/exorcist-host";
 import { GuardianHost } from "@/components/guardian/guardian-host";
 import { ClaimHost } from "@/components/claims/claim-dialog";
 import { CertificateHost } from "@/components/certificate/certificate-dialog";
+import { Beckon } from "@/components/chrome/beckon";
 import { QuickSummon } from "@/components/summon/quick-summon";
 import { useUi } from "@/lib/ui-store";
 import { SignInDialog } from "@/components/auth/sign-in-dialog";
@@ -54,7 +55,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   }, [setSearchOpen, toggleConfessor]);
 
   return (
-    <div className="fog h-dvh overflow-hidden">
+    <div className="app-outer fog h-dvh overflow-hidden">
       <a
         href="#main"
         onClick={() => window.setTimeout(() => document.getElementById("main")?.focus({ preventScroll: false }), 0)}
@@ -62,7 +63,8 @@ function Shell({ children }: { children: React.ReactNode }) {
       >
         Skip to the page
       </a>
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 border-r border-sidebar-border bg-sidebar lg:block">
+      {/* No panel of its own: the sidebar sits straight on the window, beside the framed House. */}
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 lg:block">
         <Sidebar />
       </aside>
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
@@ -89,16 +91,17 @@ function Shell({ children }: { children: React.ReactNode }) {
       <GuardianHost />
       <ClaimHost />
       <CertificateHost />
+      <Beckon />
 
-      {/* The House sits in a frame: rounded, lifted off the window's top, right and bottom edges. */}
-      <div className="relative z-[1] h-dvh lg:py-5 lg:pl-[calc(15rem+1.25rem)] lg:pr-5">
+      {/* The House sits in a frame: rounded, 8px off the window's top, right and bottom edges. The frame never moves. */}
+      <div className="relative z-[1] h-dvh lg:py-2 lg:pl-60 lg:pr-2">
         <div className="app-frame relative h-full overflow-hidden lg:rounded-2xl" data-testid="app-frame">
           {/* Fixed scenery and the figure that walks behind the page. They stay put while the page scrolls. */}
           <div aria-hidden className="app-frame-backdrop absolute inset-0">
             <Scenery />
             <Presences layer="behind" />
           </div>
-          <div className="app-frame-scroll absolute inset-0 overflow-y-auto overflow-x-hidden" data-testid="app-scroll">
+          <div className="app-frame-scroll absolute inset-0 overflow-y-auto overflow-x-hidden overscroll-contain" data-testid="app-scroll">
             <Header onMenu={() => setMenuOpen(true)} />
             <main id="main" tabIndex={-1} className="outline-none relative mx-auto w-full max-w-6xl px-4 pt-6 pb-24 md:px-8">
               {children}

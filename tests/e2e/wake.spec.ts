@@ -42,27 +42,30 @@ test.use({
   launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${phrasesWav()}`] },
 });
 
-test("once the mirror is open, it keeps listening: questions need no wake words, and 'That's all' closes it", async ({ page }) => {
+test("'Mirror, mirror' opens it and waits for one question; after the answer it stops listening", async ({ page }) => {
   test.slow();
-  const heard = ["Mirror, mirror on the wall", "What can I exorcise?", "That's all."];
+  const heard = ["Mirror, mirror on the wall", "What can I exorcise?", "Which wards are weakening?", "Which wards are weakening?"];
   let n = 0;
   await page.route("**/api/transcribe", (route) => route.fulfill({ json: { text: heard[Math.min(n++, heard.length - 1)] } }));
 
   await page.goto("/house");
   await page.getByTestId("wake-toggle").click();
-  await expect(page.getByTestId("wake-toggle")).toHaveAttribute("aria-pressed", "true");
 
-  // "Mirror, mirror on the wall" opens it, and it says it is still listening.
+  // Summoned: the input says it is listening, and the mic button stops it.
   const dock = page.getByTestId("confessor-dock");
   await expect(dock).toBeVisible({ timeout: 20_000 });
   await expect(dock.getByTestId("mirror-listening")).toBeVisible();
-  await expect(dock.getByRole("button", { name: "Speak your message" })).toHaveCount(0); // one microphone, not two
+  await expect(dock.getByTestId("mirror-mic")).toHaveAccessibleName("Stop listening");
 
-  // The next phrase is a question on its own, and the mirror answers it.
+  // The next phrase is the question, and the mirror answers it.
   await expect(dock.getByText("What can I exorcise?")).toBeVisible({ timeout: 20_000 });
   await expect(dock).toContainText("SAFE TO EXORCISE", { timeout: 20_000 });
 
-  // "That's all." closes the mirror, and the ear stays on for the next "Mirror, mirror".
-  await expect(dock).toHaveCount(0, { timeout: 20_000 });
+  // Then it stops listening: later phrases are not asked, and the mic is back to "Speak".
+  await expect(dock.getByTestId("mirror-listening")).toHaveCount(0);
+  await expect(dock.getByTestId("mirror-mic")).toHaveAccessibleName("Speak your message");
+  await page.waitForTimeout(6000);
+  await expect(dock.getByText("Which wards are weakening?")).toHaveCount(0);
+  // The ear is still on, waiting for the next "Mirror, mirror".
   await expect(page.getByTestId("wake-toggle")).toHaveAttribute("aria-pressed", "true");
 });

@@ -8,7 +8,7 @@ import { followUps, type Pill } from "@/lib/confessor/follow-ups";
 import { stripWake } from "@/lib/voice/listen";
 import { useHouseContext } from "@/lib/repo/house-provider";
 import { useHaunt } from "@/lib/haunt/store";
-import { Ear, Loader2, Mic, MicOff, Send, Trash2, Volume2, VolumeX, X } from "lucide-react";
+import { Loader2, Mic, Send, Square, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import type { UIMessage } from "ai";
 import { Button } from "@/components/ui/button";
 import { SUGGESTED_INTENTS } from "@/lib/confessor/canned";
@@ -91,8 +91,6 @@ export function ConfessorPanel({
   const bottomRef = React.useRef<HTMLDivElement>(null);
   const busy = chat.status === "submitted" || chat.status === "streaming";
   const [canDictate] = React.useState(() => voiceSupported());
-  // With the ear on, the mirror listens on its own while it is open. A second microphone would hear everything twice.
-  const listening = useUi((s) => s.wakeOn);
   React.useEffect(() => {
     useUi.getState().setConfessorBusy(busy);
   }, [busy]);
@@ -106,6 +104,13 @@ export function ConfessorPanel({
     if (final) sendRef.current(text);
     else setInput(text);
   });
+  // Summoned by "Mirror, mirror" and waiting for the question, or the mic button is recording.
+  const awaitingVoice = useUi((s) => s.voiceAwaitingUntil !== null);
+  const listening = awaitingVoice || dictation.listening;
+  const stopListening = () => {
+    if (dictation.listening) dictation.stop();
+    useUi.getState().setVoiceAwaiting(null);
+  };
 
   const send = React.useCallback(
     (text: string) => {
@@ -338,34 +343,36 @@ export function ConfessorPanel({
       >
         {dictation.error && <p className="mb-2 text-xs text-blood">{dictation.error}</p>}
         <div className="flex items-center gap-2">
-          <input
-            ref={inputRef}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={listening ? "Just speak, or type…" : dictation.listening ? "Speak. The mirror is listening…" : dictation.transcribing ? "The mirror deciphers your words…" : "I just bought…"}
-            aria-label="Message the Confessor"
-            maxLength={2000}
-            className="h-9 min-w-0 flex-1 rounded-lg border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-          />
-          {listening ? (
-            <span
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[#e6cf8e]/40 bg-[#e6cf8e]/10 px-2.5 text-xs text-[#f1dfa6]"
-              role="status"
-              title="The mirror keeps listening while it is open. Say “That's all” to close it, or “Stop listening” to turn the ear off."
-              data-testid="mirror-listening"
-            >
-              <Ear className={cn("size-4", busy && "opacity-40")} aria-hidden />
-              {busy ? "Waiting…" : "Listening"}
-            </span>
-          ) : canDictate && (
+          <div className="relative min-w-0 flex-1">
+            <input
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={listening ? "" : dictation.transcribing ? "The mirror deciphers your words…" : "I just bought…"}
+              aria-label="Message the Confessor"
+              maxLength={2000}
+              className={cn(
+                "h-9 w-full rounded-lg border bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+                listening ? "border-[#e6cf8e]/70 bg-[#e6cf8e]/10 ring-2 ring-[#e6cf8e]/25" : "border-input",
+              )}
+            />
+            {listening && !input && (
+              <span className="mirror-listening pointer-events-none absolute inset-y-0 left-3 flex items-center gap-1.5 text-sm text-[#f1dfa6]" role="status" data-testid="mirror-listening">
+                <span className="mirror-listening-dot" aria-hidden />
+                Listening…
+              </span>
+            )}
+          </div>
+          {(canDictate || awaitingVoice) && (
             <Button
               type="button"
-              variant={dictation.listening ? "destructive" : "outline"}
+              variant={listening ? "destructive" : "outline"}
               size="icon"
-              aria-label={dictation.listening ? "Stop listening" : "Speak your message"}
-              onClick={() => (dictation.listening ? dictation.stop() : dictation.start())}
+              aria-label={listening ? "Stop listening" : "Speak your message"}
+              onClick={() => (listening ? stopListening() : dictation.start())}
+              data-testid="mirror-mic"
             >
-              {dictation.listening ? <MicOff /> : <Mic />}
+              {listening ? <Square className="fill-current" /> : <Mic />}
             </Button>
           )}
           {busy ? (

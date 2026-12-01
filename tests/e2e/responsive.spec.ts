@@ -8,7 +8,7 @@ const PAGES = [
   "/house",
   "/feeders",
   "/wards",
-  "/curses",
+  "/hexes",
   "/evidence",
   "/rituals",
   "/graveyard",

@@ -26,6 +26,8 @@ export function AppearanceSection() {
   const jumpscare = useHaunt((s) => s.jumpscare);
   const sound = useHaunt((s) => s.sound);
   const setSound = useHaunt((s) => s.setSound);
+  const wind = useHaunt((s) => s.wind);
+  const setWind = useHaunt((s) => s.setWind);
   const LEVEL_HINT: Record<FrightLevel, string> = {
     calm: "No bats, no approach scene, no startles.",
     haunted: "Bats now and then, and the walk up to the House.",
@@ -83,14 +85,23 @@ export function AppearanceSection() {
           {reduced ? "Reduced motion is on" : "Full motion"}
         </span>
       </Row>
-      <Row label="Sound" hint="Wind, owls, bats and the occasional scream. Recordings are CC0 from BigSoundBank.">
-        <div className="flex rounded-lg border border-border p-0.5" role="radiogroup" aria-label="Sound">
+      <Row label="All sound" hint="Every sound in the House: wind, owls, bats, whispers and the occasional scream. Recordings are CC0 from BigSoundBank.">
+        <div className="flex rounded-lg border border-border p-0.5" role="radiogroup" aria-label="All sound">
           {([
             [true, "On"],
             [false, "Off"],
           ] as const).map(([v, label]) => (
             <Button key={label} size="sm" variant="ghost" role="radio" aria-checked={mounted && sound === v} onClick={() => setSound(v)} className={cn(mounted && sound === v && "bg-secondary")}>
               {label}
+            </Button>
+          ))}
+        </div>
+      </Row>
+      <Row label="Wind" hint="Only the wind that blows behind the House. Bats, whispers and scares follow the fright level. Also in the header.">
+        <div className="flex rounded-lg border border-border p-0.5" role="radiogroup" aria-label="Wind">
+          {(["off", "low", "medium", "high"] as const).map((l) => (
+            <Button key={l} size="sm" variant="ghost" role="radio" aria-checked={mounted && wind === l} disabled={!sound} onClick={() => setWind(l)} className={cn("capitalize", mounted && wind === l && "bg-secondary")}>
+              {l}
             </Button>
           ))}
         </div>
