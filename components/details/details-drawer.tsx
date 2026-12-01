@@ -110,7 +110,7 @@ function FeederBody({ f, snapshot, now }: { f: Feeder; snapshot: HouseSnapshot; 
             {page && (
               <p className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 The Grimoire rates leaving {page.difficulty} of 5 ({DIFFICULTY_WORD[page.difficulty]}).
-                <Link href={`/grimoire#${page.id}`} className="underline underline-offset-2">
+                <Link href={`/grimoire#${page.id}`} onClick={() => useUi.getState().closeDetails()} className="underline underline-offset-2">
                   Open its page
                 </Link>
               </p>
@@ -143,7 +143,7 @@ function ExtensionNote({ feeder }: { feeder: Feeder }) {
   return (
     <p className="mt-3 rounded-md border border-ember/35 bg-ember/10 px-3 py-2 text-xs" data-testid="drawer-extension-note">
       Want the Exorcist to try cancelling this for you? Install the{" "}
-      <Link href="/extension" className="underline underline-offset-2">
+      <Link href="/extension" onClick={() => useUi.getState().closeDetails()} className="underline underline-offset-2" data-testid="drawer-extension-link">
         Possession browser extension
       </Link>
       . It walks the cancel flow, names each trick, and waits for your click before the last step.

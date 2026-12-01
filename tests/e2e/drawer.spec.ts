@@ -37,3 +37,11 @@ test("the palette opens a possession's details", async ({ page }) => {
   await page.getByRole("option", { name: /netflix/i }).first().click();
   await expect(page.getByTestId("details-drawer").getByRole("heading", { name: "Netflix" })).toBeVisible();
 });
+
+test("following the extension link closes the drawer on the way to the extension page", async ({ page }) => {
+  await page.getByRole("button", { name: "View details for Adobe Creative Cloud" }).click();
+  const drawer = page.getByTestId("details-drawer");
+  await drawer.getByTestId("drawer-extension-link").click();
+  await expect(page).toHaveURL(/\/extension$/);
+  await expect(drawer).toHaveCount(0);
+});
