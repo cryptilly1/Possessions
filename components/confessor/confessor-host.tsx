@@ -66,7 +66,12 @@ export function ConfessorHost() {
 
   return (
     <>
+      <div aria-hidden className="mini-mirror-pool left-1/2 lg:left-[calc(50%+7.5rem)]" data-hidden={confessorOpen} />
       <MiniMirror hidden={confessorOpen} onOpen={() => openConfessor()} />
+      {mounted && shown && (
+        // Clicking the softened House closes the mirror, like stepping back from the glass.
+        <div aria-hidden className="mirror-backdrop" data-open={confessorOpen} data-testid="mirror-backdrop" onClick={closeConfessor} />
+      )}
       {mounted && shown && (
         <div
           className="mirror-float fixed bottom-4 left-1/2 z-40 h-[min(80dvh,46rem)] w-[min(27rem,calc(100vw-1.5rem))] overflow-hidden rounded-[1.4rem] lg:left-[calc(50%+7.5rem)]"

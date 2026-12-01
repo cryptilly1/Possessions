@@ -55,6 +55,13 @@ function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="fog h-dvh overflow-hidden">
+      <a
+        href="#main"
+        onClick={() => window.setTimeout(() => document.getElementById("main")?.focus({ preventScroll: false }), 0)}
+        className="sr-only z-[100] rounded-md bg-background px-3 py-2 text-sm focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:outline-2 focus:outline-ring"
+      >
+        Skip to the page
+      </a>
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 border-r border-sidebar-border bg-sidebar lg:block">
         <Sidebar />
       </aside>
@@ -93,7 +100,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="app-frame-scroll absolute inset-0 overflow-y-auto overflow-x-hidden" data-testid="app-scroll">
             <Header onMenu={() => setMenuOpen(true)} />
-            <main id="main" className="relative mx-auto w-full max-w-6xl px-4 pt-6 pb-24 md:px-8">
+            <main id="main" tabIndex={-1} className="outline-none relative mx-auto w-full max-w-6xl px-4 pt-6 pb-24 md:px-8">
               {children}
             </main>
           </div>

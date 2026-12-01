@@ -13,7 +13,8 @@
     "e2e": "playwright test",
     "verify:supabase": "node --env-file=.env.local scripts/verify-supabase.mjs",
     "mcp": "tsx mcp/server.ts",
-    "grimoire:sync": "node scripts/sync-grimoire.mjs"
+    "grimoire:sync": "node scripts/sync-grimoire.mjs",
+    "extension:zip": "node scripts/pack-extension.mjs"
   },
   "dependencies": {
     "@ai-sdk/groq": "^4.0.88",

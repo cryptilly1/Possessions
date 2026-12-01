@@ -179,6 +179,8 @@
     ".ghost{color:#d8c8b4;border:1px solid rgba(214,170,90,.35)}",
     ".fine{font-size:11px;color:#a9b5ad}",
     ".ok{color:#9fe3b5;font-weight:600}",
+    // On a phone the panel is a sheet at the foot of the screen, so the checkout stays visible above it.
+    "@media (max-width:640px){.w{top:auto;bottom:10px;right:10px;left:10px;width:auto;max-height:58vh;overflow:auto}}",
     "@media (prefers-reduced-motion:reduce){.w{animation:none}}",
   ].join("");
   var SHIELD =

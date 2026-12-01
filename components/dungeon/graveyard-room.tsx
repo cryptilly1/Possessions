@@ -77,7 +77,7 @@ export function GraveyardRoom() {
           return (
             <li key={f.id}>
               <Card data-testid={`grave-${f.id}`}>
-                <CardContent className="flex items-center gap-4">
+                <CardContent className="flex flex-wrap items-center gap-4">
                   <Creature kind={c.kind} state="defeated" className="size-14" animate={false} />
                   <div className="min-w-0 flex-1">
                     <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-muted-foreground">Defeated</p>
@@ -87,7 +87,7 @@ export function GraveyardRoom() {
                       {f.defeatedAt ? ` · defeated ${formatDate(f.defeatedAt)}` : ""}
                     </p>
                   </div>
-                  <div className="flex flex-col items-end gap-2">
+                  <div className="ml-auto flex flex-col items-end gap-2 max-sm:w-full max-sm:flex-row max-sm:items-center max-sm:justify-between">
                     <p className="text-right font-display text-xl tabular-nums text-ecto">
                       {formatMoney(f.recoveredMinor ?? 0, f.currency)}
                       <span className="block text-[0.65rem] font-sans uppercase tracking-wider text-muted-foreground">recovered</span>

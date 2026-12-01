@@ -332,6 +332,7 @@
     ".mark.next span{background:#8a6a2a}",
     ".mark.final{border-color:#ff5a3c;border-width:3px;animation:pulse .8s ease-in-out infinite}",
     "@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(230,201,138,.08),0 0 34px rgba(255,120,60,.8)}}",
+    "@media (max-width:640px){.ex{right:10px;left:10px;bottom:10px;width:auto;max-height:52vh}}",
     "@media (prefers-reduced-motion:reduce){.ex,.mark{animation:none!important;transition:none!important}}",
   ].join("");
 

@@ -125,13 +125,13 @@ export function AlertsPanel() {
                     <Button size="sm" variant="outline" onClick={() => openConfessor(a.askPrompt)}>
                       <MessageCircleQuestion /> Ask the Confessor
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => void set(a, "snoozed", 3)} aria-label={`Snooze ${a.title} for 3 days`}>
-                      <AlarmClockOff /> Snooze 3d
+                    <Button size="sm" variant="ghost" onClick={() => void set(a, "snoozed", 3)} aria-label={`Snooze 3 days: ${a.title}`}>
+                      <AlarmClockOff /> Snooze 3 days
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => void set(a, "resolved")} aria-label={`Resolve ${a.title}`}>
+                    <Button size="sm" variant="ghost" onClick={() => void set(a, "resolved")} aria-label={`Resolve: ${a.title}`}>
                       <Check /> Resolve
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => void set(a, "dismissed")} aria-label={`Dismiss ${a.title}`}>
+                    <Button size="sm" variant="ghost" onClick={() => void set(a, "dismissed")} aria-label={`Dismiss: ${a.title}`}>
                       <X /> Dismiss
                     </Button>
                   </div>

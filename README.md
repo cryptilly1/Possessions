@@ -94,11 +94,18 @@ Possession ships a **read-only MCP server** so an agent such as Kiro can investi
 npm run mcp -- path/to/possession-export.json   # export from Sanctum
 ```
 
+## Submission
+
+- [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) is the shot list and voice-over for the video, under 3 minutes.
+- [docs/DEVPOST.md](docs/DEVPOST.md) has the Devpost text.
+- [docs/TESTING.md](docs/TESTING.md) is the manual test guide, top to bottom.
+- `npm run extension:zip` packs the browser extension into `dist/possession-extension.zip`.
+
 ## Tests
 
 ```bash
 npm test               # unit tests (Vitest)
-npm run e2e            # end-to-end (Playwright, demo mode, deterministic AI)
+npm run e2e            # end-to-end (Playwright, demo mode, deterministic AI), including axe accessibility and phone/tablet layout checks
 npm run typecheck && npm run lint
 ```
 

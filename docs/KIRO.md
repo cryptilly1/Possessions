@@ -24,7 +24,7 @@ This is an account of what Kiro's features actually did in this repository, incl
 
 [`.kiro/specs/`](../.kiro/specs) has `possession-house`, `dungeon-intel`, `exorcise-rites`, `confessor-agent`, `cauldron-evidence`, `seance-haunts`, `live-exorcist`, `pre-purchase-protection`, `grimoire`, `claims` and `death-certificates`. Each has EARS-style requirements, a design with the decisions and why, and a task list with the real status.
 
-**Where specs and code diverge from the ideal.** The code was written first and the specs second, so the specs are a faithful record, not a plan that was followed. Their value here is the design documents, which capture decisions that are easy to lose: why `navigate` has no server execute, why verdicts require evidence, why the recall matcher needs brand *and* model. Unbuilt work is left as unchecked tasks (the Séance, the browser extension, scanned PDFs, shared Houses) rather than hidden.
+**Where specs and code diverge from the ideal.** The code was written first and the specs second, so the specs are a faithful record, not a plan that was followed. Their value here is the design documents, which capture decisions that are easy to lose: why `navigate` has no server execute, why verdicts require evidence, why the recall matcher needs brand *and* model. Unbuilt work is left as unchecked tasks (scanned PDFs, shared Houses, a link preview image for certificates) rather than hidden.
 
 ## Hooks: automation that earns its place
 
@@ -46,7 +46,7 @@ Hooks activate at the start of a session, so they were registered late in this b
 
 **Possession ships an MCP server** ([`mcp/server.ts`](../mcp/server.ts), documented in [MCP.md](MCP.md)). It gives an agent such as Kiro read-only tools over a House, using the same deterministic engine as the app, so the verdicts and numbers match exactly. It exposes no write or approve tool, so agents can investigate but only a human can exorcise. It is tested over a real stdio MCP connection.
 
-**No MCP server was used to *build* this app.** Kiro protects `.kiro/settings/` from agent writes, so this repository does not ship a Kiro MCP config, and the agent did not work around that. Browser verification here used the Playwright test runner (50 end-to-end tests) and a screenshot script.
+**No MCP server was used to *build* this app.** Kiro protects `.kiro/settings/` from agent writes, so this repository does not ship a Kiro MCP config, and the agent did not work around that. Browser verification here used the Playwright test runner (162 end-to-end tests, including runs with the real extension loaded in Chromium, axe accessibility checks and phone and tablet layout checks) and a screenshot script.
 
 To connect Kiro to the Possession server yourself, add the snippet in [MCP.md](MCP.md) to `.kiro/settings/mcp.json`. A browser MCP such as `@playwright/mcp` would also make a good demo beat, letting Kiro drive the running app. Only claim what you actually do on camera.
 
@@ -64,7 +64,7 @@ Because every task shipped with tests, several real defects were found by the te
 ## Reproducing the checks
 
 ```bash
-npm test                  # 250+ unit tests
-npm run e2e               # 50 end-to-end tests
+npm test                  # 454 unit tests
+npm run e2e               # 162 end-to-end tests
 npm run verify:supabase   # proves row level security isolates two real users
 ```

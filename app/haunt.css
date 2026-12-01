@@ -154,6 +154,11 @@ html[data-approach="pending"] body > *:not(.approach-root) { visibility: hidden;
   animation: pulse-slow 9s ease-in-out infinite;
 }
 .scenery-branch { position: absolute; top: 3.6rem; right: 0; width: 17rem; opacity: 0.8; }
+/* On a phone the moon keeps to the corner, clear of the page title. */
+@media (max-width: 640px) {
+  .moon { top: 4rem; right: -1.4rem; width: 4rem; height: 4rem; opacity: 0.4; }
+  .scenery-branch { width: 10rem; top: 3.4rem; opacity: 0.5; }
+}
 
 .web { position: absolute; width: 12rem; opacity: 0.65; }
 .web-tr { top: 3.4rem; right: 0; transform: scaleX(-1); }
@@ -563,21 +568,69 @@ body[data-house-weak] main { animation: house-weak 11s linear infinite; }
 
 .mini-mirror {
   translate: -50% 0;
-  width: 46px; height: 60px; padding: 5px; cursor: pointer;
-  border-radius: 46% 46% 12px 12px / 30% 30% 12px 12px;
-  background: linear-gradient(135deg, #3d2a0c 0%, #b88b34 22%, #f0d58a 34%, #8a6424 52%, #d9b45a 70%, #5a3e12 100%);
-  box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.9), 0 0 22px -4px rgba(230, 190, 100, 0.45), inset 0 0 0 1px rgba(255, 236, 170, 0.35);
+  width: 48px; height: 68px; padding: 4px; cursor: pointer;
+  border-radius: 50%;
+  /* A gilded oval: bright where the light catches the rim, dark in the hollows. */
+  background:
+    radial-gradient(60% 40% at 30% 18%, rgba(255, 244, 200, 0.9), transparent 60%),
+    conic-gradient(from 200deg, #4a3210, #c99a3e, #f3dc96, #8a6424, #e2bf68, #5a3e12, #b88b34, #4a3210);
+  box-shadow:
+    0 12px 26px -8px rgba(0, 0, 0, 0.95),
+    0 0 26px -4px rgba(230, 190, 100, 0.5),
+    inset 0 0 0 1px rgba(255, 236, 170, 0.45),
+    inset 0 -2px 3px rgba(40, 24, 4, 0.7);
   transition: transform 0.25s ease, opacity 0.25s ease, box-shadow 0.25s ease;
   animation: mini-mirror-float 4.5s ease-in-out infinite;
+  isolation: isolate;
 }
-.mini-mirror:hover, .mini-mirror:focus-visible { box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.9), 0 0 34px -2px rgba(255, 200, 110, 0.7), inset 0 0 0 1px rgba(255, 236, 170, 0.5); outline: none; }
+/* The crest on top of the frame. */
+.mini-mirror::before {
+  content: ""; position: absolute; left: 50%; top: -7px; width: 14px; height: 10px; translate: -50% 0;
+  background: radial-gradient(circle at 50% 70%, #f3dc96 0 2px, transparent 2.5px), linear-gradient(135deg, #8a6424, #f0d58a 45%, #6e4c18);
+  clip-path: polygon(50% 0, 100% 70%, 78% 100%, 22% 100%, 0 70%);
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+}
+/* A thin inner bead of gold between the frame and the glass. */
+.mini-mirror::after {
+  content: ""; position: absolute; inset: 3px; border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(255, 236, 170, 0.55), inset 0 0 0 2px rgba(60, 38, 8, 0.6);
+  pointer-events: none; z-index: 2;
+}
+.mini-mirror:hover, .mini-mirror:focus-visible {
+  box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.95), 0 0 38px -2px rgba(255, 200, 110, 0.75), inset 0 0 0 1px rgba(255, 236, 170, 0.6), inset 0 -2px 3px rgba(40, 24, 4, 0.7);
+  outline: none;
+}
+.mini-mirror:focus-visible { outline: 2px solid rgba(255, 220, 150, 0.9); outline-offset: 4px; }
 .mini-mirror[data-hidden="true"] { opacity: 0; transform: scale(0.6); pointer-events: none; }
-.mini-mirror-glass { display: block; width: 100%; height: 100%; border-radius: inherit;
-  background: radial-gradient(120% 80% at 50% 30%, #3a3c45 0%, #15161b 60%, #07070a 100%); box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.9);
+.mini-mirror-glass { display: block; width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(70% 55% at 50% 38%, rgba(150, 170, 200, 0.22), transparent 70%), radial-gradient(120% 80% at 50% 30%, #3a3c45 0%, #15161b 60%, #07070a 100%);
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.95);
   position: relative; overflow: hidden; }
-.mini-mirror-glass::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.16) 45%, transparent 60%) 0 0 / 300% 100%; animation: mirror-sheen 6s ease-in-out infinite; }
+/* Something pale stirs in the glass now and then. */
+.mini-mirror-glass::before { content: ""; position: absolute; left: 50%; top: 42%; width: 50%; height: 40%; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(210, 225, 255, 0.35), transparent); filter: blur(2px); animation: mirror-stir 7s ease-in-out infinite; }
+.mini-mirror-glass::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.18) 45%, transparent 60%) 0 0 / 300% 100%; animation: mirror-sheen 6s ease-in-out infinite; }
+@keyframes mirror-stir { 0%, 70%, 100% { opacity: 0; } 82% { opacity: 1; } }
+/* A soft pool of dark under the miniature, so it reads over anything that scrolls beneath it. */
+.mini-mirror-pool {
+  position: fixed; bottom: 0; z-index: 39; width: 380px; height: 150px; translate: -50% 0; pointer-events: none;
+  background: radial-gradient(50% 80% at 50% 100%, rgba(5, 3, 8, 0.96) 0%, rgba(5, 3, 8, 0.8) 38%, rgba(5, 3, 8, 0.35) 70%, transparent 100%),
+    radial-gradient(20% 34% at 50% 88%, rgba(230, 190, 100, 0.22), transparent 100%);
+  transition: opacity 0.3s ease;
+}
+.mini-mirror-pool[data-hidden="true"] { opacity: 0; }
+/* While the mirror is open, the House behind it goes soft and dim. */
+.mirror-backdrop {
+  position: fixed; inset: 0; z-index: 38;
+  background: rgba(4, 2, 8, 0.32);
+  -webkit-backdrop-filter: blur(4px) saturate(0.85); backdrop-filter: blur(4px) saturate(0.85);
+  animation: mirror-backdrop-in 0.35s ease both;
+}
+.mirror-backdrop[data-open="false"] { animation: mirror-backdrop-out 0.34s ease forwards; pointer-events: none; }
+@keyframes mirror-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mirror-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes mini-mirror-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-@media (prefers-reduced-motion: reduce) { .mirror-float, .mini-mirror, .mini-mirror-glass::after { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .mirror-float, .mini-mirror, .mini-mirror-glass::before, .mini-mirror-glass::after, .mirror-backdrop { animation: none !important; } }
 /* Automation: keep the miniature still so test clicks land on a stable target. */
 :root[data-automated] .mini-mirror { animation: none; }
 

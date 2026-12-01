@@ -34,11 +34,13 @@ export function Header({ onMenu }: { onMenu: () => void }) {
           size="sm"
           className="hidden gap-2 text-muted-foreground md:inline-flex"
           onClick={() => setSearchOpen(true)}
-          aria-label="Search the House"
+          aria-keyshortcuts="Meta+K Control+K"
         >
           <Search />
-          <span>Search</span>
-          <kbd className="rounded border border-border px-1 text-[0.65rem]">⌘K</kbd>
+          <span>
+            Search<span className="sr-only"> the House</span>
+          </span>
+          <kbd aria-hidden className="rounded border border-border px-1 text-[0.65rem]">⌘K</kbd>
         </Button>
         <Button variant="ghost" size="icon" className="md:hidden" aria-label="Search the House" onClick={() => setSearchOpen(true)}>
           <Search />
@@ -75,7 +77,8 @@ export function Header({ onMenu }: { onMenu: () => void }) {
 
         <Button size="sm" data-tour="summon" onClick={() => openSummon()} className="glow-blood">
           <Plus /> <span className="hidden sm:inline">Quick Summon</span>
-          <span className="sm:hidden">Summon</span>
+          <span className="hidden min-[420px]:inline sm:hidden">Summon</span>
+          <span className="sr-only min-[420px]:hidden">Quick Summon</span>
         </Button>
         <DemoSignIn />
         <WakeListener />

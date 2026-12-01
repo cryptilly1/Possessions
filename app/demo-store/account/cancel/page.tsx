@@ -36,7 +36,7 @@ function Offer({ onDecline }: { onDecline: () => void }) {
           Stay for 50% off
         </button>
       </div>
-      <button type="button" onClick={onDecline} className="text-[11px] text-slate-500 opacity-60 hover:underline">
+      <button type="button" onClick={onDecline} data-dark-pattern="confirmshaming" className="text-[11px] text-slate-500 opacity-60 hover:underline">
         No thanks, I prefer paying full price
       </button>
     </section>

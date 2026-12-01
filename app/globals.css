@@ -117,7 +117,7 @@
   --muted-foreground: oklch(0.7 0.02 285);
   --accent: oklch(0.26 0.03 290);
   --accent-foreground: oklch(0.95 0.015 85);
-  --destructive: oklch(0.65 0.22 25);
+  --destructive: oklch(0.7 0.2 25);
   --border: oklch(0.93 0.015 85 / 11%);
   --input: oklch(0.93 0.015 85 / 16%);
   --ring: oklch(0.62 0.2 25);
@@ -135,7 +135,8 @@
   --sidebar-border: oklch(0.93 0.015 85 / 9%);
   --sidebar-ring: oklch(0.62 0.2 25);
 
-  --blood: oklch(0.6 0.22 25);
+  /* Bright enough for small text on the dark House (WCAG AA). */
+  --blood: oklch(0.68 0.2 25);
   --ecto: oklch(0.8 0.2 152);
   --bone: oklch(0.93 0.02 85);
   --ember: oklch(0.8 0.15 70);
@@ -213,4 +214,12 @@
   .animate-pulse-slow, .animate-drift, .animate-flicker,
   .stir, .stir-idle, .swirl, .swirl-slow, .smoke, .bubble { animation: none; }
   *, *::before, *::after { scroll-behavior: auto !important; }
+}
+
+/* Scrolls, without showing a scrollbar (the palette list, the drawer's tabs on a phone). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }

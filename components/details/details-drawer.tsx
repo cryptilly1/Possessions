@@ -264,7 +264,7 @@ function DrawerBody({
 
   return (
     <div className="flex h-full flex-col">
-      <header className="relative flex items-start gap-3 border-b border-border p-5 pr-24">
+      <header className="relative flex items-start gap-3 border-b border-border p-4 pr-20 sm:p-5 sm:pr-24">
         <div className="absolute right-12 top-3">
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${p.name}`} data-testid="drawer-actions" />}>
@@ -306,7 +306,7 @@ function DrawerBody({
         </div>
         <Creature kind={c.kind} state={c.state} className="size-14 shrink-0" />
         <div className="min-w-0">
-          <SheetTitle className="font-display text-xl tracking-wide">{p.name}</SheetTitle>
+          <SheetTitle className="font-display text-lg tracking-wide sm:text-xl">{p.name}</SheetTitle>
           <SheetDescription>
             {KIND_LABEL[p.kind]} · {SUBTYPE_LABEL[p.subtype] ?? p.subtype}
             {p.brand ? ` · ${p.brand}` : ""}
@@ -318,7 +318,7 @@ function DrawerBody({
       </header>
 
       <Tabs defaultValue="overview" className="flex min-h-0 flex-1 flex-col gap-0">
-        <TabsList variant="line" className="w-full justify-start gap-1 border-b border-border px-5" aria-label="Details">
+        <TabsList variant="line" className="no-scrollbar w-full justify-start gap-1 overflow-x-auto border-b border-border px-3 sm:px-5" aria-label="Details">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="evidence">
             Evidence <span className="tabular-nums text-muted-foreground">{evidence.length}</span>

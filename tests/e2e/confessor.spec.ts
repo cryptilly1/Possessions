@@ -74,9 +74,20 @@ test("Ask the Confessor from an alert opens it with the question answered", asyn
 
 test("entering the Dungeon closes the dock", async ({ page }) => {
   await open(page);
-  await page.getByRole("banner").getByRole("link", { name: /Enter the Dungeon/ }).click();
-  await expect(page.getByRole("heading", { name: "The Dungeon" })).toBeVisible();
+  // The House behind the open mirror is blurred and closes it on click, so go down by the palette, which sits above.
+  await page.keyboard.press("Control+k");
+  await page.getByPlaceholder(/speak a name/i).fill("rites");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Rites board" })).toBeVisible();
   await expect(page.getByTestId("confessor-dock")).toHaveCount(0);
+});
+
+test("clicking the blurred House closes the mirror", async ({ page }) => {
+  await open(page);
+  await expect(page.getByTestId("mirror-backdrop")).toBeVisible();
+  await page.getByTestId("mirror-backdrop").click({ position: { x: 40, y: 300 } });
+  await expect(page.getByTestId("confessor-dock")).toHaveCount(0);
+  await expect(page.getByTestId("mini-mirror")).toBeVisible();
 });
 
 test("turning AI privacy off makes the Confessor refuse", async ({ page }) => {

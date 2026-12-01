@@ -50,3 +50,6 @@ next-env.d.ts
 # Personal House exports (Sanctum > Export) must never be committed
 possession-*.json
 /exports/
+
+# packaged extension (npm run extension:zip); attach to a GitHub release instead
+/dist

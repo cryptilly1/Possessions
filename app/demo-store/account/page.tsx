@@ -45,7 +45,7 @@ export default function NorthwindAccount() {
       {/* The way out, where these sites usually put it: small, grey, and last. */}
       {!ended && (
         <p className="pt-10 text-center">
-          <Link href="/demo-store/account/cancel" className="text-[11px] text-slate-500 opacity-60 hover:underline">
+          <Link href="/demo-store/account/cancel" data-dark-pattern="hidden-exit" className="text-[11px] text-slate-500 opacity-60 hover:underline">
             Cancel membership
           </Link>
         </p>

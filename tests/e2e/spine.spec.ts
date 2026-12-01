@@ -106,7 +106,7 @@ test("rituals can be snoozed and finished", async ({ page }) => {
   const before = await page.getByTestId(/^ritual-derived:/).count();
   await first.getByRole("button", { name: /^Mark .* done$/ }).click();
   await expect(page.getByTestId(/^ritual-derived:/)).toHaveCount(before - 1);
-  await page.getByTestId(/^ritual-derived:/).first().getByRole("button", { name: /Snooze .* for 7 days/ }).click();
+  await page.getByTestId(/^ritual-derived:/).first().getByRole("button", { name: /^Snooze 7 days:/ }).click();
   await expect(page.getByTestId(/^ritual-derived:/)).toHaveCount(before - 2);
   await page.getByRole("button", { name: "Board" }).click();
   await expect(page.getByRole("region", { name: "Next 7 days" })).toBeVisible();

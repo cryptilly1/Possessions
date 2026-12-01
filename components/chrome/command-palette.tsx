@@ -10,7 +10,6 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
 } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ALL_NAV } from "@/lib/nav";
@@ -73,8 +72,7 @@ export function CommandPalette() {
           </CommandItem>
         </CommandGroup>
 
-        <CommandSeparator />
-        <CommandGroup heading="ᛞ  Rooms of the House">
+        <CommandGroup heading="ᛞ  Rooms of the House" className="border-t border-border">
           {ALL_NAV.map((item) => (
             <CommandItem
               key={item.href}
@@ -89,8 +87,7 @@ export function CommandPalette() {
 
         {snapshot && snapshot.possessions.length > 0 && (
           <>
-            <CommandSeparator />
-            <CommandGroup heading="ᛟ  Possessions">
+            <CommandGroup heading="ᛟ  Possessions" className="border-t border-border">
               {snapshot.possessions.map((p) => (
                 <CommandItem
                   key={p.id}

@@ -225,7 +225,8 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
 
 ### 3.1 Opening and closing
 
-- [ ] Click the **mini mirror** at the bottom centre. The mirror rises out of it, with rounded corners.
+- [ ] The **mini mirror** is a small gilded oval with a crest, at the bottom centre. A soft dark pool behind it keeps it readable over anything that scrolls underneath, and now and then something pale stirs in the glass.
+- [ ] Click it. The mirror rises out of it, and the House behind goes **soft and dim**. Click anywhere on the blurred House to close the mirror.
 - [ ] Other ways to open it: the header **Confess** button, **Cmd+Shift+I** (Ctrl+Shift+I on Windows), ⌘K → **Ask the Confessor**, or drawer ⋯ → **Ask the Confessor**.
 - [ ] Close it with **X**, **Esc** or Cmd+Shift+I. It sinks back into the miniature.
 - [ ] Going into the Dungeon closes an open mirror. Reopen it there from the mini mirror.
@@ -540,6 +541,7 @@ Expected: one haunt for Hulu (monthly, $7.99). The grocery charge is ignored.
 ### 7.1 Install and connect
 
 - [ ] Open Chrome, Edge, Brave or Arc and go to `chrome://extensions`. Turn on **Developer mode**, choose **Load unpacked**, and pick the `extension/` folder.
+- [ ] Or use a zip: `npm run extension:zip` writes `dist/possession-extension.zip`. Unzip it and load that folder, or attach it to a GitHub release for others.
 - [ ] Click the icon, enter `http://localhost:3000`, and press **Connect**. Chrome asks to allow that one address.
 - [ ] `/extension` should now say "The extension has connected to this House."
 
@@ -585,6 +587,20 @@ E2E_PORT=3100 npx playwright test     # end-to-end, demo mode, fixed AI replies
 - Playwright builds into `.next-e2e`, so it doesn't disturb your dev server.
 - The scares are off under Playwright by design.
 
+### 8.4b Accessibility and phone layouts
+
+- [ ] `E2E_PORT=3100 npx playwright test a11y` runs axe (WCAG 2.1 A and AA) on every page, and on the open drawer, palette, mirror and claim packet. It must report nothing.
+  - The sample store's faint cancel links are deliberate dark patterns. They are marked `data-dark-pattern` and left out of the check.
+- [ ] By keyboard: press Tab once on any page and **Skip to the page** appears. Press Enter and focus moves to the content. Ctrl+Shift+I opens the mirror and Esc closes it.
+- [ ] `E2E_PORT=3100 npx playwright test responsive` checks that no page scrolls sideways on a 375 px phone or an 820 px tablet.
+- [ ] **By eye on a phone:**
+  - The moon keeps to the corner.
+  - The header fits, with Quick Summon as an icon.
+  - The drawer's tabs scroll sideways.
+  - The Ward at the door and the Exorcist panel become sheets at the bottom of the screen.
+  - Graveyard cards wrap.
+- [ ] Do a screen reader pass (VoiceOver: Cmd+F5) on the House, the drawer and the mirror. This is still a manual check.
+
 ### 8.5 Kiro artifacts
 
 - [ ] `.kiro/specs/` has 11 specs, `.kiro/steering/` has 3 documents, and `.kiro/hooks/` has 5 hooks.
@@ -598,15 +614,13 @@ These are next, in this order. The steps are how each will be tested once built.
 
 ### 9.1 Quality and release
 
-- [ ] Automated accessibility checks (axe) on every main page.
-- [ ] A workspace switcher placeholder for Family and Organization (marked "Arriving").
 - [ ] Optional CI that runs typecheck, lint and tests on every push.
 - [ ] Vercel deploy checks:
   - the demo loads with no login
   - the Confessor answers
   - the sample store works
   - Google sign-in returns to the Vercel domain
-- [ ] A spending cap on the Groq key, a demo video script under 3 minutes, the Devpost text, and the repo made public with the MIT license.
+- [ ] A spending cap on the Groq key, recording the video from `docs/DEMO_SCRIPT.md`, pasting `docs/DEVPOST.md` into Devpost, and making the repo public with the MIT license.
 
 ### 9.2 Polish already noted
 

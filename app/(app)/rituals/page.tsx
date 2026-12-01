@@ -68,11 +68,11 @@ export default function RitualsPage() {
             {r.category}
           </Badge>
           <div className="flex gap-1">
-            <Button size="sm" variant="outline" onClick={() => void act(r, "snoozed", 1)} aria-label={`Snooze ${r.label} for 1 day`}>
-              <Clock /> 1d
+            <Button size="sm" variant="outline" onClick={() => void act(r, "snoozed", 1)} aria-label={`Snooze 1 day: ${r.label}`}>
+              <Clock /> 1 day
             </Button>
-            <Button size="sm" variant="outline" onClick={() => void act(r, "snoozed", 7)} aria-label={`Snooze ${r.label} for 7 days`}>
-              7d
+            <Button size="sm" variant="outline" onClick={() => void act(r, "snoozed", 7)} aria-label={`Snooze 7 days: ${r.label}`}>
+              7 days
             </Button>
             <Button size="sm" onClick={() => void act(r, "done")} aria-label={`Mark ${r.label} done`}>
               <Check /> Done
