@@ -19,6 +19,9 @@ interface UiState {
   /** A possession that has just clawed its way back from an undo, for its rising animation. */
   risenId: string | null;
   setRisenId: (id: string | null) => void;
+  /** The Confessor is thinking or writing an answer. A listening mic waits until it is done. */
+  confessorBusy: boolean;
+  setConfessorBusy: (busy: boolean) => void;
   /** Listening for "Mirror, mirror". Off until turned on, and never remembered across visits. */
   wakeOn: boolean;
   setWakeOn: (on: boolean) => void;
@@ -73,6 +76,8 @@ export const useUi = create<UiState>((set, get) => ({
   detailId: null,
   risenId: null,
   setRisenId: (risenId) => set({ risenId }),
+  confessorBusy: false,
+  setConfessorBusy: (confessorBusy) => set({ confessorBusy }),
   wakeOn: false,
   setWakeOn: (wakeOn) => set({ wakeOn }),
   signInOpen: false,

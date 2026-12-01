@@ -8,11 +8,12 @@ import { followUps, type Pill } from "@/lib/confessor/follow-ups";
 import { stripWake } from "@/lib/voice/listen";
 import { useHouseContext } from "@/lib/repo/house-provider";
 import { useHaunt } from "@/lib/haunt/store";
-import { Loader2, Mic, MicOff, Send, Trash2, Volume2, VolumeX, X } from "lucide-react";
+import { Ear, Loader2, Mic, MicOff, Send, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import type { UIMessage } from "ai";
 import { Button } from "@/components/ui/button";
 import { SUGGESTED_INTENTS } from "@/lib/confessor/canned";
 import { PAGES, type Navigation, type PageKey, type Proposal } from "@/lib/confessor/toolkit";
+import { useUi } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
 import { NavigateButton, ProposalCard } from "./proposal-card";
 import { speak, stopSpeaking, useDictation, voiceSupported } from "./voice";
@@ -90,6 +91,12 @@ export function ConfessorPanel({
   const bottomRef = React.useRef<HTMLDivElement>(null);
   const busy = chat.status === "submitted" || chat.status === "streaming";
   const [canDictate] = React.useState(() => voiceSupported());
+  // With the ear on, the mirror listens on its own while it is open. A second microphone would hear everything twice.
+  const listening = useUi((s) => s.wakeOn);
+  React.useEffect(() => {
+    useUi.getState().setConfessorBusy(busy);
+  }, [busy]);
+  React.useEffect(() => () => useUi.getState().setConfessorBusy(false), []);
 
   const maryCount = React.useRef(0);
   const answers = React.useRef(0);
@@ -335,12 +342,22 @@ export function ConfessorPanel({
             ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={dictation.listening ? "Speak. The mirror is listening…" : dictation.transcribing ? "The mirror deciphers your words…" : "I just bought…"}
+            placeholder={listening ? "Just speak, or type…" : dictation.listening ? "Speak. The mirror is listening…" : dictation.transcribing ? "The mirror deciphers your words…" : "I just bought…"}
             aria-label="Message the Confessor"
             maxLength={2000}
             className="h-9 min-w-0 flex-1 rounded-lg border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           />
-          {canDictate && (
+          {listening ? (
+            <span
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[#e6cf8e]/40 bg-[#e6cf8e]/10 px-2.5 text-xs text-[#f1dfa6]"
+              role="status"
+              title="The mirror keeps listening while it is open. Say “That's all” to close it, or “Stop listening” to turn the ear off."
+              data-testid="mirror-listening"
+            >
+              <Ear className={cn("size-4", busy && "opacity-40")} aria-hidden />
+              {busy ? "Waiting…" : "Listening"}
+            </span>
+          ) : canDictate && (
             <Button
               type="button"
               variant={dictation.listening ? "destructive" : "outline"}

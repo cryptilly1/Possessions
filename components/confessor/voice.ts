@@ -59,13 +59,24 @@ export function useDictation(onText: (text: string, final: boolean) => void) {
   return { listening, transcribing, error, start, stop };
 }
 
+let lastSpeechEnded = 0;
+
 /** Read an answer aloud. Off by default, per the accessibility rule that sound is opt-in. */
 export function speak(text: string) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text.replace(/\s+/g, " ").slice(0, 600));
   u.rate = 0.95;
+  u.onend = u.onerror = () => {
+    lastSpeechEnded = Date.now();
+  };
   window.speechSynthesis.speak(u);
+}
+
+/** The mirror is talking, or just stopped. A listening microphone must not take its voice for a question. */
+export function mirrorIsSpeaking(): boolean {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
+  return window.speechSynthesis.speaking || Date.now() - lastSpeechEnded < 900;
 }
 
 export function stopSpeaking() {

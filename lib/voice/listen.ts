@@ -147,3 +147,25 @@ export function stripWake(text: string): string {
   const asked = parseWake(text);
   return asked === null ? text.trim() : asked;
 }
+
+/**
+ * While the mirror is open and listening, every phrase is a question, with no "Mirror, mirror" needed.
+ * Whisper turns room noise into stock phrases ("Thank you.", "you"), so those are dropped, and a few
+ * plain words end the conversation.
+ */
+export type ConversationTurn = { kind: "ask"; text: string } | { kind: "farewell" } | { kind: "stop" } | { kind: "ignore" };
+
+const NOISE = /^(thank you( very much)?|thanks( for watching)?|you|bye|okay|ok|yeah|hmm+|uh+|um+|so|oh)[.!?…]*$/i;
+const FAREWELL = /^(that'?s all|that is all|goodbye|good ?bye,? mirror|good night|close( the)? mirror|go away|never ?mind)[.!?…]*$/i;
+const STOP = /^(stop listening|stop|mute|be quiet)[.!?…]*$/i;
+
+export function conversationTurn(raw: string): ConversationTurn {
+  const text = stripWake(raw).replace(/\s+/g, " ").trim();
+  if (!text || /^[\s.,!?…-]*$/.test(text)) return { kind: "ignore" };
+  if (STOP.test(text)) return { kind: "stop" };
+  if (FAREWELL.test(text)) return { kind: "farewell" };
+  if (NOISE.test(text)) return { kind: "ignore" };
+  // One stray word is almost always noise or a half-heard phrase. A real question has at least two.
+  if (text.split(" ").length < 2 && !text.endsWith("?")) return { kind: "ignore" };
+  return { kind: "ask", text };
+}

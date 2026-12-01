@@ -269,7 +269,14 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
 
 - [ ] Click the **ear** icon in the header to start listening. It is off on every new visit and the icon pulses with your voice.
 - [ ] Say **"Mirror, mirror, what's draining me?"**. You hear a whisper, the mirror opens, and the question is asked.
-- [ ] Say **"Mirror, mirror on the wall"** with nothing after it. The mirror opens with the toast "The mirror is listening… Ask your question." Ask within 9 s without repeating the wake phrase.
+- [ ] Say **"Mirror, mirror on the wall"** with nothing after it. The mirror opens with the toast "The mirror is listening…".
+- [ ] **It keeps listening while it is open.** Ask one question after another without saying "Mirror, mirror" again. Check that:
+  - The mirror shows **Listening** in place of the mic button, and **Waiting…** while it answers.
+  - Nothing you say while it is answering, or reading its answer aloud, is taken as a question, so it never answers its own voice.
+  - A single stray word or a cough is ignored.
+  - Say **"That's all"** (or "Goodbye", "Never mind") and the mirror closes. The ear stays on for the next "Mirror, mirror".
+  - Say **"Stop listening"** and the mirror closes and the ear turns off.
+  - Opening the mirror by clicking it while the ear is on works the same way: just speak.
 - [ ] A sentence with one stray "mirror" does **not** wake it. It needs "mirror" twice, or "mirror … on the wall".
 - [ ] Typing "mirror mirror what's due" in the box sends only "what's due".
 - [ ] ⚠️ **"Mirror, mirror, open the Dungeon" does not navigate today.** It opens the mirror and asks the question. With the live model you may get a "dungeon →" button, but you still have to click it. In fixed-reply mode you get the help text. The nearest thing today is **"Mirror, mirror, house summary"**, then click **Enter the Dungeon**. Voice navigation is proposed (9.3).
