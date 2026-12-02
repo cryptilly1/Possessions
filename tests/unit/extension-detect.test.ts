@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 const require = createRequire(import.meta.url);
 // The very file Chrome loads, not a copy.
 const { detectPage, brandFromHost } = require("../../extension/detect.js") as {
-  detectPage: (f: Record<string, unknown>) => null | { vendor: string; origin: string; amountMinor?: number; currency?: string; cycle?: string; confidence: string; reasons: string[] };
+  detectPage: (f: Record<string, unknown>, o?: { manual?: boolean }) => null | { vendor: string; origin: string; amountMinor?: number; currency?: string; cycle?: string; confidence: string; reasons: string[] };
   brandFromHost: (host: string, siteName?: string) => string;
 };
 
@@ -96,5 +96,26 @@ describe("brandFromHost", () => {
   it("prefers a usable site name, and ignores generic ones", () => {
     expect(brandFromHost("x.example.com", "Acme")).toBe("Acme");
     expect(brandFromHost("pay.acme.com", "Checkout")).toBe("Acme");
+  });
+});
+
+describe("detectPage: when you press Haunt this page yourself", () => {
+  it("never refuses a real site for looking unusual, and keeps what it can read", () => {
+    const r = detectPage(page({ url: "https://www.example-music.com/premium", buttons: "Get Premium", excerpt: "Premium Individual. $11.99 monthly after the offer." }), { manual: true });
+    expect(r).toMatchObject({ vendor: "Example Music", origin: "https://www.example-music.com", amountMinor: 1199, cycle: "monthly", confidence: "low" });
+    expect(r!.reasons).toContain("you marked this page yourself");
+  });
+  it("still keeps a page with no readable price, so you can add it when reviewing", () => {
+    const r = detectPage(page({ url: "https://app.example.com/plans" }), { manual: true });
+    expect(r).toMatchObject({ vendor: "Example", origin: "https://app.example.com" });
+    expect(r!.amountMinor).toBeUndefined();
+  });
+  it("still refuses browser pages and files", () => {
+    expect(detectPage(page({ url: "chrome://settings" }), { manual: true })).toBeNull();
+    expect(detectPage(page({ url: "file:///tmp/x" }), { manual: true })).toBeNull();
+  });
+  it("reads more price formats", () => {
+    expect(detectPage(page({ url: "https://x.example.com/checkout", hasCardFields: true, excerpt: "CA$14.99 billed monthly" }))).toMatchObject({ amountMinor: 1499, currency: "CAD", cycle: "monthly" });
+    expect(detectPage(page({ url: "https://x.example.com/checkout", hasCardFields: true, excerpt: "₹199 every month" }))).toMatchObject({ amountMinor: 19900, currency: "INR", cycle: "monthly" });
   });
 });

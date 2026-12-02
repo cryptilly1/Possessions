@@ -15,12 +15,13 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  var URL_SIGNAL = /\/(checkout|subscribe|subscription|billing|payment|upgrade|purchase|order\/review|signup\/payment|join\/payment)(\/|$|\?|#)/i;
+  var URL_SIGNAL = /\/(checkout|subscribe|subscriptions?|billing|payments?|pay|upgrade|purchase|order\/review|signup\/payment|join\/payment|plans?\/(?:checkout|confirm|payment)|cart\/checkout|membership\/(?:join|checkout|payment)|trial\/start)(\/|$|\?|#)/i;
   var SUBSCRIBE_CTA = /\b(start (?:your |my )?(?:free )?trial|try (?:it )?free|subscribe(?: now)?|start (?:your )?(?:membership|subscription)|join (?:now|today)|upgrade (?:now|to)|continue to payment)\b/i;
   var CYCLE_WORDS = /\b(?:billed|charged|renews?|auto-?renew\w*|recurring)\b[^.]{0,40}\b(monthly|annually|yearly|every month|every year|per month|per year)\b/i;
-  var PRICE_CYCLE = /(US\$|\$|€|£|₦)\s?(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)(?![\d,])\s*(?:\/|per|a|each)\s*(month|mo|year|yr|week|wk)\b/gi;
-  var CURRENCY = { $: "USD", "US$": "USD", "€": "EUR", "£": "GBP", "₦": "NGN" };
-  var CYCLE = { month: "monthly", mo: "monthly", year: "yearly", yr: "yearly", week: "weekly", wk: "weekly" };
+  // "$9.99/mo", "$9.99 per month", "£4.50 a month", "$9.99 monthly", "€99 / year", "$120 billed yearly".
+  var PRICE_CYCLE = /(US\$|CA\$|A\$|R\$|\$|€|£|₦|₹)\s?(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)(?![\d,])\s*(?:(?:\/|per|a|each|every)\s*(month|mo|year|yr|week|wk)\b|(?:billed\s+)?(monthly|yearly|annually|weekly)\b)/gi;
+  var CURRENCY = { $: "USD", "US$": "USD", "CA$": "CAD", "A$": "AUD", "R$": "BRL", "€": "EUR", "£": "GBP", "₦": "NGN", "₹": "INR" };
+  var CYCLE = { month: "monthly", mo: "monthly", year: "yearly", yr: "yearly", week: "weekly", wk: "weekly", monthly: "monthly", yearly: "yearly", annually: "yearly", weekly: "weekly" };
 
   function clean(s, max) {
     return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -45,9 +46,12 @@
 
   /**
    * @param {{url:string, siteName?:string, buttons?:string, headings?:string, excerpt?:string, hasCardFields?:boolean}} facts
-   * @returns {null | {vendor:string, origin:string, amountMinor?:number, currency?:string, cycle?:string, confidence:"high"|"medium", reasons:string[]}}
+   * @param {{manual?:boolean}} [opts] manual: the person pressed "Haunt this page", so they have already said
+   *   it is a subscription. Then the page is never refused for looking unusual; whatever can be read is kept.
+   * @returns {null | {vendor:string, origin:string, amountMinor?:number, currency?:string, cycle?:string, confidence:"high"|"medium"|"low", reasons:string[]}}
    */
-  function detectPage(facts) {
+  function detectPage(facts, opts) {
+    var manual = !!(opts && opts.manual);
     var u;
     try {
       u = new URL(facts.url);
@@ -70,16 +74,18 @@
     var m;
     PRICE_CYCLE.lastIndex = 0;
     while ((m = PRICE_CYCLE.exec(all)) !== null && prices.length < 12) {
-      prices.push({ minor: amountMinor(m[2]), currency: CURRENCY[m[1]] || "USD", cycle: CYCLE[m[3].toLowerCase()] });
+      prices.push({ minor: amountMinor(m[2]), currency: CURRENCY[m[1].toUpperCase()] || CURRENCY[m[1]] || "USD", cycle: CYCLE[(m[3] || m[4]).toLowerCase()] });
     }
     var cycleWord = CYCLE_WORDS.exec(all);
     var subscribeCta = SUBSCRIBE_CTA.test(buttons + " " + headings);
     var recurring = prices.length > 0 || !!cycleWord || subscribeCta;
 
-    // Both are required: a checkout alone is a shop, and a pricing blurb alone is a marketing page.
-    if (!checkoutish || !recurring) return null;
+    // Watching on its own, both are required: a checkout alone is a shop, and a pricing blurb alone is a
+    // marketing page. When the person says so, their word is enough.
+    if (!manual && (!checkoutish || !recurring)) return null;
 
     var reasons = [];
+    if (manual && (!checkoutish || !recurring)) reasons.push("you marked this page yourself");
     if (urlSignal) reasons.push("the address looks like a checkout");
     if (cardFields) reasons.push("it asks for card details");
     if (prices.length) reasons.push("it shows a recurring price");
@@ -105,7 +111,7 @@
       amountMinor: single && single.minor ? single.minor : undefined,
       currency: single ? single.currency : undefined,
       cycle: cycle,
-      confidence: cardFields && single ? "high" : "medium",
+      confidence: cardFields && single ? "high" : checkoutish && recurring ? "medium" : "low",
       reasons: reasons,
     };
   }
@@ -130,7 +136,13 @@
       headings: texts("h1, h2, h3", 12),
       excerpt: body.slice(0, 4000),
       // Only whether such a field exists. Its contents are never read.
-      hasCardFields: !!doc.querySelector('input[autocomplete^="cc-"], input[name*="card" i][name*="number" i], input[name="cardnumber"]'),
+      // Payment forms are often frames from Stripe, Braintree, Adyen, Recurly, Chargebee or PayPal; only the
+      // frame's presence is checked, never anything inside it.
+      hasCardFields: !!doc.querySelector(
+        'input[autocomplete^="cc-"], input[name*="card" i][name*="number" i], input[name="cardnumber"], ' +
+          'iframe[src*="js.stripe.com"], iframe[name^="__privateStripeFrame"], iframe[src*="braintreegateway.com"], ' +
+          'iframe[src*="adyen"], iframe[src*="recurly"], iframe[src*="chargebee"], iframe[src*="paypal.com"], [data-braintree-id]',
+      ),
     };
   }
 

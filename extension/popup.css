@@ -16,3 +16,7 @@ button:hover { background: #262237; } button:focus-visible, input:focus-visible 
 button.primary { width: 100%; background: var(--blood); border-color: var(--blood); color: #fff; font-weight: 600; margin-top: 4px; }
 button.link { all: unset; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 12px; }
 #report-result.ok { color: var(--ecto); } #report-result.no, .err { color: #ff8b7b; }
+
+.here { margin: 0 0 10px; padding: 8px 10px; border: 1px solid rgba(230, 201, 138, 0.35); border-radius: 8px; background: rgba(230, 201, 138, 0.06); }
+.here p { margin: 0 0 6px; }
+.hint { font-size: 11px; }

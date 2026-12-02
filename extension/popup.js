@@ -41,7 +41,13 @@ $("report").addEventListener("click", async () => {
     const c = r.candidate;
     const price = c.amountMinor ? ", " + money(c.amountMinor, c.currency) + (c.cycle ? " " + c.cycle : "") : "";
     out.className = "ok";
-    out.textContent = (r.duplicate ? "Already queued today: " : "Queued: ") + c.vendor + price + ". Open your House to review it.";
+    out.textContent =
+      (r.duplicate ? "Already queued today: " : "Queued: ") +
+      c.vendor +
+      price +
+      "." +
+      (c.amountMinor ? "" : " No price was readable here; add it when you review it.") +
+      " Open your House to review it.";
   } else {
     out.className = "no";
     out.textContent = (r && r.reason) || "Could not check this page.";
@@ -49,18 +55,9 @@ $("report").addEventListener("click", async () => {
   refresh();
 });
 
-$("connect").addEventListener("click", async () => {
+/** Connect to a House address. Chrome asks the person first; the address is only ever an origin. */
+async function connectTo(origin) {
   const status = $("house-status");
-  let origin;
-  try {
-    const u = new URL($("origin").value.trim());
-    if (!/^https?:$/.test(u.protocol)) throw new Error("scheme");
-    origin = u.origin;
-  } catch {
-    status.className = "err";
-    status.textContent = "Enter a full address, like http://localhost:3000";
-    return;
-  }
   // Chrome asks the user. Without a yes, the bridge cannot be installed on that address.
   const granted = await chrome.permissions.request({ origins: [origin + "/*"] });
   if (!granted) {
@@ -71,8 +68,58 @@ $("connect").addEventListener("click", async () => {
   const r = await send({ type: "configure-app", origin });
   status.className = "muted";
   status.textContent = r && r.ok ? "Connected to " + origin + ". Reload your House if it is open." : (r && r.reason) || "Could not connect.";
+  if (r && r.ok && here && here.origin === origin && here.tabId) chrome.tabs.reload(here.tabId).catch(() => {});
   refresh();
+}
+
+$("connect").addEventListener("click", async () => {
+  let origin;
+  try {
+    // A bare name like possession.vercel.app is taken as https.
+    const raw = $("origin").value.trim();
+    const u = new URL(/^[a-z]+:\/\//i.test(raw) ? raw : "https://" + raw);
+    if (!/^https?:$/.test(u.protocol)) throw new Error("scheme");
+    origin = u.origin;
+  } catch {
+    const status = $("house-status");
+    status.className = "err";
+    status.textContent = "Enter the address you open your House at, like https://possession.vercel.app";
+    return;
+  }
+  await connectTo(origin);
 });
+
+/**
+ * Opening this panel lets the extension look at the tab you are on (Chrome's activeTab), and nothing else.
+ * If that tab is a Possession House, offer to connect it with one click.
+ */
+let here = null;
+async function detectHouseTab() {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab || !tab.id || !tab.url || !/^https?:/.test(tab.url)) return;
+    const [{ result }] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => !!document.querySelector('meta[name="possession-house"]'),
+    });
+    if (!result) return;
+    const origin = new URL(tab.url).origin;
+    const s = await send({ type: "get-state" });
+    here = { origin, tabId: tab.id };
+    if (s.appOrigin === origin) return; // already connected to this one
+    $("here-origin").textContent = origin;
+    $("here").hidden = false;
+    if (!$("origin").value) $("origin").value = origin;
+  } catch {
+    // Not a page the extension may look at. The address box still works.
+  }
+}
+$("connect-here").addEventListener("click", async () => {
+  if (!here) return;
+  await connectTo(here.origin);
+  $("here").hidden = true;
+});
+detectHouseTab();
 
 $("auto").addEventListener("change", async (e) => {
   const on = e.target.checked;

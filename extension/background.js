@@ -123,8 +123,10 @@ async function reportActiveTab() {
 
   await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["detect.js"] });
   const [{ result: facts }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => self.PossessionDetect.collectFacts(document, location) });
-  const found = self.PossessionDetect.detectPage(facts);
-  if (!found) return { ok: false, reason: "This does not look like a checkout for a subscription or free trial." };
+  // You pressed the button, so you have already said this is a subscription: it is never refused for
+  // looking unusual. Only a page with no site name at all (a browser page, a file) cannot be kept.
+  const found = self.PossessionDetect.detectPage(facts, { manual: true });
+  if (!found) return { ok: false, reason: "Possession could not tell which site this is." };
   const queued = await enqueue(found);
   // Show the Ward at the door on the page itself: the real cost, the first charge, how hard leaving is.
   try {

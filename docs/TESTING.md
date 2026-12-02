@@ -567,15 +567,18 @@ Expected: one haunt for Hulu (monthly, $7.99). The grocery charge is ignored.
 ### 7.1 Install and connect
 
 - [ ] Open Chrome, Edge, Brave or Arc and go to `chrome://extensions`. Turn on **Developer mode**, choose **Load unpacked**, and pick the `extension/` folder.
-- [ ] Or use a zip: `npm run extension:zip` writes `dist/possession-extension.zip`. Unzip it and load that folder, or attach it to a GitHub release for others.
-- [ ] Click the icon, enter `http://localhost:3000`, and press **Connect**. Chrome asks to allow that one address.
+- [ ] Or use the zip: `/extension` → **Download the extension** (served from the app, also on the Vercel deploy). `npm run extension:zip` rebuilds it into `dist/` and `public/`. Unzip it and load that folder.
+- [ ] The toolbar icon is the keyhole with an eye (no pentagram). After updating the folder, press the reload arrow on the extension's card in `chrome://extensions`.
+- [ ] **One-click connect:** open your House in a tab (local or Vercel), open the extension on that tab. It shows "This tab is a Possession House: <address>" and **Connect this House**. Press it and allow the address; the House tab reloads.
+- [ ] **Or type it:** `/extension` shows the House's address with **Copy**. Paste it in the extension and press **Connect**. A bare name such as `possession.vercel.app` is taken as https.
 - [ ] `/extension` should now say "The extension has connected to this House."
 
 ### 7.2 Catching checkouts
 
 - [ ] On `/demo-store/checkout`, press **Haunt this page**. You get "Queued: Northwind Streaming, $14.99 monthly", and the Ward panel appears (5.2).
 - [ ] Open the House: the haunt "Northwind Streaming checkout" is on `/haunts`, and the extension's badge count clears.
-- [ ] A one-off shopping cart is not reported: "This does not look like a checkout for a subscription…".
+- [ ] On a real subscription page that does not look like a checkout (a plan page, a Stripe-framed form, an unusual address), **Haunt this page** still queues it, since you said so. If no price could be read: "No price was readable here; add it when you review it."
+- [ ] Automatic detection (every page) stays strict: a one-off shopping cart or a pricing page is not reported.
 - [ ] Pressing it on your own House pages gives "This is your House…".
 - [ ] **No extension?** `/extension` → **Simulate a detection**. It is labelled as simulated and is not a connection.
 

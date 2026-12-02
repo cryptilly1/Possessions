@@ -40,6 +40,7 @@ test.afterAll(async () => {
 
 const pending = () => sw.evaluate(() => getPending());
 const report = () => sw.evaluate(() => reportActiveTab());
+const clearPending = () => sw.evaluate(() => setPending([]));
 const open = async (url: string): Promise<Page> => {
   const page = await context.newPage();
   await page.goto(url);
@@ -49,7 +50,8 @@ const open = async (url: string): Promise<Page> => {
 
 // These run inside the extension's service worker, where the real `chrome` API and the worker's own functions exist.
 declare const chrome: { storage: { local: { set(items: Record<string, unknown>): Promise<void>; get<T extends Record<string, unknown>>(defaults: T): Promise<T> } } };
-declare function getPending(): Promise<unknown[]>;
+declare function getPending(): Promise<{ origin: string }[]>;
+declare function setPending(list: unknown[]): Promise<void>;
 declare function reportActiveTab(): Promise<{ ok: boolean; reason?: string; candidate?: { vendor: string; amountMinor?: number; cycle?: string; origin: string }; duplicate?: boolean }>;
 declare function registerBridge(origin: string): Promise<void>;
 
@@ -93,7 +95,7 @@ test("a subscription checkout is detected, queued, then delivered to Haunts and 
   expect(state.possessions.some((p: { name: string }) => /Northwind/.test(p.name))).toBe(false);
 });
 
-test("a one-off shopping cart is not reported", async () => {
+test("pressing Haunt this page trusts you, even where the page does not look like a subscription", async () => {
   const cart = await context.newPage();
   await cart.route(`${OTHER}/checkout`, (route) =>
     route.fulfill({ contentType: "text/html", body: `<title>Shop</title><h1>Checkout</h1><input autocomplete="cc-number"><button>Place order</button><p>Total $48.20. Free shipping.</p>` }),
@@ -101,9 +103,13 @@ test("a one-off shopping cart is not reported", async () => {
   await cart.goto(`${OTHER}/checkout`);
   await cart.bringToFront();
   const r = await report();
-  expect(r.ok).toBe(false);
-  expect(r.reason).toMatch(/does not look like a checkout for a subscription/);
-  expect(await pending()).toHaveLength(0);
+  // You said it is a subscription, so it is kept, with only what could be read: the site, no price.
+  expect(r.ok).toBe(true);
+  expect(r.candidate!.amountMinor).toBeUndefined();
+  const list = await pending();
+  expect(list).toHaveLength(1);
+  expect(list[0].origin).toBe(OTHER);
+  await clearPending();
 });
 
 test("only the connected House can collect or clear the queue", async () => {

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { CheckCircle2, Circle, ExternalLink, ShieldCheck } from "lucide-react";
+import * as React from "react";
+import { CheckCircle2, Circle, Copy, Download, ExternalLink, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -13,11 +14,33 @@ import { cn } from "@/lib/utils";
 import { PracticeExorcism } from "@/components/exorcist/practice-exorcism";
 
 const STEPS = [
-  "Download or clone the project, and find the folder named extension.",
+  "Download the extension below and unzip it. You get a folder.",
   "In Chrome (or Edge, Brave, Arc), open chrome://extensions and turn on Developer mode.",
-  "Choose Load unpacked, and select that extension folder.",
-  "Open the extension from the toolbar, enter the address of this app, and press Connect.",
+  "Choose Load unpacked, and select that folder.",
+  "Come back to this tab, open Possession from the toolbar (the keyhole), and press Connect this House. Chrome asks once; say yes.",
 ];
+
+const noSubscribe = () => () => {};
+
+/** The address to give the extension if you would rather type it: wherever this House is open right now. */
+function HouseAddress() {
+  const origin = React.useSyncExternalStore(noSubscribe, () => window.location.origin, () => "");
+  if (!origin) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2 text-sm" data-testid="house-address">
+      <span className="text-muted-foreground">Or type this address:</span>
+      <code className="font-mono text-foreground">{origin}</code>
+      <Button
+        size="xs"
+        variant="ghost"
+        onClick={() => void navigator.clipboard?.writeText(origin).then(() => toast.success("Address copied"))}
+        aria-label="Copy the House address"
+      >
+        <Copy /> Copy
+      </Button>
+    </div>
+  );
+}
 
 export default function ExtensionPage() {
   const { snapshot, apply } = useHouse();
@@ -63,10 +86,16 @@ export default function ExtensionPage() {
                 <li key={s}>{s}</li>
               ))}
             </ol>
-            <p className="text-xs text-muted-foreground">It is not on the Chrome Web Store, so it loads from the project folder. You can read every file in it first.</p>
-            <Link href="/demo-store/checkout" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1")}>
-              Try it on a sample checkout <ExternalLink />
-            </Link>
+            <HouseAddress />
+            <p className="text-xs text-muted-foreground">It is not on the Chrome Web Store yet, so it loads from a folder. You can read every file in it first.</p>
+            <div className="flex flex-wrap gap-2">
+              <a href="/possession-extension.zip" download className={cn(buttonVariants({ size: "sm" }), "gap-1")} data-testid="extension-download">
+                <Download /> Download the extension
+              </a>
+              <Link href="/demo-store/checkout" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1")}>
+                Try it on a sample checkout <ExternalLink />
+              </Link>
+            </div>
           </CardContent>
         </Card>
 

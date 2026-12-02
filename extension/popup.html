@@ -30,12 +30,17 @@
 
   <section aria-labelledby="house-h">
     <h2 id="house-h">Your House</h2>
+    <div id="here" class="here" hidden>
+      <p class="muted">This tab is a Possession House: <strong id="here-origin"></strong></p>
+      <button id="connect-here" class="primary">Connect this House</button>
+    </div>
     <label for="origin">Address of your House</label>
     <div class="row">
-      <input id="origin" type="url" placeholder="http://localhost:3000" autocomplete="off" />
+      <input id="origin" type="url" placeholder="https://your-house.vercel.app" autocomplete="off" />
       <button id="connect">Connect</button>
     </div>
     <p id="house-status" class="muted" role="status" aria-live="polite"></p>
+    <p class="muted hint">Easiest: open your House in this browser, then open this panel on that tab and press <em>Connect this House</em>. Or type the address you use to open it, e.g. https://possession.vercel.app or http://localhost:3000.</p>
     <p class="muted"><span id="pending">0</span> waiting to be delivered. <button id="clear" class="link">Forget them</button></p>
   </section>
 

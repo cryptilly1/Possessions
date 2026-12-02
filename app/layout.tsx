@@ -15,6 +15,9 @@ export const metadata: Metadata = {
   title: { default: "Possession", template: "%s · Possession" },
   description:
     "A haunted intelligence system for everything that quietly drains your money or leaves you exposed. Subscriptions are feeders. Warranties are wards. Recalls are hexes. You exorcise what should not survive.",
+  // Lets the browser extension recognise a Possession House on the tab it is opened over, so it can offer
+  // to connect with one click instead of asking for the address.
+  other: { "possession-house": "1" },
 };
 
 export const viewport: Viewport = {
