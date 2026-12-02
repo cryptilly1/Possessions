@@ -569,11 +569,16 @@ Expected: one haunt for Hulu (monthly, $7.99). The grocery charge is ignored.
 - [ ] Open Chrome, Edge, Brave or Arc and go to `chrome://extensions`. Turn on **Developer mode**, choose **Load unpacked**, and pick the `extension/` folder.
 - [ ] Or use the zip: `/extension` → **Download the extension** (served from the app, also on the Vercel deploy). `npm run extension:zip` rebuilds it into `dist/` and `public/`. Unzip it and load that folder.
 - [ ] The toolbar icon is the keyhole with an eye (no pentagram). After updating the folder, press the reload arrow on the extension's card in `chrome://extensions`.
-- [ ] **One-click connect:** open your House in a tab (local or Vercel), open the extension on that tab. It shows "This tab is a Possession House: <address>" and **Connect this House**. Press it and allow the address; the House tab reloads.
+- [ ] **Built-in Houses connect themselves:** the extension knows `https://possession-five.vercel.app` and `http://localhost:3000` (Chrome's install prompt says it can read and change data on those two sites, and nothing else). With nothing connected yet, open either one and it connects on its own: `/extension` says "The extension has connected to this House" and the install card on the House page no longer shows.
+- [ ] **Installed but connected elsewhere:** connected to localhost, open the Vercel House. The install card stays hidden, and `/extension` says the extension is installed here but delivers to the other address.
+- [ ] Until a House is connected, the popup opens with **Connect your House first**.
+- [ ] **One-click connect** (any other address): open your House in a tab, open the extension on that tab. It shows "This tab is a Possession House: <address>" and **Connect this House**. Press it and allow the address; the House tab reloads.
 - [ ] **Or type it:** `/extension` shows the House's address with **Copy**. Paste it in the extension and press **Connect**. A bare name such as `possession.vercel.app` is taken as https.
 - [ ] `/extension` should now say "The extension has connected to this House."
 
 ### 7.2 Catching checkouts
+
+- [ ] **Automatic detection** is a switch (Off/On). Turn it on and allow Chrome's prompt: it stays on even if Chrome closed the popup while asking. Reopen the popup to confirm. Taking the permission back in Chrome's settings turns it off.
 
 - [ ] On `/demo-store/checkout`, press **Haunt this page**. You get "Queued: Northwind Streaming, $14.99 monthly", and the Ward panel appears (5.2).
 - [ ] Open the House: the haunt "Northwind Streaming checkout" is on `/haunts`, and the extension's badge count clears.

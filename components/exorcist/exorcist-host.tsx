@@ -261,7 +261,34 @@ function DispatchDialog() {
               <DialogDescription>
                 {route?.host
                   ? `It opens ${route.host}, walks the cancel flow one visible step at a time, and names every trick it meets. It stops before the final click. That one is yours.`
-                  : `No cancel page is known for ${feeder.name} yet. Add one with Edit, or look it up in the Grimoire.`}
+                  : (
+                    <>
+                      No cancel page is known for {feeder.name} yet. Add one with{" "}
+                      <button
+                        type="button"
+                        className="font-medium text-ember underline underline-offset-4 hover:text-ember/80"
+                        onClick={() => {
+                          close();
+                          useUi.getState().openSummon({ editId: feeder.id });
+                        }}
+                      >
+                        Edit
+                      </button>
+                      , or look it up in the{" "}
+                      <Link
+                        href={`/grimoire?q=${encodeURIComponent(feeder.name)}`}
+                        className="font-medium text-ember underline underline-offset-4 hover:text-ember/80"
+                        onClick={() => {
+                          close();
+                          useUi.getState().closeDetails();
+                        }}
+                        data-testid="exorcist-grimoire-link"
+                      >
+                        Grimoire
+                      </Link>
+                      .
+                    </>
+                  )}
               </DialogDescription>
             </DialogHeader>
             {route?.host && (

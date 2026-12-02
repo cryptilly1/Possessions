@@ -7,6 +7,13 @@ importScripts("detect.js", "guardian.js");
 const BRIDGE_ID = "possession-bridge";
 const DETECT_ID = "possession-detect";
 const MAX_PENDING = 50;
+/**
+ * The official Houses. The bridge is declared for these in the manifest, so it runs there from the moment
+ * the extension is installed: the House can see it is installed, and the first one you open connects itself.
+ * Anyone running their own copy elsewhere still connects by address.
+ */
+const BUILT_IN_HOUSES = ["https://possession-five.vercel.app", "http://localhost:3000"];
+const ALL_SITES = ["http://*/*", "https://*/*"];
 
 const normalizeOrigin = (input) => {
   try {
@@ -90,7 +97,8 @@ async function safeUnregister(id) {
 
 async function registerBridge(origin) {
   await safeUnregister(BRIDGE_ID);
-  if (!origin) return;
+  // The manifest already runs the bridge on the built-in Houses; registering it again would load it twice.
+  if (!origin || BUILT_IN_HOUSES.includes(origin)) return;
   await chrome.scripting.registerContentScripts([{ id: BRIDGE_ID, matches: [origin + "/*"], js: ["bridge.js"], runAt: "document_idle", persistAcrossSessions: true }]);
 }
 
@@ -233,12 +241,71 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
   await setJobs(jobs);
 });
 
+/** Connect to a House address: remember it, put the bridge there, and keep detection off the House itself. */
+async function connectHouse(origin) {
+  await chrome.storage.local.set({ appOrigin: origin });
+  await registerBridge(origin);
+  const s = await settings();
+  if (s.autoDetect) await registerAutoDetect(true, origin);
+}
+
+/* ------------------------------------------------------------------ permission grants
+ * Chrome often closes the popup while it shows a permission prompt, so the popup's own code never learns the
+ * answer. Before asking, the popup leaves an intent here; when Chrome reports the grant, this worker carries
+ * it out. If the popup did survive, it asks for the same intent to be applied, and it only happens once.
+ */
+let applying = false;
+async function applyIntent() {
+  if (applying) return { ok: false, reason: "busy" };
+  applying = true;
+  try {
+    const { intent } = await chrome.storage.local.get({ intent: null });
+    if (!intent || Date.now() - (intent.at || 0) > 10 * 60 * 1000) {
+      await chrome.storage.local.remove("intent");
+      return { ok: false, reason: "Nothing to do." };
+    }
+    const has = (origins) => chrome.permissions.contains({ origins });
+    if (intent.kind === "auto") {
+      if (!(await has(ALL_SITES))) return { ok: false, reason: "Permission was not given, so automatic detection stays off." };
+      await chrome.storage.local.remove("intent");
+      await chrome.storage.local.set({ autoDetect: true });
+      await registerAutoDetect(true, (await settings()).appOrigin);
+      return { ok: true, kind: "auto" };
+    }
+    if (intent.kind === "connect") {
+      const origin = normalizeOrigin(intent.origin);
+      if (!origin || !(await has([origin + "/*"]))) return { ok: false, reason: "Permission was not given, so nothing was connected." };
+      await chrome.storage.local.remove("intent");
+      await connectHouse(origin);
+      return { ok: true, kind: "connect", origin };
+    }
+    await chrome.storage.local.remove("intent");
+    return { ok: false, reason: "Nothing to do." };
+  } finally {
+    applying = false;
+  }
+}
+chrome.permissions.onAdded.addListener(() => void applyIntent());
+// Taking the all-sites permission back in Chrome's settings turns automatic detection off with it.
+chrome.permissions.onRemoved.addListener(async () => {
+  if (!(await chrome.permissions.contains({ origins: ALL_SITES })) && (await settings()).autoDetect) {
+    await chrome.storage.local.set({ autoDetect: false });
+    await registerAutoDetect(false);
+  }
+});
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     try {
       switch (msg && msg.type) {
         case "get-state": {
           const s = await settings();
+          // The switch shows the truth: on only if Chrome still holds the permission it needs.
+          if (s.autoDetect && !(await chrome.permissions.contains({ origins: ALL_SITES }))) {
+            s.autoDetect = false;
+            await chrome.storage.local.set({ autoDetect: false });
+            await registerAutoDetect(false);
+          }
           const awaiting = await getAwaiting();
           sendResponse({ ...s, pending: (await getPending()).length, awaiting: awaiting ? { vendor: awaiting.vendor, origin: normalizeOrigin(awaiting.cancelUrl) } : null });
           break;
@@ -246,11 +313,23 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         case "configure-app": {
           const origin = normalizeOrigin(msg.origin);
           if (!origin) return sendResponse({ ok: false, reason: "That is not a valid address." });
-          await chrome.storage.local.set({ appOrigin: origin });
-          await registerBridge(origin);
-          const s = await settings();
-          if (s.autoDetect) await registerAutoDetect(true, origin);
+          await connectHouse(origin);
           sendResponse({ ok: true, origin });
+          break;
+        }
+        case "apply-intent":
+          sendResponse(await applyIntent());
+          break;
+        case "bridge-hello": {
+          // From the bridge, as a House page loads. A built-in House connects itself the first time it is opened.
+          const origin = normalizeOrigin(sender.url);
+          if (!origin || !sender.tab) return sendResponse({ connected: false });
+          let { appOrigin } = await settings();
+          if (!appOrigin && BUILT_IN_HOUSES.includes(origin)) {
+            await connectHouse(origin);
+            appOrigin = origin;
+          }
+          sendResponse({ connected: appOrigin === origin, connectedTo: appOrigin || null });
           break;
         }
         case "set-auto": {

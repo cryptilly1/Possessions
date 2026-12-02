@@ -100,7 +100,7 @@ export default function LoginPage() {
       {ready && current === "inside" && (
         <div className="login-card relative z-10 w-full max-w-sm rounded-xl border border-[#e8862a]/30 bg-card/88 p-6 shadow-[0_0_60px_-12px_rgba(232,134,42,0.45)] backdrop-blur-md">
           <p className="mb-4 text-center font-display text-sm tracking-[0.3em] text-muted-foreground">
-            <BrandMark className="mr-1 align-[-0.2em]" /> POSSESSION
+            <BrandMark className="mr-1 align-[-0.2em]" /> POSSESSIONS
           </p>
           <React.Suspense fallback={null}>
             <LoginForm />

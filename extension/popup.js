@@ -9,7 +9,11 @@ async function refresh() {
   $("origin").value = s.appOrigin || $("origin").value;
   $("pending").textContent = String(s.pending || 0);
   $("auto").checked = !!s.autoDetect;
+  $("auto").setAttribute("aria-checked", String(!!s.autoDetect));
+  $("auto-state").textContent = s.autoDetect ? "On" : "Off";
   $("house-status").textContent = s.appOrigin ? "Connected to " + s.appOrigin + ". Open it, and anything waiting is delivered." : "Not connected yet.";
+  // Until a House is connected, what is caught has nowhere to go. Say so at the top.
+  $("nudge").hidden = !!s.appOrigin;
   awaiting = s.awaiting;
   $("exorcist").hidden = !awaiting;
   if (awaiting) {
@@ -55,19 +59,38 @@ $("report").addEventListener("click", async () => {
   refresh();
 });
 
+/**
+ * Ask Chrome for a permission, and have the extension carry out what it was for. Chrome may close this popup
+ * while it asks, so the intent is left with the extension first; it finishes the job when the grant arrives.
+ */
+async function requestThen(intent, origins) {
+  await chrome.storage.local.set({ intent: { ...intent, at: Date.now() } });
+  let granted = false;
+  try {
+    granted = await chrome.permissions.request({ origins });
+  } catch {
+    granted = false;
+  }
+  if (!granted) {
+    await chrome.storage.local.remove("intent");
+    return { ok: false, denied: true };
+  }
+  // Still open: apply it now (it only ever happens once, whoever gets there first).
+  const r = await send({ type: "apply-intent" });
+  return r && r.ok ? r : { ok: true, applied: "already" };
+}
+
 /** Connect to a House address. Chrome asks the person first; the address is only ever an origin. */
 async function connectTo(origin) {
   const status = $("house-status");
-  // Chrome asks the user. Without a yes, the bridge cannot be installed on that address.
-  const granted = await chrome.permissions.request({ origins: [origin + "/*"] });
-  if (!granted) {
+  const r = await requestThen({ kind: "connect", origin }, [origin + "/*"]);
+  if (!r.ok) {
     status.className = "err";
-    status.textContent = "Permission was not given, so nothing was connected.";
+    status.textContent = r.denied ? "Permission was not given, so nothing was connected." : r.reason || "Could not connect.";
     return;
   }
-  const r = await send({ type: "configure-app", origin });
   status.className = "muted";
-  status.textContent = r && r.ok ? "Connected to " + origin + ". Reload your House if it is open." : (r && r.reason) || "Could not connect.";
+  status.textContent = "Connected to " + origin + ". Reload your House if it is open.";
   if (r && r.ok && here && here.origin === origin && here.tabId) chrome.tabs.reload(here.tabId).catch(() => {});
   refresh();
 }
@@ -124,21 +147,24 @@ detectHouseTab();
 $("auto").addEventListener("change", async (e) => {
   const on = e.target.checked;
   const status = $("auto-status");
+  status.className = "muted";
   status.textContent = "";
   if (on) {
-    const granted = await chrome.permissions.request({ origins: ALL_SITES });
-    if (!granted) {
-      e.target.checked = false;
+    status.textContent = "Chrome will ask you to allow it…";
+    const r = await requestThen({ kind: "auto" }, ALL_SITES);
+    if (!r.ok) {
       status.className = "muted err";
       status.textContent = "Permission was not given, so automatic detection stays off.";
+      refresh();
       return;
     }
-    await send({ type: "set-auto", on: true });
     status.textContent = "On. Only checkout pages for a recurring charge are noticed.";
+    refresh();
   } else {
     await send({ type: "set-auto", on: false });
     await chrome.permissions.remove({ origins: ALL_SITES }).catch(() => {});
     status.textContent = "Off, and the permission was given back.";
+    refresh();
   }
 });
 

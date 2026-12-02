@@ -22,6 +22,17 @@ const STEPS = [
 
 const noSubscribe = () => () => {};
 
+/** What the extension's bridge has marked on this page: installed, and which House it delivers to. */
+function subscribeMarks(on: () => void) {
+  const mo = new MutationObserver(on);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-possession-extension", "data-possession-connected-elsewhere"] });
+  return () => mo.disconnect();
+}
+const readMarks = () => {
+  const d = document.documentElement;
+  return `${d.getAttribute("data-possession-extension") ?? ""}|${d.getAttribute("data-possession-connected-elsewhere") ?? ""}`;
+};
+
 /** The address to give the extension if you would rather type it: wherever this House is open right now. */
 function HouseAddress() {
   const origin = React.useSyncExternalStore(noSubscribe, () => window.location.origin, () => "");
@@ -45,6 +56,7 @@ function HouseAddress() {
 export default function ExtensionPage() {
   const { snapshot, apply } = useHouse();
   const connected = snapshot.house.crossing.extensionConnected;
+  const [installedVersion, elsewhere] = React.useSyncExternalStore(subscribeMarks, readMarks, () => "|").split("|");
 
   const simulate = async () => {
     const vendor = "Northwind Streaming";
@@ -70,6 +82,12 @@ export default function ExtensionPage() {
           <div className="flex-1">
             <p className="font-medium" data-testid="extension-status">{connected ? "The extension has connected to this House." : "No extension has connected yet."}</p>
             <p className="text-xs text-muted-foreground">This reflects a real connection. It is not ticked by clicking anything on this page.</p>
+            {installedVersion && elsewhere && (
+              <p className="mt-1 text-xs text-ember" data-testid="extension-elsewhere">
+                The extension (version {installedVersion}) is installed here but delivers to {elsewhere}. To use this House instead, open the
+                extension on this tab and press Connect this House.
+              </p>
+            )}
           </div>
           <Link href="/haunts" className={buttonVariants({ variant: "outline", size: "sm" })}>
             Open haunts

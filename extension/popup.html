@@ -21,6 +21,10 @@
     </div>
     <p id="exorcist-status" class="muted" role="status" aria-live="polite"></p>
   </section>
+  <p id="nudge" class="nudge" hidden>
+    <strong>Connect your House first.</strong> Anything caught waits here until it has a House to go to.
+    Open <a href="https://possession-five.vercel.app" target="_blank" rel="noreferrer">possession-five.vercel.app</a> and it connects itself, or use the address box below.
+  </p>
   <section aria-labelledby="report-h">
     <h2 id="report-h">This page</h2>
     <p class="muted">Press when you are about to start a subscription or a free trial.</p>
@@ -40,13 +44,18 @@
       <button id="connect">Connect</button>
     </div>
     <p id="house-status" class="muted" role="status" aria-live="polite"></p>
-    <p class="muted hint">Easiest: open your House in this browser, then open this panel on that tab and press <em>Connect this House</em>. Or type the address you use to open it, e.g. https://possession.vercel.app or http://localhost:3000.</p>
+    <p class="muted hint">Easiest: open your House in this browser, then open this panel on that tab and press <em>Connect this House</em>. Opening https://possession-five.vercel.app (or http://localhost:3000) connects by itself. For your own copy elsewhere, type its address.</p>
     <p class="muted"><span id="pending">0</span> waiting to be delivered. <button id="clear" class="link">Forget them</button></p>
   </section>
 
   <section aria-labelledby="auto-h">
     <h2 id="auto-h">Automatic detection</h2>
-    <label class="check"><input id="auto" type="checkbox" /> Check every page I visit</label>
+    <label class="switch">
+      <span>Check every page I visit</span>
+      <input id="auto" type="checkbox" role="switch" aria-checked="false" />
+      <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+      <span id="auto-state" class="state">Off</span>
+    </label>
     <p class="muted">Off by default. Turning it on asks Chrome for permission to read pages. Only the site name, address, and a recurring price are ever kept. Card numbers and form entries are never read.</p>
     <p id="auto-status" class="muted" role="status" aria-live="polite"></p>
   </section>

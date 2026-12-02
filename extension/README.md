@@ -10,7 +10,7 @@ Three jobs:
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Choose **Load unpacked** and select this `extension/` folder.
-3. Open your House in a tab (for example `https://possession.vercel.app` or `http://localhost:3000`), click the extension on that tab and press **Connect this House**. Or type the address and press **Connect**. Chrome asks you to allow access to that one address.
+3. Open your House. `https://possession-five.vercel.app` and `http://localhost:3000` are built in and connect themselves the first time you open them. For any other address, click the extension on that tab and press **Connect this House**, or type the address and press **Connect**; Chrome asks you to allow access to that one address.
 4. To try it with nothing at stake, open `/demo-store/checkout` in your House and press **Haunt this page**.
 
 It is not published on the Chrome Web Store. You can read every file here before loading it.
