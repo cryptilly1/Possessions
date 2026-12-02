@@ -32,8 +32,6 @@ interface UiState {
   wakeOn: boolean;
   setWakeOn: (on: boolean) => void;
   /** The sign-in dialog over the demo House. */
-  signInOpen: boolean;
-  setSignInOpen: (open: boolean) => void;
   /** The possession shown in the details drawer, or null when it is closed. */
   detailId: string | null;
   openDetails: (id: string) => void;
@@ -90,8 +88,6 @@ export const useUi = create<UiState>((set, get) => ({
   setConfessorBusy: (confessorBusy) => set({ confessorBusy }),
   wakeOn: false,
   setWakeOn: (wakeOn) => set({ wakeOn }),
-  signInOpen: false,
-  setSignInOpen: (signInOpen) => set({ signInOpen }),
   openDetails: (detailId) => set({ detailId, searchOpen: false }),
   closeDetails: () => set({ detailId: null }),
   startTour: () => set({ tourOpen: true }),

@@ -93,7 +93,7 @@ Plays the **first time this browser opens the app**, then never again unless you
 - [ ] At the door, bats pour out (12, or 18 at Terrifying) and you are inside the House.
 - [ ] **Skip:** at the gate press **Esc** or **Skip** (top right). During the walk, any key or click skips it. Skipping gives no bats.
 - [ ] **Replay:** Sanctum → **Appearance** → Welcome scene → **Replay the approach**. It starts straight into the walk, with no gate screen. It also works at Calm.
-- [ ] **Step outside** (at the bottom of the sign-in card on `/login`, and of the **Sign in** dialog in the demo House). The walk plays in reverse: the camera backs out of the door, the door shuts, you back down the path, the gate shuts, and you are at the gate again. Any key or click skips straight to the gate. From there, **Enter, if you dare** walks you back in, and **Back inside** (top right, where Skip was) or **Esc** returns you at once.
+- [ ] **Step outside** (at the bottom of the sign-in card on `/login`). The walk plays in reverse: the camera backs out of the door, the door shuts, you back down the path, the gate shuts, and you are at the gate again. Any key or click skips straight to the gate. From there, **Enter, if you dare** walks you back in, and **Back inside** (top right, where Skip was) or **Esc** returns you at once.
 - [ ] **No-WebGL fallback:** start Chrome with `--disable-gpu`. You get a painted 2D night scene instead (about 4.6 s: footsteps, thunder at about 2 s, door at about 3.7 s).
 - [ ] **Never plays on:** `/login` (it has its own walk, see 1.2), `/demo-store/*` (the sample store looks like an ordinary website), at Calm, or with Reduce motion on.
 
@@ -594,7 +594,7 @@ Expected: one haunt for Hulu (monthly, $7.99). The grocery charge is ignored.
 ### 8.2 One deploy for judges and real users
 
 - [ ] Set `NEXT_PUBLIC_APP_MODE=local` and `NEXT_PUBLIC_DEMO_DEFAULT=1`. A signed-out visitor lands in the demo House.
-- [ ] The header **Sign in**, or the sidebar **Sign in with your own account**, opens the sign-in dialog on the same app. Signing in moves you into your own House.
+- [ ] The header **Sign in**, or the sidebar **Sign in with your own account**, ends the demo visit and takes you to the House reception (`/login`, the 3D foyer with the sign-in card). Signing in moves you into your own House; **Explore the demo House** there brings you back.
 - [ ] Opening `/login` ends the demo.
 
 ### 8.3 MCP server (for Kiro)

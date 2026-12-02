@@ -6,7 +6,6 @@ import { LogIn, LogOut, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { signOut, useAuthUser } from "@/lib/auth/use-auth-user";
 import { DEMO_DEFAULT, endDemo, isDemoSession, isJudgeMode, isLocalMode } from "@/lib/mode";
-import { useUi } from "@/lib/ui-store";
 import { crossingComplete } from "@/lib/engine";
 import { isActive, NAV_INTEL, NAV_PRIMARY, NAV_SYSTEM, type NavItem } from "@/lib/nav";
 import { useHouseContext } from "@/lib/repo/house-provider";
@@ -51,7 +50,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     <div className="flex h-full flex-col gap-6 px-3 py-5">
       <Link href="/house" onClick={onNavigate} className="flex items-center gap-2 px-3" aria-label="Possession, home">
         <BrandMark className="text-2xl" />
-        <span className="font-display text-lg font-semibold tracking-[0.18em]">POSSESSION</span>
+        <span className="font-display text-lg font-semibold tracking-[0.18em]">POSSESSIONS</span>
       </Link>
 
       <nav className="flex-1 space-y-6 overflow-y-auto" aria-label="Main">
@@ -91,10 +90,10 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
 /** On a deploy with accounts, the demo offers a way into your own House. */
 function DemoExit() {
-  const openSignIn = useUi((s) => s.setSignInOpen);
   if (DEMO_DEFAULT) {
+    // To the House's reception (the login foyer), not a dialog over the dashboard.
     return (
-      <Button size="sm" className="w-full" onClick={() => openSignIn(true)}>
+      <Button size="sm" className="w-full" onClick={endDemo}>
         <LogIn /> Sign in with your own account
       </Button>
     );

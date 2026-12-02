@@ -6,7 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel
 import type { WindLevel } from "@/lib/haunt/audio";
 import { descendOnClick } from "@/lib/haunt/fx-store";
 import { useHaunt } from "@/lib/haunt/store";
-import { isDemoSession } from "@/lib/mode";
+import { endDemo, isDemoSession } from "@/lib/mode";
 import { WakeListener } from "@/components/confessor/wake-listener";
 import { VitalityVial } from "@/components/art/vitality-vial";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -137,10 +137,9 @@ function SoundToggle() {
 }
 /** In the demo on a deploy with accounts: a quiet way to open your own House. */
 function DemoSignIn() {
-  const open = useUi((s) => s.setSignInOpen);
   if (!isDemoSession) return null;
   return (
-    <Button variant="ghost" size="sm" className="hidden text-muted-foreground lg:inline-flex" onClick={() => open(true)}>
+    <Button variant="ghost" size="sm" className="hidden text-muted-foreground lg:inline-flex" onClick={endDemo}>
       Sign in
     </Button>
   );

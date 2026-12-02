@@ -15,9 +15,7 @@ import { CertificateHost } from "@/components/certificate/certificate-dialog";
 import { Beckon } from "@/components/chrome/beckon";
 import { QuickSummon } from "@/components/summon/quick-summon";
 import { useUi } from "@/lib/ui-store";
-import { SignInDialog } from "@/components/auth/sign-in-dialog";
 import { DetailsDrawer } from "@/components/details/details-drawer";
-import { isDemoSession } from "@/lib/mode";
 import { FxScenes } from "@/components/haunt/fx-scenes";
 import { HouseMoods } from "@/components/haunt/house-moods";
 import { IdleScare } from "@/components/haunt/idle-scare";
@@ -81,7 +79,6 @@ function Shell({ children }: { children: React.ReactNode }) {
       <FxScenes />
       <Presences layer="front" />
       <HouseMoods />
-      {isDemoSession && <SignInDialog />}
       <AutoCurseScan />
       <ConfessorHost />
       <CauldronRite />
