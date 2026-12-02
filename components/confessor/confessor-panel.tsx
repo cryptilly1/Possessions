@@ -12,7 +12,7 @@ import { Loader2, Mic, Send, Square, Trash2, Volume2, VolumeX, X } from "lucide-
 import type { UIMessage } from "ai";
 import { Button } from "@/components/ui/button";
 import { SUGGESTED_INTENTS } from "@/lib/confessor/canned";
-import { PAGES, type Navigation, type PageKey, type Proposal } from "@/lib/confessor/toolkit";
+import { pageNavigation, type Navigation, type Proposal } from "@/lib/confessor/toolkit";
 import { useUi } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
 import { NavigateButton, ProposalCard } from "./proposal-card";
@@ -49,10 +49,8 @@ function Parts({ message }: { message: ConfessorMessage }) {
           const tp = part as { state?: string; output?: unknown; input?: { page?: string } };
           if (part.type === "tool-navigate") {
             // Client-rendered tool: the button comes straight from the model's input.
-            const page = tp.input?.page as PageKey | undefined;
-            return page && page in PAGES ? (
-              <NavigateButton key={i} nav={{ type: "navigate", label: page.replace("_", " "), href: PAGES[page] }} className="mr-1.5 mt-2" />
-            ) : null;
+            const nav = typeof tp.input?.page === "string" ? pageNavigation(tp.input.page) : null;
+            return nav ? <NavigateButton key={i} nav={nav} className="mr-1.5 mt-2" /> : null;
           }
           if (tp.state === "output-available") {
             if (isProposal(tp.output)) return <ProposalCard key={i} proposal={tp.output} />;

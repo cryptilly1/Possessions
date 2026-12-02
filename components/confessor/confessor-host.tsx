@@ -66,7 +66,7 @@ export function ConfessorHost() {
 
   return (
     <>
-      <div aria-hidden className="mini-mirror-pool left-1/2 lg:left-[calc(50%+7.5rem)]" data-hidden={confessorOpen} />
+      <div aria-hidden className="mini-mirror-pool left-1/2 lg:left-[calc(50%+135px)]" data-hidden={confessorOpen} />
       <MiniMirror hidden={confessorOpen} onOpen={() => openConfessor()} />
       {mounted && shown && (
         // Clicking the softened House closes the mirror, like stepping back from the glass.
@@ -74,7 +74,7 @@ export function ConfessorHost() {
       )}
       {mounted && shown && (
         <div
-          className="mirror-float fixed bottom-4 left-1/2 z-40 h-[min(80dvh,46rem)] w-[min(27rem,calc(100vw-1.5rem))] overflow-hidden rounded-[1.4rem] lg:left-[calc(50%+7.5rem)]"
+          className="mirror-float fixed bottom-4 left-1/2 z-40 h-[min(88dvh,54rem)] w-[min(32rem,calc(100vw-1.5rem))] overflow-hidden rounded-[1.4rem] lg:left-[calc(50%+135px)]"
           data-open={confessorOpen}
           data-testid="confessor-dock"
         >
@@ -94,7 +94,7 @@ function MiniMirror({ hidden, onOpen }: { hidden: boolean; onOpen: () => void })
       aria-label="Ask the mirror"
       title="Ask the mirror (⌘⇧I)"
       data-hidden={hidden}
-      className="mini-mirror fixed bottom-4 left-1/2 z-40 lg:left-[calc(50%+7.5rem)]"
+      className="mini-mirror fixed bottom-4 left-1/2 z-40 lg:left-[calc(50%+135px)]"
       data-testid="mini-mirror"
     >
       <span className="mini-mirror-glass" />

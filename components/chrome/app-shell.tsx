@@ -64,11 +64,11 @@ function Shell({ children }: { children: React.ReactNode }) {
         Skip to the page
       </a>
       {/* No panel of its own: the sidebar sits straight on the window, beside the framed House. */}
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 lg:block">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-[270px] lg:block">
         <Sidebar />
       </aside>
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="left" className="w-64 bg-sidebar p-0">
+        <SheetContent side="left" className="w-[286px] bg-sidebar p-0">
           <SheetTitle className="sr-only">Navigation</SheetTitle>
           <Sidebar onNavigate={() => setMenuOpen(false)} />
         </SheetContent>
@@ -94,7 +94,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <Beckon />
 
       {/* The House sits in a frame: rounded, 8px off the window's top, right and bottom edges. The frame never moves. */}
-      <div className="relative z-[1] h-dvh lg:py-2 lg:pl-60 lg:pr-2">
+      <div className="relative z-[1] h-dvh lg:py-2 lg:pl-[270px] lg:pr-2">
         <div className="app-frame relative h-full overflow-hidden lg:rounded-2xl" data-testid="app-frame">
           {/* Fixed scenery and the figure that walks behind the page. They stay put while the page scrolls. */}
           <div aria-hidden className="app-frame-backdrop absolute inset-0">

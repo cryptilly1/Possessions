@@ -112,7 +112,7 @@ html[data-approach="pending"] body > *:not(.approach-root) { visibility: hidden;
   pointer-events: none;
   overflow: hidden;
 }
-@media (min-width: 1024px) { .scenery { left: 15rem; } }
+@media (min-width: 1024px) { .scenery { left: 270px; } }
 .scenery-graveyard { height: 46vh; }
 .scenery-house, .scenery-curses { inset: 0; height: auto; }
 .scenery-graveyard > svg { position: absolute; inset: 0; opacity: 0.85; }

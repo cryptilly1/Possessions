@@ -36,7 +36,7 @@ export const PAGES = {
   house: "/house",
   feeders: "/feeders",
   wards: "/wards",
-  curses: "/hexes",
+  hexes: "/hexes",
   evidence: "/evidence",
   rituals: "/rituals",
   graveyard: "/graveyard",
@@ -51,6 +51,32 @@ export const PAGES = {
   grimoire: "/grimoire",
 } as const;
 export type PageKey = keyof typeof PAGES;
+
+/** What the button says. Never the internal key. */
+const PAGE_LABEL: Record<PageKey, string> = {
+  house: "The House",
+  feeders: "Feeders",
+  wards: "Wards",
+  hexes: "Hexes",
+  evidence: "Evidence",
+  rituals: "Rituals",
+  graveyard: "Graveyard",
+  dungeon: "The Dungeon",
+  feeding_room: "Feeding Room",
+  evidence_room: "Evidence Room",
+  rites: "Rites board",
+  haunts: "Haunts",
+  seance: "Séance",
+  sanctum: "Sanctum",
+  crossing: "Crossing",
+  grimoire: "Grimoire",
+};
+/** A navigate button for a page key. Older answers may still name "curses"; they go to Hexes. */
+export function pageNavigation(key: string): Navigation | null {
+  const page = (key === "curses" ? "hexes" : key) as PageKey;
+  if (!(page in PAGES)) return null;
+  return { type: "navigate", label: `Open ${PAGE_LABEL[page]}`, href: PAGES[page] };
+}
 
 export interface ToolContext {
   snapshot: HouseSnapshot;
@@ -366,7 +392,7 @@ export const TOOLS = {
     description: "Give the user a button that opens a page. Use after answering, to make the next step obvious.",
     inputSchema: z.object({ page: z.enum(Object.keys(PAGES) as [PageKey, ...PageKey[]]) }),
     categories: ["feeders", "wards", "licenses", "curses", "dungeon"],
-    run: ({ page }) => ({ type: "navigate", label: page.replace("_", " "), href: PAGES[page] }) satisfies Navigation,
+    run: ({ page }) => pageNavigation(page)!,
   }),
 } as const;
 

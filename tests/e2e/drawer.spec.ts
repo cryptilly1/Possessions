@@ -45,3 +45,13 @@ test("following the extension link closes the drawer on the way to the extension
   await expect(page).toHaveURL(/\/extension$/);
   await expect(drawer).toHaveCount(0);
 });
+
+test("evidence can be added straight from the drawer's Evidence tab", async ({ page }) => {
+  await page.getByRole("button", { name: "View details for Adobe Creative Cloud" }).click();
+  const drawer = page.getByTestId("details-drawer");
+  await drawer.getByRole("tab", { name: /Evidence/ }).click();
+  await drawer.getByTestId("drawer-evidence-file").setInputFiles({ name: "adobe-invoice.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 test") });
+  await expect(page.getByText("Evidence filed")).toBeVisible();
+  await expect(drawer.getByTestId("drawer-evidence")).toContainText("Adobe Creative Cloud: adobe-invoice");
+  await expect(drawer.getByTestId("drawer-evidence")).toContainText("adobe-invoice.pdf");
+});

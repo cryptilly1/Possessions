@@ -44,29 +44,30 @@ export function PossessionsTable() {
 
   return (
     <section aria-labelledby="possessions-h" className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="possessions-h" className="font-display text-lg tracking-wide">
-          Possessions
-        </h2>
-        <Input
-          type="search"
-          placeholder="Search possessions"
-          aria-label="Search possessions"
-          className="w-full sm:w-64"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+      {/* The heading, search and tabs stay under the header while the list scrolls. */}
+      <div className="page-header-sticky possessions-toolbar -mx-2 space-y-3 rounded-b-lg px-2 py-3" data-testid="possessions-toolbar">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="possessions-h" className="font-display text-lg tracking-wide">
+            Possessions
+          </h2>
+          <Input
+            type="search"
+            placeholder="Search possessions"
+            aria-label="Search possessions"
+            className="w-full sm:w-64"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
+          <TabsList>
+            <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger value="feeder">Feeders</TabsTrigger>
+            <TabsTrigger value="ward">Wards</TabsTrigger>
+            <TabsTrigger value="license">Licenses</TabsTrigger>
+          </TabsList>
+        </Tabs>
       </div>
-
-      <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
-        <TabsList>
-          <TabsTrigger value="all">All</TabsTrigger>
-          <TabsTrigger value="feeder">Feeders</TabsTrigger>
-          <TabsTrigger value="ward">Wards</TabsTrigger>
-          <TabsTrigger value="license">Licenses</TabsTrigger>
-        </TabsList>
-      </Tabs>
-
       {rows.length === 0 ? (
         snapshot.possessions.length === 0 ? (
           <EmptyState

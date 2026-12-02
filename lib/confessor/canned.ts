@@ -171,7 +171,7 @@ export function cannedReply(input: string, snapshot: HouseSnapshot, now: Date): 
     default:
       return {
         intent: "help",
-        text: "I can tell you what is draining you, what you can exorcise, which wards are weakening, what rituals are coming, and whether anything you own is cursed. You can also say: I just bought something.",
+        text: "I can tell you what is draining you, what you can exorcise, which wards are weakening, what rituals are coming, and whether anything you own is hexed. You can also say: I just bought something.",
       };
   }
 }

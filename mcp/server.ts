@@ -36,7 +36,7 @@ const server = new McpServer(
   { name: "possession", version: "0.1.0" },
   {
     instructions:
-      "Possession is an ownership-intelligence app. These tools investigate one person's House: subscriptions (feeders), warranties (wards), recalls (curses), renewals (rituals). " +
+      "Possession is an ownership-intelligence app. These tools investigate one person's House: subscriptions (feeders), warranties (wards), recalls (hexes; the tool is named curses), renewals (rituals). " +
       "They are read-only. Report verdicts and numbers exactly as returned; never recompute them. " +
       "Cancelling a subscription is a high-risk action that only the human can do, in the app's Rites board. You can explain the verdict and point the user there.",
   },

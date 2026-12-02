@@ -93,7 +93,7 @@ Plays the **first time this browser opens the app**, then never again unless you
 - [ ] At the door, bats pour out (12, or 18 at Terrifying) and you are inside the House.
 - [ ] **Skip:** at the gate press **Esc** or **Skip** (top right). During the walk, any key or click skips it. Skipping gives no bats.
 - [ ] **Replay:** Sanctum → **Appearance** → Welcome scene → **Replay the approach**. It starts straight into the walk, with no gate screen. It also works at Calm.
-- [ ] **Step outside** (sidebar footer). The walk plays in reverse: the camera backs out of the door, the door shuts, you back down the path, the gate shuts, and you are at the gate again. Any key or click skips straight to the gate. From there, **Enter, if you dare** walks you back in, and **Back inside** (top right, where Skip was) or **Esc** returns you at once.
+- [ ] **Step outside** (at the bottom of the sign-in card on `/login`, and of the **Sign in** dialog in the demo House). The walk plays in reverse: the camera backs out of the door, the door shuts, you back down the path, the gate shuts, and you are at the gate again. Any key or click skips straight to the gate. From there, **Enter, if you dare** walks you back in, and **Back inside** (top right, where Skip was) or **Esc** returns you at once.
 - [ ] **No-WebGL fallback:** start Chrome with `--disable-gpu`. You get a painted 2D night scene instead (about 4.6 s: footsteps, thunder at about 2 s, door at about 3.7 s).
 - [ ] **Never plays on:** `/login` (it has its own walk, see 1.2), `/demo-store/*` (the sample store looks like an ordinary website), at Calm, or with Reduce motion on.
 
@@ -181,7 +181,7 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
 
 ### 1.8 Themed chrome
 
-- [ ] **Beckon:** when a pop-up's button takes you to another page (a scare's "Show me the remedy", the knock toast, a Rite card's link to the Graveyard, the Confessor's follow-ups), the page scrolls to the thing it meant, which pulses with a gold outline for about 3 s and a soft toll plays.
+- [ ] **Beckon:** when a pop-up's button takes you to another page (a scare's "Show me the remedy", the knock toast, a Rite card's link to the Graveyard, the Confessor's follow-ups), the page scrolls to the thing it meant (also when you are already on that page, e.g. the hex scare on Hexes), which pulses with a gold outline for about 3 s and a soft toll plays.
 - [ ] The main panel sits 8 px from the top, right and bottom of the window. The sidebar has no panel of its own; it sits on the window background. The panel does not shift when the phone menu slides in.
 
 - [ ] **Toasts** look like parchment with a mist puff. Icons: success = flame, info = ghost, warning = eye, error = skull.
@@ -311,6 +311,7 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
   - **click anywhere on a row** to open its details
   - per-row edit and trash icons
   - exorcised feeders are not listed here; they are in the Graveyard
+  - scroll down: the Possessions heading, search and tabs stay pinned under the header while the list moves under them (the Grimoire's search and filters stay pinned the same way)
 - [ ] Recent movement (a card with a timeline) shows the hex match, the Netflix price rise, and the Dropbox exorcism.
 
 ### 4.2 The details drawer
@@ -331,6 +332,7 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
 - [ ] The lanterns sit straight on the drawer with no border or separate panel.
 - [ ] Without the extension, "The way out" says to install it if you want the Exorcist to cancel for you.
 - [ ] Check Toshiba: the Overview shows the hex with its hazard and remedy.
+- [ ] **Evidence tab → Add evidence**: pick one or more photos or PDFs. The toast "Evidence filed" appears and each one is listed with its file name, and on the Evidence page linked to this item. If the House holds documents not linked to anything, **Or link one already in the House…** files one here. **Open** opens the file (in local mode through a short-lived signed link).
 
 ### 4.3 Quick Summon (header button)
 

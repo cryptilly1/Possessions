@@ -286,7 +286,7 @@ export function buildSeed(now: Date = new Date()): HouseSnapshot {
     ],
     rites: [],
     activity: [
-      { id: "act_1", houseId, at: iso(daysAgo(2)), kind: "curse", text: "A curse was matched to Toshiba Satellite laptop.", possessionId: "ward_toshiba" },
+      { id: "act_1", houseId, at: iso(daysAgo(2)), kind: "curse", text: "A hex was matched to Toshiba Satellite laptop.", possessionId: "ward_toshiba" },
       { id: "act_2", houseId, at: iso(daysAgo(20)), kind: "mutation", text: "Netflix grew from $10.99 to $12.99.", possessionId: "feeder_netflix" },
       { id: "act_3", houseId, at: iso(daysAgo(21)), kind: "exorcism", text: "Dropbox Plus was exorcised. $143.88 a year recovered.", possessionId: "feeder_dropbox" },
     ],

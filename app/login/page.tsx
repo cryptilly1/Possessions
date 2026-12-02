@@ -9,6 +9,7 @@ import { LoginForm } from "@/components/auth/login-form";
 import { Button } from "@/components/ui/button";
 import { isJudgeMode, startDemo } from "@/lib/mode";
 import { BrandMark } from "@/components/art/brand-mark";
+import { StepOutside } from "@/components/auth/step-outside";
 
 
 const WALKED_KEY = "possession:login-walked";
@@ -31,9 +32,17 @@ export default function LoginPage() {
   const reduced = useHaunt((s) => s.reduced);
   const automated = useHaunt((s) => s.automated);
   const walkedBefore = React.useSyncExternalStore(subscribeNoop, readWalked, () => true);
-  const [stage, setStage] = React.useState<"gate" | "walking" | "inside">("gate");
-  const startInside = ready && (walkedBefore || !hauntEnabled({ ready, level, reduced, automated }));
+  const [stage, setStage] = React.useState<"gate" | "walking" | "inside" | "returning">("gate");
+  // Once you step back outside, you choose again: the page no longer starts you inside.
+  const [wentOut, setWentOut] = React.useState(false);
+  const startInside = ready && !wentOut && (walkedBefore || !hauntEnabled({ ready, level, reduced, automated }));
   const current = startInside ? "inside" : stage;
+  const stepOutside = () => {
+    unlock();
+    setWentOut(true);
+    setStage("returning");
+  };
+  const backAtGate = React.useCallback(() => setStage("gate"), []);
   const arrive = React.useCallback(() => {
     setStage("inside");
     try {
@@ -57,6 +66,7 @@ export default function LoginPage() {
             stage={current}
             reducedMotion={reduced}
             onArrive={arrive}
+            onBack={backAtGate}
             fallback={
               <div className="login-night absolute inset-0">
                 <NightScene />
@@ -95,6 +105,9 @@ export default function LoginPage() {
           <React.Suspense fallback={null}>
             <LoginForm />
           </React.Suspense>
+          <div className="mt-3">
+            <StepOutside onClick={stepOutside} />
+          </div>
           {!isJudgeMode && (
             <div className="mt-5 space-y-2 border-t border-border pt-4 text-center">
               <Button type="button" variant="outline" className="w-full" onClick={startDemo}>

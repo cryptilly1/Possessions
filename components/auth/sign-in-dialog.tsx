@@ -3,7 +3,9 @@
 import { usePathname } from "next/navigation";
 import * as React from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useHaunt } from "@/lib/haunt/store";
 import { useUi } from "@/lib/ui-store";
+import { StepOutside } from "./step-outside";
 import { LoginForm } from "./login-form";
 import { BrandMark } from "@/components/art/brand-mark";
 
@@ -26,6 +28,12 @@ export function SignInDialog() {
         <p className="text-center text-xs text-muted-foreground">
           The demo House stays as it is in this browser. Connecting Gmail in the Séance works only for accounts the developer has approved with Google.
         </p>
+        <StepOutside
+          onClick={() => {
+            setOpen(false);
+            useHaunt.getState().stepOutside();
+          }}
+        />
       </DialogContent>
     </Dialog>
   );

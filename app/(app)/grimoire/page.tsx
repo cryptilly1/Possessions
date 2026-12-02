@@ -135,20 +135,21 @@ function Grimoire() {
             , MIT licensed. Vendors change their pages, so if a step is wrong, fix it there. Updated {GRIMOIRE_UPDATED}.
           </>
         }
-      />
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative sm:w-80">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a vendor, like Spotify" aria-label="Search the Grimoire" className="pl-8" />
+      >
+        <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center" data-testid="grimoire-toolbar">
+          <div className="relative sm:w-80">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a vendor, like Spotify" aria-label="Search the Grimoire" className="pl-8" />
+          </div>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter">
+            {filters.map((f) => (
+              <Button key={f.id} size="sm" variant={filter === f.id ? "default" : "outline"} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
+                {f.label}
+              </Button>
+            ))}
+          </div>
         </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter">
-          {filters.map((f) => (
-            <Button key={f.id} size="sm" variant={filter === f.id ? "default" : "outline"} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
-              {f.label}
-            </Button>
-          ))}
-        </div>
-      </div>
+      </PageHeader>
       {list.length === 0 ? (
         <EmptyState
           title="No page for that one yet"

@@ -371,13 +371,13 @@ export function applyOp(s: HouseSnapshot, op: HouseOp, ctx: OpContext = defaultC
         ...s,
         curses: [...added, ...s.curses],
         activity: added.length
-          ? [...added.map((c) => ({ id: ctx.newId("act"), houseId: s.house.id, at: now, kind: "curse", text: `A curse was matched: ${c.title}.`, possessionId: c.possessionId })), ...s.activity]
+          ? [...added.map((c) => ({ id: ctx.newId("act"), houseId: s.house.id, at: now, kind: "curse", text: `A hex was matched: ${c.title}.`, possessionId: c.possessionId })), ...s.activity]
           : s.activity,
       });
     }
 
     case "curse.setStatus":
-      if (!s.curses.some((c) => c.id === op.id)) return fail("That curse is gone.");
+      if (!s.curses.some((c) => c.id === op.id)) return fail("That hex is gone.");
       return done({ ...s, curses: s.curses.map((c) => (c.id === op.id ? { ...c, status: op.status } : c)) });
 
     case "rite.propose": {

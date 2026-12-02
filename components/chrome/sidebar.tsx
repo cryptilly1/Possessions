@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { DoorOpen, LogIn, LogOut, RotateCcw } from "lucide-react";
+import { LogIn, LogOut, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { signOut, useAuthUser } from "@/lib/auth/use-auth-user";
 import { DEMO_DEFAULT, endDemo, isDemoSession, isJudgeMode, isLocalMode } from "@/lib/mode";
-import { useHaunt } from "@/lib/haunt/store";
 import { useUi } from "@/lib/ui-store";
 import { crossingComplete } from "@/lib/engine";
 import { isActive, NAV_INTEL, NAV_PRIMARY, NAV_SYSTEM, type NavItem } from "@/lib/nav";
@@ -68,18 +67,6 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             {snapshot?.house.plan ?? "basic"}
           </span>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="w-full justify-start text-muted-foreground"
-          data-testid="step-outside"
-          onClick={() => {
-            onNavigate?.();
-            useHaunt.getState().stepOutside();
-          }}
-        >
-          <DoorOpen /> Step outside
-        </Button>
         {isLocalMode && (
           <>
             {user.email && <p className="truncate" title={user.email}>{user.email}</p>}
