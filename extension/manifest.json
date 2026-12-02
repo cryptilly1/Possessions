@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Possession: haunt detector",
+  "name": "Possessions: haunt detector",
   "version": "0.3.0",
   "description": "Catches subscription checkouts for your Possession House and walks cancel flows with you. Never reads cards or form entries.",
   "minimum_chrome_version": "111",

@@ -81,7 +81,7 @@ export default function LoginPage() {
 
       {ready && current === "gate" && (
         <div className="relative z-10 flex flex-col items-center gap-6 text-center">
-          <p className="approach-title-still font-display text-3xl tracking-[0.5em] text-[#ece6cf] md:text-5xl">POSSESSION</p>
+          <p className="approach-title-still font-display text-3xl tracking-[0.5em] text-[#ece6cf] md:text-5xl">POSSESSIONS</p>
           <p className="approach-sub-still font-display text-sm tracking-[0.3em] text-[#c9bfa3]/80 md:text-base">Someone left the gate open…</p>
           <button
             type="button"

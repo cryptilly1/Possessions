@@ -1,0 +1,14 @@
+# Never upload secrets or local build output. Vercel builds from source with its own env vars.
+.env
+.env.*
+!.env.example
+.git
+node_modules
+.next
+.next-*
+dist
+test-results
+playwright-report
+coverage
+tsconfig.tsbuildinfo
+.DS_Store

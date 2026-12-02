@@ -237,7 +237,7 @@ export function Approach() {
           fallback={<PaintedApproach gate={gate || returning} onShown={() => setPainted(true)} />}
         />
         <div className={(returning ? "opacity-0 " : "") + "pointer-events-none absolute inset-x-0 top-[14%] flex flex-col items-center gap-3 text-center transition-opacity duration-700"}>
-          <p className={(gate ? "approach-title-still" : "approach-title") + " font-display text-3xl tracking-[0.5em] text-[#ece6cf] md:text-5xl"}>POSSESSION</p>
+          <p className={(gate ? "approach-title-still" : "approach-title") + " font-display text-3xl tracking-[0.5em] text-[#ece6cf] md:text-5xl"}>POSSESSIONS</p>
           <p className={(gate ? "approach-sub-still" : "approach-sub") + " font-display text-sm tracking-[0.3em] text-[#c9bfa3]/80 md:text-base"}>
             Someone left the door open…
           </p>
