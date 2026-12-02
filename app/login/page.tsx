@@ -7,7 +7,7 @@ import { startAmbient, unlock } from "@/lib/haunt/audio";
 import { hauntEnabled, useHaunt } from "@/lib/haunt/store";
 import { LoginForm } from "@/components/auth/login-form";
 import { Button } from "@/components/ui/button";
-import { isJudgeMode, startDemo } from "@/lib/mode";
+import { APP_MODE, startDemo } from "@/lib/mode";
 import { BrandMark } from "@/components/art/brand-mark";
 import { StepOutside } from "@/components/auth/step-outside";
 
@@ -108,7 +108,8 @@ export default function LoginPage() {
           <div className="mt-3">
             <StepOutside onClick={stepOutside} />
           </div>
-          {!isJudgeMode && (
+          {/* With accounts on, the reception always offers the demo: opening /login has already ended any demo visit. */}
+          {APP_MODE === "local" && (
             <div className="mt-5 space-y-2 border-t border-border pt-4 text-center">
               <Button type="button" variant="outline" className="w-full" onClick={startDemo}>
                 Explore the demo House

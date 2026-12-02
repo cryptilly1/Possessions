@@ -114,3 +114,21 @@ describe("authDecision with the demo as the default door", () => {
     expect(authDecision({ mode: "local", path: "/api/seance/scan", hasUser: false, demo: true })).toBe("unauthorized");
   });
 });
+
+describe("authDecision: files from /public are never page visits", () => {
+  const local = { mode: "local" as const, hasUser: false };
+  it("does not start a demo for a sound, a model or the extension zip", () => {
+    for (const path of ["/sounds/wind.mp3", "/models/raven.glb", "/possession-extension.zip"]) {
+      expect(authDecision({ ...local, path, defaultDemo: true })).toBe("continue");
+    }
+  });
+  it("does not send them to sign in either", () => {
+    expect(authDecision({ ...local, path: "/sounds/door.mp3" })).toBe("continue");
+  });
+  it("still guards the API, even for paths that look like files", () => {
+    expect(authDecision({ ...local, path: "/api/export.json" })).toBe("unauthorized");
+  });
+  it("still starts the demo for real pages", () => {
+    expect(authDecision({ ...local, path: "/graveyard", defaultDemo: true })).toBe("start-demo");
+  });
+});

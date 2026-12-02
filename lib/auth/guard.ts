@@ -10,6 +10,12 @@ const PUBLIC_ROOTS = ["/login", "/auth", "/certificate"];
 const isPublic = (path: string) => PUBLIC_ROOTS.some((root) => path === root || path.startsWith(root + "/"));
 
 /**
+ * A file from /public (a sound, a model, the extension zip): never a page visit. It must not start a demo
+ * (the login page's own sounds would switch the demo back on) or be sent to sign in (the foyer would go silent).
+ */
+const isStaticFile = (path: string) => !path.startsWith("/api/") && /\.[a-z0-9]{2,5}$/i.test(path);
+
+/**
  * What the proxy does with a request.
  *  - judge mode has no accounts, so everything continues.
  *  - local mode: pages need a session, the AI and account APIs return 401 so keys are never spent for strangers.
@@ -32,6 +38,7 @@ export function authDecision({
   defaultDemo?: boolean;
 }): AuthDecision {
   if (mode !== "local") return "continue";
+  if (isStaticFile(path)) return "continue";
   if (defaultDemo && !hasUser && !demo && !path.startsWith("/api/") && !isPublic(path)) return "start-demo";
   if (path.startsWith("/api/")) return hasUser || (demo && DEMO_APIS.includes(path)) ? "continue" : "unauthorized";
   // A demo visit sees the pages; its House lives in the browser. Going to /login ends the demo (see proxy).
