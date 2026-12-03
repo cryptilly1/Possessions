@@ -88,6 +88,8 @@ Plays the **first time this browser opens the app**, then never again unless you
   - a ghost drifts across the graveyard behind the bars. Hover it (pointer cursor) and click: it wails and fades, then comes back on a later pass
   - a large spider crosses the path inside the gate in short bursts. Click it and it bolts
   - a raven sits on the right gate post. Hover it (pointer cursor) and click: it caws and flies off over the graves. About 9 s later it flies back to its post
+- [ ] **One gate everywhere:** sign out (or open `/login` signed out) and you meet the same gate as a first visit: title, **Sound on/off** sign, **Enter, if you dare**, "Best with sound on", and the extension note (here **Install it** downloads the extension, since there is no House open yet). The foyer adds **Skip the walk**.
+- [ ] **iPhone, silent switch on:** tap the **Sound** sign at the gate. You hear the crow and then the wind, without turning on the mic. (iOS used to keep Web Audio muted on silent until the mic was used.)
 - [ ] **Sound sign** (top left, "Sound on" / "Sound off"). It is the same switch as Sanctum's **All sound**. Turning it on also unlocks audio, starts the wind and plays a caw.
 - [ ] Click **Enter, if you dare**. The camera walks through the gate, past the graveyard and up to the manor door, with footsteps, thunder and the door.
 - [ ] At the door, bats pour out (12, or 18 at Terrifying) and you are inside the House.

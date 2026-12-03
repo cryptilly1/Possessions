@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { APP_MODE, startDemo } from "@/lib/mode";
 import { BrandMark } from "@/components/art/brand-mark";
 import { StepOutside } from "@/components/auth/step-outside";
+import { GateCall, GateSoundSign, GateTitle } from "@/components/entrance/gate-controls";
 
 
 const WALKED_KEY = "possession:login-walked";
@@ -43,6 +44,10 @@ export default function LoginPage() {
     setStage("returning");
   };
   const backAtGate = React.useCallback(() => setStage("gate"), []);
+  const enterRef = React.useRef<HTMLButtonElement>(null);
+  React.useEffect(() => {
+    if (ready && current === "gate") enterRef.current?.focus();
+  }, [ready, current]);
   const arrive = React.useCallback(() => {
     setStage("inside");
     try {
@@ -79,22 +84,24 @@ export default function LoginPage() {
         </div>
       )}
 
+      {/* The same gate as the first visit's approach: title, sound sign, the call to enter, the extension note. */}
+      {ready && (current === "gate" || current === "returning") && <GateSoundSign />}
       {ready && current === "gate" && (
-        <div className="relative z-10 flex flex-col items-center gap-6 text-center">
-          <p className="approach-title-still font-display text-3xl tracking-[0.5em] text-[#ece6cf] md:text-5xl">POSSESSIONS</p>
-          <p className="approach-sub-still font-display text-sm tracking-[0.3em] text-[#c9bfa3]/80 md:text-base">Someone left the gate open…</p>
-          <button
-            type="button"
-            autoFocus
-            onClick={enter}
-            className="approach-enter font-display mt-[22vh] rounded-sm border border-[#e8862a]/60 bg-black/50 px-7 py-3 text-sm tracking-[0.35em] text-[#ece6cf] uppercase hover:bg-[#e8862a]/15 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e8862a]"
-          >
-            Enter, if you dare
-          </button>
-          <button type="button" onClick={arrive} className="text-[0.7rem] tracking-[0.2em] text-white/50 uppercase underline-offset-4 hover:underline">
-            Skip the walk
-          </button>
-        </div>
+        <>
+          <GateTitle />
+          <GateCall
+            enterRef={enterRef}
+            onEnter={enter}
+            // Signed out there is no House to open /extension in, so hand over the extension itself.
+            // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a file download, not a page
+            onInstall={() => window.location.assign("/possession-extension.zip")}
+            extra={
+              <button type="button" onClick={arrive} className="text-[0.7rem] tracking-[0.2em] text-white/50 uppercase underline-offset-4 hover:underline">
+                Skip the walk
+              </button>
+            }
+          />
+        </>
       )}
 
       {ready && current === "inside" && (

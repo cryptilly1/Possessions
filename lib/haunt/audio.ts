@@ -95,8 +95,63 @@ export function setWindLevel(level: WindLevel) {
   if (windBus && ctx) windBus.gain.setTargetAtTime(WIND_GAIN[level], ctx.currentTime, 0.25);
 }
 
+/**
+ * iPhones mute Web Audio while the ring/silent switch is on silent, unless the page says it is playing media.
+ * (Turning on the microphone also lifts it, which is why sound used to appear only after the ear was on.)
+ * Safari 17+ has navigator.audioSession for this; older iOS needs a media element playing, so a silent one
+ * loops while sound is on. Call from a tap.
+ */
+let silentTrack: HTMLAudioElement | null = null;
+function silentWavUrl(): string {
+  const rate = 8000;
+  const samples = rate / 2;
+  const buf = new ArrayBuffer(44 + samples);
+  const v = new DataView(buf);
+  const str = (o: number, t: string) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF");
+  v.setUint32(4, 36 + samples, true);
+  str(8, "WAVEfmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); // PCM
+  v.setUint16(22, 1, true); // mono
+  v.setUint32(24, rate, true);
+  v.setUint32(28, rate, true);
+  v.setUint16(32, 1, true);
+  v.setUint16(34, 8, true);
+  str(36, "data");
+  v.setUint32(40, samples, true);
+  for (let i = 0; i < samples; i++) v.setUint8(44 + i, 128); // 8-bit silence
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+function claimPlayback(on: boolean) {
+  if (typeof navigator === "undefined") return;
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (session) {
+    try {
+      session.type = "playback";
+    } catch {
+      // Not allowed here; the silent track below covers it.
+    }
+    return;
+  }
+  // Only iOS and iPadOS need the silent track; elsewhere it would just be one more media session.
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!ios) return;
+  if (!on) {
+    silentTrack?.pause();
+    return;
+  }
+  if (!silentTrack) {
+    silentTrack = new Audio(silentWavUrl());
+    silentTrack.loop = true;
+    silentTrack.setAttribute("playsinline", "");
+  }
+  void silentTrack.play().catch(() => {});
+}
+
 export function setSoundEnabled(on: boolean) {
   enabled = on;
+  claimPlayback(on);
   try {
     window.localStorage.setItem(SOUND_KEY, on ? "on" : "off");
   } catch {
@@ -139,6 +194,7 @@ export function unlock(): boolean {
     windBus.gain.value = WIND_GAIN[windLevel];
     windBus.connect(master);
   }
+  claimPlayback(enabled);
   if (ctx.state === "suspended") void ctx.resume();
   return true;
 }
