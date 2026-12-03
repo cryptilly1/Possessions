@@ -98,3 +98,19 @@ export function GateTitle({ still = true, line = "Someone left the door open…"
     </div>
   );
 }
+
+/** Top right: "Skip" the first time, "Back inside" once you have stepped out. */
+export function GateSkip({ backInside, onClick }: { backInside: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      className="absolute right-4 top-4 z-20 rounded-md border border-white/20 bg-black/40 px-3 py-1.5 text-xs uppercase tracking-widest text-white/80 hover:bg-black/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+    >
+      {backInside ? "Back inside" : "Skip"}
+    </button>
+  );
+}

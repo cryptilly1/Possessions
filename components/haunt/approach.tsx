@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import * as React from "react";
 import { EntranceBackdrop } from "@/components/entrance/entrance-backdrop";
-import { GateCall, GateSoundSign, GateTitle } from "@/components/entrance/gate-controls";
+import { GateCall, GateSkip, GateSoundSign, GateTitle } from "@/components/entrance/gate-controls";
 import { play, preload } from "@/lib/haunt/audio";
 import { useHaunt } from "@/lib/haunt/store";
 
@@ -252,16 +252,7 @@ export function Approach() {
         />
       )}
       {(gate || returning) && <GateSoundSign />}
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          leave(true);
-        }}
-        className="absolute right-4 top-4 rounded-md border border-white/20 bg-black/40 px-3 py-1.5 text-xs uppercase tracking-widest text-white/80 hover:bg-black/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-      >
-        {cameOut ? "Back inside" : "Skip"}
-      </button>
+      <GateSkip backInside={cameOut} onClick={() => leave(true)} />
     </div>
   );
 }

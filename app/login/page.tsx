@@ -7,10 +7,10 @@ import { startAmbient, unlock } from "@/lib/haunt/audio";
 import { hauntEnabled, useHaunt } from "@/lib/haunt/store";
 import { LoginForm } from "@/components/auth/login-form";
 import { Button } from "@/components/ui/button";
-import { APP_MODE, startDemo } from "@/lib/mode";
+import { APP_MODE, DEMO_DEFAULT, startDemo } from "@/lib/mode";
 import { BrandMark } from "@/components/art/brand-mark";
 import { StepOutside } from "@/components/auth/step-outside";
-import { GateCall, GateSoundSign, GateTitle } from "@/components/entrance/gate-controls";
+import { GateCall, GateSkip, GateSoundSign, GateTitle } from "@/components/entrance/gate-controls";
 
 
 const WALKED_KEY = "possession:login-walked";
@@ -92,15 +92,13 @@ export default function LoginPage() {
           <GateCall
             enterRef={enterRef}
             onEnter={enter}
-            // Signed out there is no House to open /extension in, so hand over the extension itself.
-            // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a file download, not a page
-            onInstall={() => window.location.assign("/possession-extension.zip")}
-            extra={
-              <button type="button" onClick={arrive} className="text-[0.7rem] tracking-[0.2em] text-white/50 uppercase underline-offset-4 hover:underline">
-                Skip the walk
-              </button>
-            }
+            onInstall={() => {
+              // Where the demo is the front door (Vercel), /extension opens in the demo House, as from the first
+              // visit's gate. Without a demo there is no House to open it in, so hand over the extension itself.
+              window.location.assign(DEMO_DEFAULT ? "/extension" : "/possession-extension.zip");
+            }}
           />
+          <GateSkip backInside={wentOut} onClick={arrive} />
         </>
       )}
 
