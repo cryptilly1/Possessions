@@ -92,7 +92,8 @@
     if (days > 0) warnings.push({ kind: "trial", text: "Free for " + days + " days. The first charge" + (amount ? " of " + money(amount, currency) : "") + " lands on " + day(firstCharge) + " unless you leave before." });
     else if (days < 0) warnings.push({ kind: "trial", text: "A free trial, but the page does not say for how long. Assume the charge comes soon." });
     if (amount) warnings.push({ kind: "price", text: money(amount, currency) + " every " + CYCLE_WORD[cycle] + " is " + money(amount * PER_YEAR[cycle], currency) + " a year." });
-    else warnings.push({ kind: "price", text: "No single price is shown here. Check what you are agreeing to before you pay." });
+    // Said as what it is: the extension could not read one price. It does not claim the page shows none.
+    else warnings.push({ kind: "price", text: "Possessions could not read one clear recurring price on this page. Check the amount and how often it is charged before you pay." });
     if (/\bauto(matically)?[- ]?renew|\brenews automatically\b|\buntil you cancel\b|\bcancel anytime\b/i.test(excerpt || "")) {
       warnings.push({ kind: "renews", text: "It renews by itself until you cancel." });
     }

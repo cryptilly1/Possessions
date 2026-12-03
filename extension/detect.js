@@ -5,8 +5,8 @@
  * It works on a small bundle of "facts" about a page, never on the page itself, so it is easy to test and
  * easy to audit: this file is the entire list of what the extension looks at.
  *
- * What it decides on:  the URL path, a few headings and buttons, a short excerpt of visible text, and whether
- * the page has card-number fields.
+ * What it decides on:  the URL path, a few headings and buttons, a short excerpt of visible text, the short
+ * snippets of visible text around each price, and whether the page has card-number fields.
  * What it never sees or sends:  form values, card numbers, cookies, the full page text, or the URL's path and query.
  */
 (function (root, factory) {
@@ -18,10 +18,69 @@
   var URL_SIGNAL = /\/(checkout|subscribe|subscriptions?|billing|payments?|pay|upgrade|purchase|order\/review|signup\/payment|join\/payment|plans?\/(?:checkout|confirm|payment)|cart\/checkout|membership\/(?:join|checkout|payment)|trial\/start)(\/|$|\?|#)/i;
   var SUBSCRIBE_CTA = /\b(start (?:your |my )?(?:free )?trial|try (?:it )?free|subscribe(?: now)?|start (?:your )?(?:membership|subscription)|join (?:now|today)|upgrade (?:now|to)|continue to payment)\b/i;
   var CYCLE_WORDS = /\b(?:billed|charged|renews?|auto-?renew\w*|recurring)\b[^.]{0,40}\b(monthly|annually|yearly|every month|every year|per month|per year)\b/i;
-  // "$9.99/mo", "$9.99 per month", "£4.50 a month", "$9.99 monthly", "€99 / year", "$120 billed yearly".
-  var PRICE_CYCLE = /(US\$|CA\$|A\$|R\$|\$|€|£|₦|₹)\s?(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)(?![\d,])\s*(?:(?:\/|per|a|each|every)\s*(month|mo|year|yr|week|wk)\b|(?:billed\s+)?(monthly|yearly|annually|weekly)\b)/gi;
-  var CURRENCY = { $: "USD", "US$": "USD", "CA$": "CAD", "A$": "AUD", "R$": "BRL", "€": "EUR", "£": "GBP", "₦": "NGN", "₹": "INR" };
-  var CYCLE = { month: "monthly", mo: "monthly", year: "yearly", yr: "yearly", week: "weekly", wk: "weekly", monthly: "monthly", yearly: "yearly", annually: "yearly", weekly: "weekly" };
+  // A recurring price, in the ways checkouts write it:
+  //   "$9.99/mo"  "$9.99 per month"  "£4.50 a month"  "$9.99 monthly"  "€99 / year"  "$120 billed yearly"
+  //   "20,00 € par mois" is not read, but "20,00 € / month", "USD 20.00 per month", "NGN 5,000 monthly",
+  //   "$12 per user per month", "$12/seat/mo" and "$60 every 3 months" are.
+  // Only currencies with two decimal places, because amounts are kept in minor units.
+  var SYM = "US\\$|CA\\$|A\\$|NZ\\$|R\\$|HK\\$|S\\$|\\$|€|£|₦|₹";
+  var CODE = "USD|EUR|GBP|CAD|AUD|NZD|NGN|INR|BRL|CHF|SEK|NOK|DKK|ZAR|KES|GHS|SGD|HKD|MXN";
+  var NUM = "\\d{1,3}(?:[,.\\u00a0\\u202f ]\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?";
+  var PER_SEAT = "(?:\\s*(?:\\/|per|each|a)\\s*(?:user|seat|member|person|licen[cs]e|editor))?";
+  var CYC =
+    "(?:(?:\\/|per|a|an|each|every)\\s*(?:(\\d{1,2})\\s*)?(months?|mo|years?|yr|weeks?|wk|quarters?|annum)\\b\\.?" +
+    "|(?:billed\\s+|paid\\s+|charged\\s+)?(monthly|yearly|annually|weekly|quarterly)\\b)";
+  var TAIL = "(?![\\d])\\s*" + PER_SEAT + "\\s*" + CYC;
+  // Currency first ("$20", "USD 20"), or after ("20,00 €", "20.00 USD").
+  var PRICE_BEFORE = new RegExp("(" + SYM + "|\\b(?:" + CODE + "))\\s?(" + NUM + ")" + TAIL, "gi");
+  var PRICE_AFTER = new RegExp("(?:^|[^\\d.,])(" + NUM + ")\\s?(€|£|₦|₹|(?:" + CODE + ")\\b)" + TAIL, "gi");
+  // The cycle first: "Billed monthly  $20.00".
+  var PRICE_WORD_FIRST = new RegExp(
+    "\\b(?:billed|charged|paid|renews)\\s+(monthly|yearly|annually|weekly|quarterly)\\b\\s*[:\\-–]?\\s*(" + SYM + "|\\b(?:" + CODE + "))\\s?(" + NUM + ")(?![\\d])",
+    "gi",
+  );
+  var CURRENCY = { $: "USD", "US$": "USD", "CA$": "CAD", "A$": "AUD", "NZ$": "NZD", "R$": "BRL", "HK$": "HKD", "S$": "SGD", "€": "EUR", "£": "GBP", "₦": "NGN", "₹": "INR" };
+  var UNIT_CYCLE = { month: "monthly", mo: "monthly", year: "yearly", yr: "yearly", annum: "yearly", week: "weekly", wk: "weekly", quarter: "quarterly" };
+  var WORD_CYCLE = { monthly: "monthly", yearly: "yearly", annually: "yearly", weekly: "weekly", quarterly: "quarterly" };
+
+  function currencyOf(token) {
+    var t = String(token).toUpperCase();
+    return CURRENCY[t] || CURRENCY[token] || (/^[A-Z]{3}$/.test(t) ? t : "USD");
+  }
+  /** The cycle a match names. "every 3 months" is quarterly; a count that is no cycle we keep is dropped. */
+  function cycleOf(count, unit, word) {
+    if (word) return WORD_CYCLE[word.toLowerCase()];
+    var u = unit.toLowerCase().replace(/s$/, "");
+    var base = UNIT_CYCLE[u];
+    var n = count ? parseInt(count, 10) : 1;
+    if (n === 1) return base;
+    if (base === "monthly" && n === 3) return "quarterly";
+    if (base === "monthly" && n === 12) return "yearly";
+    return undefined;
+  }
+  /** Every recurring price in the text, at most twelve. */
+  function readPrices(text) {
+    var out = [];
+    var m;
+    PRICE_BEFORE.lastIndex = 0;
+    while ((m = PRICE_BEFORE.exec(text)) !== null && out.length < 12) {
+      var c1 = cycleOf(m[3], m[4] || "", m[5]);
+      var a1 = amountMinor(m[2]);
+      if (c1 && a1) out.push({ minor: a1, currency: currencyOf(m[1]), cycle: c1 });
+    }
+    PRICE_AFTER.lastIndex = 0;
+    while ((m = PRICE_AFTER.exec(text)) !== null && out.length < 12) {
+      var c2 = cycleOf(m[3], m[4] || "", m[5]);
+      var a2 = amountMinor(m[1]);
+      if (c2 && a2) out.push({ minor: a2, currency: currencyOf(m[2]), cycle: c2 });
+    }
+    PRICE_WORD_FIRST.lastIndex = 0;
+    while ((m = PRICE_WORD_FIRST.exec(text)) !== null && out.length < 12) {
+      var a3 = amountMinor(m[3]);
+      if (a3) out.push({ minor: a3, currency: currencyOf(m[2]), cycle: WORD_CYCLE[m[1].toLowerCase()] });
+    }
+    return out;
+  }
 
   function clean(s, max) {
     return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -38,14 +97,18 @@
     return clean(sld.replace(/[-_]+/g, " ").replace(/\b\w/g, function (c) { return c.toUpperCase(); }), 60);
   }
 
+  /** "1,234.50", "1.234,50", "1 234,50", "20,00" and "20" all read correctly. */
   function amountMinor(raw) {
-    var n = Number(String(raw).replace(/,/g, ""));
+    var t = String(raw).replace(/[\u00a0\u202f ]/g, "");
+    var dec = /[.,](\d{1,2})$/.exec(t);
+    var whole = dec ? t.slice(0, dec.index) : t;
+    var n = Number(whole.replace(/[.,]/g, "") + (dec ? "." + dec[1] : ""));
     var minor = Math.round(n * 100);
     return isFinite(minor) && minor > 0 && minor <= 100000000 ? minor : null;
   }
 
   /**
-   * @param {{url:string, siteName?:string, buttons?:string, headings?:string, excerpt?:string, hasCardFields?:boolean}} facts
+   * @param {{url:string, siteName?:string, buttons?:string, headings?:string, excerpt?:string, prices?:string, hasCardFields?:boolean}} facts
    * @param {{manual?:boolean}} [opts] manual: the person pressed "Haunt this page", so they have already said
    *   it is a subscription. Then the page is never refused for looking unusual; whatever can be read is kept.
    * @returns {null | {vendor:string, origin:string, amountMinor?:number, currency?:string, cycle?:string, confidence:"high"|"medium"|"low", reasons:string[]}}
@@ -63,22 +126,21 @@
     var buttons = clean(facts.buttons, 600);
     var headings = clean(facts.headings, 600);
     var excerpt = clean(facts.excerpt, 4000);
-    var all = buttons + " " + headings + " " + excerpt;
+    // Short snippets around each price on the page, so a price far down a long page is still read.
+    var priceText = clean(facts.prices, 1500);
+    var all = buttons + " " + headings + " " + priceText + " " + excerpt;
 
     var urlSignal = URL_SIGNAL.test(u.pathname + "/");
     var cardFields = !!facts.hasCardFields;
     var checkoutish = urlSignal || cardFields;
 
     // A recurring charge, as opposed to a one-off cart.
-    var prices = [];
-    var m;
-    PRICE_CYCLE.lastIndex = 0;
-    while ((m = PRICE_CYCLE.exec(all)) !== null && prices.length < 12) {
-      prices.push({ minor: amountMinor(m[2]), currency: CURRENCY[m[1].toUpperCase()] || CURRENCY[m[1]] || "USD", cycle: CYCLE[(m[3] || m[4]).toLowerCase()] });
-    }
+    var prices = readPrices(all);
     var cycleWord = CYCLE_WORDS.exec(all);
     var subscribeCta = SUBSCRIBE_CTA.test(buttons + " " + headings);
-    var recurring = prices.length > 0 || !!cycleWord || subscribeCta;
+    // "every 6 months": recurring, even though it is no cycle the House keeps, so its price is not taken.
+    var everyN = /\bevery\s+\d{1,2}\s+(?:months|weeks|years)\b/i.test(all);
+    var recurring = prices.length > 0 || !!cycleWord || subscribeCta || everyN;
 
     // Watching on its own, both are required: a checkout alone is a shop, and a pricing blurb alone is a
     // marketing page. When the person says so, their word is enough.
@@ -128,6 +190,34 @@
       return out.join(" | ");
     }
     var siteMeta = doc.querySelector('meta[property="og:site_name"]');
+    // The visible text around each price: the nearest element that also names a cycle ("per month"), so a
+    // price split across spans is read whole. Menus (select/option) are skipped; they hold no prices.
+    function priceSnippets(max) {
+      var out = [];
+      var seen = [];
+      var MONEY = /(?:[$€£₦₹]|\b(?:USD|EUR|GBP|CAD|AUD|NGN|INR)\b)\s?\d|\d\s?(?:[€£₦₹]|\b(?:USD|EUR|GBP|NGN)\b)/i;
+      var CYCLE_HINT = /month|\bmo\b|year|annual|\byr\b|week|quarter/i;
+      var walker = doc.createTreeWalker(doc.body || doc.documentElement, 4 /* NodeFilter.SHOW_TEXT */);
+      var node;
+      var visited = 0;
+      while ((node = walker.nextNode()) && out.length < max && visited++ < 20000) {
+        if (!MONEY.test(node.nodeValue || "")) continue;
+        var el = node.parentElement;
+        if (!el || el.closest("select, option, script, style, noscript, textarea")) continue;
+        var pick = el;
+        for (var i = 0, up = el; i < 4 && up; i++, up = up.parentElement) {
+          var t = (up.innerText || "").trim();
+          if (t.length > 240) break;
+          pick = up;
+          if (CYCLE_HINT.test(t)) break;
+        }
+        if (seen.indexOf(pick) !== -1) continue;
+        seen.push(pick);
+        var text = (pick.innerText || "").trim();
+        if (text && text.length <= 240) out.push(text);
+      }
+      return out.join(" | ");
+    }
     var body = doc.body ? (doc.body.innerText || "") : "";
     return {
       url: loc.href,
@@ -135,6 +225,7 @@
       buttons: texts('button, [role="button"], input[type="submit"], a[class*="btn"], a[class*="button"]', 40),
       headings: texts("h1, h2, h3", 12),
       excerpt: body.slice(0, 4000),
+      prices: priceSnippets(30),
       // Only whether such a field exists. Its contents are never read.
       // Payment forms are often frames from Stripe, Braintree, Adyen, Recurly, Chargebee or PayPal; only the
       // frame's presence is checked, never anything inside it.
@@ -146,5 +237,14 @@
     };
   }
 
-  return { detectPage: detectPage, collectFacts: collectFacts, brandFromHost: brandFromHost };
+  /** Whether the page is shaped like a checkout at all (its address, or a card form), before any price shows. */
+  function looksLikeCheckout(facts) {
+    try {
+      return URL_SIGNAL.test(new URL(facts.url).pathname + "/") || !!facts.hasCardFields;
+    } catch {
+      return false;
+    }
+  }
+
+  return { detectPage: detectPage, collectFacts: collectFacts, brandFromHost: brandFromHost, looksLikeCheckout: looksLikeCheckout };
 });

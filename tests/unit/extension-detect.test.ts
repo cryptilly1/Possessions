@@ -119,3 +119,32 @@ describe("detectPage: when you press Haunt this page yourself", () => {
     expect(detectPage(page({ url: "https://x.example.com/checkout", hasCardFields: true, excerpt: "₹199 every month" }))).toMatchObject({ amountMinor: 19900, currency: "INR", cycle: "monthly" });
   });
 });
+
+describe("detectPage: Stripe and other checkout price formats", () => {
+  const stripe = (excerpt: string, extra: Record<string, unknown> = {}) => detectPage(page({ url: "https://checkout.stripe.com/c/pay/cs_test_a1", hasCardFields: true, excerpt, ...extra }));
+  it("reads a price split over lines, as Stripe draws it", () => {
+    expect(stripe("Subscribe to Pro\n$20.00\nper\nmonth")).toMatchObject({ amountMinor: 2000, currency: "USD", cycle: "monthly" });
+  });
+  it("reads the cycle when it comes before the price", () => {
+    expect(stripe("Total due today $0.00 Subtotal $20.00 Pro Billed monthly $20.00")).toMatchObject({ amountMinor: 2000, cycle: "monthly" });
+    expect(stripe("Pro Billed yearly: $240.00")).toMatchObject({ amountMinor: 24000, cycle: "yearly" });
+  });
+  it("reads currency after the amount, codes, and decimal commas", () => {
+    expect(stripe("Abonnement 20,00 € / month")).toMatchObject({ amountMinor: 2000, currency: "EUR", cycle: "monthly" });
+    expect(stripe("1.234,50 € per year")).toMatchObject({ amountMinor: 123450, currency: "EUR", cycle: "yearly" });
+    expect(stripe("Team plan USD 1,200.00 per year")).toMatchObject({ amountMinor: 120000, currency: "USD", cycle: "yearly" });
+    expect(stripe("Starter NGN 5,000.00 monthly")).toMatchObject({ amountMinor: 500000, currency: "NGN", cycle: "monthly" });
+  });
+  it("reads per-seat prices and multi-month cycles", () => {
+    expect(stripe("$12 per user per month")).toMatchObject({ amountMinor: 1200, cycle: "monthly" });
+    expect(stripe("$12/seat/mo")).toMatchObject({ amountMinor: 1200, cycle: "monthly" });
+    expect(stripe("$60.00 every 3 months")).toMatchObject({ amountMinor: 6000, cycle: "quarterly" });
+    expect(stripe("$80.00 every 6 months")!.amountMinor).toBeUndefined();
+  });
+  it("never takes a zero total as the price", () => {
+    expect(stripe("Billed monthly Total due today $0.00")!.amountMinor).toBeUndefined();
+  });
+  it("reads a price from the snippets even when it is far down a long page", () => {
+    expect(stripe("Country Afghanistan Albania ".repeat(300), { prices: "Pro $20.00 per month" })).toMatchObject({ amountMinor: 2000, cycle: "monthly" });
+  });
+});

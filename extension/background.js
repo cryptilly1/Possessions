@@ -130,10 +130,17 @@ async function reportActiveTab() {
   }
 
   await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["detect.js"] });
-  const [{ result: facts }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => self.PossessionDetect.collectFacts(document, location) });
+  const read = async () => (await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => self.PossessionDetect.collectFacts(document, location) }))[0].result;
+  let facts = await read();
   // You pressed the button, so you have already said this is a subscription: it is never refused for
   // looking unusual. Only a page with no site name at all (a browser page, a file) cannot be kept.
-  const found = self.PossessionDetect.detectPage(facts, { manual: true });
+  let found = self.PossessionDetect.detectPage(facts, { manual: true });
+  // No price yet: the order summary may still be drawing (Stripe does this). Look again, twice.
+  for (let i = 0; found && !found.amountMinor && i < 2; i++) {
+    await new Promise((r) => setTimeout(r, 1200));
+    facts = await read();
+    found = self.PossessionDetect.detectPage(facts, { manual: true }) || found;
+  }
   if (!found) return { ok: false, reason: "Possession could not tell which site this is." };
   const queued = await enqueue(found);
   // Show the Ward at the door on the page itself: the real cost, the first charge, how hard leaving is.
