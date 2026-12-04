@@ -154,11 +154,22 @@
     else if (cycleWord) reasons.push("it mentions recurring billing");
     if (subscribeCta) reasons.push("it offers a subscription or trial");
 
-    // Several different prices means a plan picker. Do not guess which plan the person chose.
+    // Several different prices means a plan picker. Do not guess which plan the person chose,
+    // UNLESS you pressed the button yourself and the prices field has just one (the selected plan).
     var distinct = {};
-    prices.forEach(function (p) { distinct[p.minor + ":" + p.cycle] = p; });
+    prices.forEach(function (p) { if (p.minor && p.cycle) distinct[p.minor + ":" + p.cycle] = p; });
     var keys = Object.keys(distinct);
-    var single = keys.length === 1 ? distinct[keys[0]] : null;
+    var single = null;
+    if (keys.length === 1) {
+      single = distinct[keys[0]];
+    } else if (manual && facts.prices) {
+      // The price snippets are from the highlighted/selected region. If those agree on one amount, use it.
+      var priceOnly = readPrices(clean(facts.prices, 2000));
+      var pd = {};
+      priceOnly.forEach(function (p) { if (p.minor && p.cycle) pd[p.minor + ":" + p.cycle] = p; });
+      var pk = Object.keys(pd);
+      if (pk.length === 1) single = pd[pk[0]];
+    }
 
     var cycle = single ? single.cycle : undefined;
     if (!cycle && cycleWord) cycle = /year|annual/i.test(cycleWord[1]) ? "yearly" : "monthly";
