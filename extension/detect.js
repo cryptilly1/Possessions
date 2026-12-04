@@ -125,9 +125,9 @@
 
     var buttons = clean(facts.buttons, 600);
     var headings = clean(facts.headings, 600);
-    var excerpt = clean(facts.excerpt, 4000);
+    var excerpt = clean(facts.excerpt, 10000);
     // Short snippets around each price on the page, so a price far down a long page is still read.
-    var priceText = clean(facts.prices, 1500);
+    var priceText = clean(facts.prices, 2000);
     var all = buttons + " " + headings + " " + priceText + " " + excerpt;
 
     var urlSignal = URL_SIGNAL.test(u.pathname + "/");
@@ -190,6 +190,10 @@
       return out.join(" | ");
     }
     var siteMeta = doc.querySelector('meta[property="og:site_name"]');
+    var descMeta = doc.querySelector('meta[name="description"]');
+    var descText = descMeta ? (descMeta.getAttribute("content") || "").slice(0, 300) : "";
+    var titleEl = doc.querySelector("title");
+    var pageTitle = titleEl ? (titleEl.textContent || "").trim().slice(0, 200) : "";
     // The visible text around each price: the nearest element that also names a cycle ("per month"), so a
     // price split across spans is read whole. Menus (select/option) are skipped; they hold no prices.
     function priceSnippets(max) {
@@ -222,9 +226,11 @@
     return {
       url: loc.href,
       siteName: siteMeta ? siteMeta.getAttribute("content") : "",
+      // The page title often contains the price in Stripe-hosted checkouts.
       buttons: texts('button, [role="button"], input[type="submit"], a[class*="btn"], a[class*="button"]', 40),
-      headings: texts("h1, h2, h3", 12),
-      excerpt: body.slice(0, 4000),
+      headings: (pageTitle ? pageTitle + " | " : "") + texts("h1, h2, h3", 12),
+      // Meta description is often richer than the page body on Stripe-hosted checkouts.
+      excerpt: (descText ? descText + " " : "") + body.slice(0, 10000),
       prices: priceSnippets(30),
       // Only whether such a field exists. Its contents are never read.
       // Payment forms are often frames from Stripe, Braintree, Adyen, Recurly, Chargebee or PayPal; only the
