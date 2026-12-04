@@ -178,3 +178,43 @@ describe("detectPage: plan pickers with allowances", () => {
     expect(r!.amountMinor).toBeUndefined();
   });
 });
+
+describe("detectPage: the page states what it costs after the free period", () => {
+  const stated = (excerpt: string, extra: Record<string, unknown> = {}, manual = false) =>
+    detectPage(page({ url: "https://checkout.example.com/subscribe", buttons: "Subscribe", ...extra, excerpt }), { manual });
+
+  it("reads 'After 30 days $10 / month' even when the price snippets lost their labels", () => {
+    // The facts the extension really collected: the $50 allowance had no label next to it.
+    const r = stated("Due today $0 After 30 days $10 / month", { prices: "$10 per seat / month | $50 per seat / month | Due today $0 | $10 / month" }, true);
+    expect(r).toMatchObject({ amountMinor: 1000, cycle: "monthly" });
+  });
+
+  it("drops an allowance that is labelled in the text, even where a copy of it has no label", () => {
+    const r = stated("Max plan $10 per seat / month Included allowance $50 per seat / month Billed monthly", { prices: "$10 per seat / month | $50 per seat / month" }, true);
+    expect(r).toMatchObject({ amountMinor: 1000 });
+  });
+
+  it("takes the stated price over the other plans, without being asked to guess", () => {
+    const text = "Basic $5/month Pro $30/month Max $10/month after your 30-day free trial";
+    expect(stated(text)).toMatchObject({ amountMinor: 1000 });
+    expect(stated(text, {}, true)).toMatchObject({ amountMinor: 1000 });
+  });
+
+  it("reads 'then' prices", () => {
+    expect(stated("Pay $5 today, then $15/month until you cancel", {}, true)).toMatchObject({ amountMinor: 1500, cycle: "monthly" });
+  });
+
+  it("is not fooled by 'then' or 'after' with no price after them", () => {
+    expect(stated("Complete checkout, then install to activate. Start your free trial")!.amountMinor).toBeUndefined();
+  });
+
+  it("does not take a far-off price for the stated one", () => {
+    // Two plans, and the Team price sits far after the phrase. Taking it as "stated" would give $30 here.
+    const r = stated("After 30 days we will email you a reminder about everything we offer, including the Team plan at $30/month. Basic is $5/month", {}, false);
+    expect(r!.amountMinor).toBeUndefined();
+  });
+
+  it("still gives no automatic guess for a real plan picker with no statement", () => {
+    expect(stated("Basic $5/month  Pro $12/month  Team $30/month")!.amountMinor).toBeUndefined();
+  });
+});

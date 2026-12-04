@@ -64,7 +64,7 @@
    */
   var NOT_THE_PRICE = /\b(allowance|usage|overage|quota|included credits?)\b/i;
 
-  /** Every recurring price in the text, at most twelve. */
+  /** Every recurring figure in the text, in order, with where it sits. Allowance-style ones are marked, not dropped. */
   function readPrices(text) {
     var found = [];
     var m;
@@ -91,9 +91,50 @@
     found.forEach(function (p) {
       var words = text.slice(prevEnd, p.at).slice(-48);
       prevEnd = Math.max(prevEnd, p.end);
-      if (!NOT_THE_PRICE.test(words) && out.length < 12) out.push({ minor: p.minor, currency: p.currency, cycle: p.cycle });
+      if (out.length < 40) out.push({ at: p.at, end: p.end, minor: p.minor, currency: p.currency, cycle: p.cycle, notPrice: NOT_THE_PRICE.test(words) });
     });
     return out;
+  }
+
+  /**
+   * The prices you would pay. A figure marked as an allowance anywhere is dropped everywhere: the same figure
+   * often appears twice, once with its label ("Included allowance") and once alone.
+   */
+  function realPrices(items) {
+    var bad = {};
+    items.forEach(function (p) { if (p.notPrice) bad[p.minor + ":" + p.cycle] = true; });
+    return items.filter(function (p) { return !p.notPrice && !bad[p.minor + ":" + p.cycle]; });
+  }
+
+  var FREE_PERIOD = /\b(?:after|following)\s+(?:the\s+|your\s+)?(?:(?:free\s+)?(?:trial|period)|\d{1,3}[- ]?(?:days?|weeks?|months?))\b/gi;
+  var THEN_PRICE = /\bthen\b\s*[:,\-]?\s*(?=US\$|CA\$|A\$|\$|\u20ac|\u00a3|\u20a6|\u20b9|(?:USD|EUR|GBP|CAD|AUD|NGN|INR)\b)/gi;
+
+  /**
+   * When a page says what the price becomes ("After 30 days $10 / month", "then $10/month", "$10/month after
+   * your trial"), that is the answer. It is read, not weighed against the other prices on the page.
+   */
+  function afterFreePeriod(text) {
+    function firstWithin(from, limit) {
+      var items = realPrices(readPrices(text.slice(from, from + 48)));
+      return items.length && items[0].at <= limit ? items[0] : null;
+    }
+    var spans = [];
+    var m;
+    FREE_PERIOD.lastIndex = 0;
+    while ((m = FREE_PERIOD.exec(text)) !== null && spans.length < 8) spans.push({ start: m.index, end: m.index + m[0].length });
+    var hit;
+    for (var i = 0; i < spans.length; i++) if ((hit = firstWithin(spans[i].end, 24))) return hit;
+    var n = 0;
+    THEN_PRICE.lastIndex = 0;
+    while ((m = THEN_PRICE.exec(text)) !== null && n++ < 8) if ((hit = firstWithin(m.index + m[0].length, 4))) return hit;
+    // "$10 / month after 30 days": the figure sits right before the phrase.
+    for (var j = 0; j < spans.length; j++) {
+      var from = Math.max(0, spans[j].start - 40);
+      var items = realPrices(readPrices(text.slice(from, spans[j].start)));
+      var last = items[items.length - 1];
+      if (last && spans[j].start - from - last.end <= 6) return last;
+    }
+    return null;
   }
 
   function clean(s, max) {
@@ -149,7 +190,8 @@
     var checkoutish = urlSignal || cardFields;
 
     // A recurring charge, as opposed to a one-off cart.
-    var prices = readPrices(all);
+    var prices = realPrices(readPrices(all));
+    var afterFree = afterFreePeriod(all);
     var cycleWord = CYCLE_WORDS.exec(all);
     var subscribeCta = SUBSCRIBE_CTA.test(buttons + " " + headings);
     // "every 6 months": recurring, even though it is no cycle the House keeps, so its price is not taken.
@@ -164,7 +206,8 @@
     if (manual && (!checkoutish || !recurring)) reasons.push("you marked this page yourself");
     if (urlSignal) reasons.push("the address looks like a checkout");
     if (cardFields) reasons.push("it asks for card details");
-    if (prices.length) reasons.push("it shows a recurring price");
+    if (afterFree) reasons.push("it states the price after the free period");
+    else if (prices.length) reasons.push("it shows a recurring price");
     else if (cycleWord) reasons.push("it mentions recurring billing");
     if (subscribeCta) reasons.push("it offers a subscription or trial");
 
@@ -174,13 +217,16 @@
     prices.forEach(function (p) { if (p.minor && p.cycle) distinct[p.minor + ":" + p.cycle] = p; });
     var keys = Object.keys(distinct);
     var single = null;
-    if (keys.length === 1) {
+    if (afterFree) {
+      // The page says what it becomes after the free period. That is the answer, not a guess.
+      single = afterFree;
+    } else if (keys.length === 1) {
       single = distinct[keys[0]];
     } else {
       // On a plan picker, try to resolve using the page title and price snippets.
       // The page title or meta description usually names the selected/highlighted plan only.
       var titleText = clean(facts.headings, 600) + " " + clean(facts.prices, 2000);
-      var titlePrices = readPrices(titleText);
+      var titlePrices = realPrices(readPrices(titleText));
       var td = {};
       titlePrices.forEach(function (p) { if (p.minor && p.cycle) td[p.minor + ":" + p.cycle] = p; });
       var tk = Object.keys(td);
@@ -236,6 +282,7 @@
       var out = [];
       var seen = [];
       var MONEY = /(?:[$€£₦₹]|\b(?:USD|EUR|GBP|CAD|AUD|NGN|INR)\b)\s?\d|\d\s?(?:[€£₦₹]|\b(?:USD|EUR|GBP|NGN)\b)/i;
+      var MONEY_ALL = new RegExp(MONEY.source, "gi");
       var CYCLE_HINT = /month|\bmo\b|year|annual|\byr\b|week|quarter/i;
       var walker = doc.createTreeWalker(doc.body || doc.documentElement, 4 /* NodeFilter.SHOW_TEXT */);
       var node;
@@ -250,6 +297,13 @@
           if (t.length > 240) break;
           pick = up;
           if (CYCLE_HINT.test(t)) break;
+        }
+        // The price on its own ("$50 per seat / month") has lost its label ("Included allowance").
+        // Take its row when the row holds just this one figure.
+        var row = pick.parentElement;
+        if (row && row !== doc.body) {
+          var rowText = (row.innerText || "").trim();
+          if (rowText.length <= 240 && (rowText.match(MONEY_ALL) || []).length === 1) pick = row;
         }
         if (seen.indexOf(pick) !== -1) continue;
         seen.push(pick);
