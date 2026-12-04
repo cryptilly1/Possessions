@@ -171,9 +171,6 @@ $("auto").addEventListener("change", async (e) => {
 $("clear").addEventListener("click", async () => { await send({ type: "clear-pending" }); refresh(); });
 $("clear-history").addEventListener("click", async () => { await send({ type: "clear-history" }); refreshHistory(); });
 
-  if (!minor) return "";
-  try { return new Intl.NumberFormat(undefined, { style: "currency", currency: cur || "USD", maximumFractionDigits: 0 }).format(minor / 100); } catch { return "$" + (minor / 100).toFixed(0); }
-};
 const cycleShort = { monthly: "/mo", yearly: "/yr", weekly: "/wk", quarterly: "/qtr" };
 
 async function refreshHistory() {
