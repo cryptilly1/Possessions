@@ -4,7 +4,7 @@
 Mail is private and untrusted. Rules on the server mean no third party sees it, and a hostile email cannot instruct anything: it is only ever matched against patterns, and the output is a handful of validated fields the user can banish. The demo mailbox includes an email that shouts instructions at whatever reads it, and a test proves it changes nothing.
 
 ## Classification (`lib/seance/classify.ts`)
-Messages are tagged `receipt`, `renewal`, `trial`, `price_change`, or `cancelled`, then grouped by vendor. Recurrence needs evidence: regularly spaced receipts (reusing the statement analyser's interval logic), a renewal or trial notice, or a receipt that states a cycle. A single plain receipt is a one-off purchase and is dropped.
+Messages are tagged `receipt`, `renewal`, `trial`, `price_change`, or `cancelled`, then grouped by vendor. Recurrence needs evidence: regularly spaced receipts (reusing the statement analyser's interval logic), a renewal or trial notice, or a receipt that states a cycle. A single plain receipt is shown for review as a possible first payment, with medium confidence and no cycle. Order, shipping and booking notices are one-offs and are dropped. A forwarded receipt ("Fwd: Your receipt from X") takes its vendor from the subject, because the sender is the user's own address.
 
 **Spoofing.** A display name is free text. Cancellations only count when they come from the same registrable domain as the vendor's bills (`senderDomain`). Without that, an email saying "Netflix: your subscription is cancelled" from a lookalike domain could hide a real subscription. This was found while writing the demo's hostile email.
 

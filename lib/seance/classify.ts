@@ -93,6 +93,22 @@ interface Tagged {
   domain: string;
   signals: Signal[];
   cancelled: boolean;
+  /** A lone order, shipping or booking notice. Never a subscription. */
+  oneOff: boolean;
+}
+
+/** Order, shipping and booking notices. A single one of these is a one-off purchase. */
+const ONE_OFF = /\b(?:order (?:confirmation|placed|shipped|delivered|#)|your order|has shipped|shipped|arriving|delivered|tracking|parcel|reservation|booking|itinerary|hotel)\b/i;
+const FORWARD_PREFIX = /^\s*(?:(?:fwd?|fw)\s*:\s*)+/i;
+const VENDOR_IN_SUBJECT = /\bfrom\s+(.+?)(?=\s*(?:#|\(|\bfor\b|\bon\b|\btotal\b|\bamount\b|$))/i;
+
+/** A forwarded receipt comes from the user's own address, so the vendor is named in the subject: "Fwd: Your receipt from Exafunction, Inc. #123" -> "Exafunction". */
+function forwardedVendor(subject: string): string | null {
+  if (!FORWARD_PREFIX.test(subject)) return null;
+  const m = subject.replace(FORWARD_PREFIX, "").match(VENDOR_IN_SUBJECT);
+  if (!m) return null;
+  const name = tidy(m[1], 60).replace(/,?\s*(?:inc|llc|ltd|limited|corp|co)\.?$/i, "").replace(/[,.]+$/, "").trim();
+  return name.length >= 2 ? name : null;
 }
 
 /** "Netflix <info@mailer.netflix.com>" -> "netflix.com". Handles two-part suffixes like co.uk. */
@@ -117,7 +133,8 @@ function tag(m: MailMessage): Tagged | null {
   if (signals.length === 0 && !cancelled) return null;
   // Marketing is not a bill. A promotion that merely mentions "subscription" does not count.
   if (PROMO.test(m.subject) && !signals.includes("receipt") && !signals.includes("renewal")) return null;
-  return { m, vendor: vendorOf(m.from), domain: senderDomain(m.from), signals, cancelled };
+  const oneOff = signals.length === 1 && signals[0] === "receipt" && ONE_OFF.test(text);
+  return { m, vendor: forwardedVendor(m.subject) ?? vendorOf(m.from), domain: senderDomain(m.from), signals, cancelled, oneOff };
 }
 
 export function classifyMailbox(messages: MailMessage[]): SeanceCandidate[] {
@@ -137,15 +154,15 @@ export function classifyMailbox(messages: MailMessage[]): SeanceCandidate[] {
     // But a display name is free text: anyone can write "Netflix" on an email. So a cancellation only counts when
     // it comes from the same domain as that vendor's bills. Otherwise a forged "your subscription is cancelled"
     // could hide a real subscription.
-    const lastBill = [...sorted].reverse().find((t) => t.signals.includes("receipt") || t.signals.includes("renewal"));
+    const lastBill = [...sorted].reverse().find((t) => !t.oneOff && (t.signals.includes("receipt") || t.signals.includes("renewal")));
     const lastCancel = [...sorted].reverse().find((t) => t.cancelled && (!lastBill || t.domain === lastBill.domain));
     if (lastCancel && (!lastBill || lastCancel.m.date >= lastBill.m.date)) continue;
 
-    const billing = sorted.filter((t) => t.signals.some((s) => s === "receipt" || s === "renewal" || s === "trial" || s === "price_change"));
+    const billing = sorted.filter((t) => !t.oneOff && t.signals.some((s) => s === "receipt" || s === "renewal" || s === "trial" || s === "price_change"));
     if (billing.length === 0) continue;
     const signals = [...new Set(billing.flatMap((t) => t.signals))] as Signal[];
 
-    const receipts = sorted.filter((t) => t.signals.includes("receipt"));
+    const receipts = billing.filter((t) => t.signals.includes("receipt"));
     const amounts = receipts.map((t) => parseAmount(`${t.m.snippet} ${t.m.subject}`)).filter((a): a is NonNullable<typeof a> => !!a);
     const newest = [...billing].reverse().map((t) => ({ t, a: parseAmount(`${t.m.snippet} ${t.m.subject}`) })).find((x) => x.a);
     const amount = newest?.a ?? undefined;
@@ -158,10 +175,7 @@ export function classifyMailbox(messages: MailMessage[]): SeanceCandidate[] {
     const cycle: BillingCycle | undefined = regular ? (gapCycle[gapCycle.length - 1] as BillingCycle) : cycleFromText(hintText);
     const similar = amounts.length >= 2 && Math.max(...amounts.map((a) => a.amountMinor)) <= Math.min(...amounts.map((a) => a.amountMinor)) * 1.25;
 
-    const recurring = regular || signals.includes("renewal") || signals.includes("trial") || signals.includes("price_change") || (!!cycle && RECURRING_HINT.test(hintText));
-    // One-off orders (a parcel, a hotel) are not subscriptions.
-    if (!recurring) continue;
-
+    // A lone receipt may be a first payment. It is never saved on its own: every candidate goes to review.
     const confidence = (regular && similar) || (signals.includes("renewal") && !!amount && !!cycle) ? "high" : "medium";
     const reason = regular
       ? `${receipts.length} receipts about ${cycle === "yearly" ? "a year" : cycle === "weekly" ? "a week" : "a month"} apart${amount ? `, latest ${(amount.amountMinor / 100).toFixed(2)} ${amount.currency}` : ""}`
@@ -171,7 +185,11 @@ export function classifyMailbox(messages: MailMessage[]): SeanceCandidate[] {
           ? "They announced a price change"
           : signals.includes("renewal")
             ? `A renewal notice${amount ? ` for ${(amount.amountMinor / 100).toFixed(2)} ${amount.currency}` : ""}`
-            : "A receipt that mentions a subscription";
+            : cycle && RECURRING_HINT.test(hintText)
+              ? "A receipt that mentions a subscription"
+              : receipts.length > 1
+                ? "Several receipts that are not evenly spaced. Check whether this is a subscription"
+                : "A single receipt, possibly a first payment. Check whether this is a subscription";
 
     out.push({
       vendor: tidy(latest.vendor, 60),

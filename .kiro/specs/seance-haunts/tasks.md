@@ -17,3 +17,4 @@
 - [ ] 14. Automatic mailbox scans for Pro (needs a safe way to hold a refresh token)
 - [ ] 15. Firefox and Safari builds
 - [x] 16. Scan errors report Google's real reason: 401 is "expired", 403 is "refused" with the reason shown
+- [x] 17. Single receipts shown for review as possible first payments; order notices stay out; forwarded receipts take the vendor from the subject _R2.7_

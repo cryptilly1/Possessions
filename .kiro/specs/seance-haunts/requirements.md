@@ -16,7 +16,7 @@ Three ways to find subscriptions you forgot, all ending in one review inbox. Non
 4. THE SYSTEM SHALL protect the sign-in with an anti-forgery state and reject a mismatch without contacting Google.
 5. THE SYSTEM SHALL let the user disconnect, which revokes the token at Google and deletes the cookie.
 6. THE SYSTEM SHALL treat email text as untrusted data: trimmed, stripped of control characters, and incapable of instructing anything.
-7. THE SYSTEM SHALL ignore one-off orders, marketing and newsletters.
+7. THE SYSTEM SHALL ignore one-off orders and shipping notices, marketing and newsletters. A single receipt with no other sign of recurrence SHALL be shown for review as a possible first payment, and SHALL NOT be saved without the user's confirmation.
 8. IF a cancellation notice comes from a different domain than the vendor's bills, THEN THE SYSTEM SHALL ignore it, so a forged cancellation cannot hide a real subscription.
 9. WHEN a service was cancelled after its last bill, THE SYSTEM SHALL NOT propose it.
 10. THE SYSTEM SHALL tick the Séance step of the Crossing only after a real Gmail connection, never for the demo mailbox.

@@ -142,8 +142,20 @@ describe("edge cases", () => {
 
   it("an empty mailbox finds nothing", () => expect(classifyMailbox([])).toEqual([]));
 
-  it("a single plain receipt for a purchase is not a subscription", () => {
-    expect(classifyMailbox([msg({ subject: "Your receipt", snippet: "Thanks for your purchase. Total $20.00" })])).toEqual([]);
+  it("a single plain receipt is shown for review as a possible first payment, never as a sure subscription", () => {
+    const list = classifyMailbox([msg({ subject: "Your receipt", snippet: "Thanks for your purchase. Total $20.00" })]);
+    expect(list).toMatchObject([{ vendor: "Acme", amountMinor: 2000, confidence: "medium" }]);
+    expect(list[0].reason).toMatch(/possibly a first payment/);
+    expect(list[0].cycle).toBeUndefined();
+  });
+
+  it("a lone order or shipping notice is a one-off and is not shown", () => {
+    expect(classifyMailbox([msg({ from: "Shop <auto-confirm@shop.com>", subject: "Your order confirmation", snippet: "Thanks for your order. Order total $48.20. Arriving Thursday." })])).toEqual([]);
+  });
+
+  it("a forwarded receipt takes its vendor from the subject, not from the forwarder", () => {
+    const [c] = classifyMailbox([msg({ from: "Me <me@example.com>", subject: "Fwd: Your receipt from Exafunction, Inc. #2302-0566", snippet: "Thanks for your payment. Total $20.00" })]);
+    expect(c).toMatchObject({ vendor: "Exafunction", amountMinor: 2000, confidence: "medium" });
   });
 
   it("a single receipt that says monthly is a medium-confidence candidate", () => {
@@ -154,7 +166,10 @@ describe("edge cases", () => {
   it("receipts at irregular intervals do not prove recurrence", () => {
     const d = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString();
     const list = [4, 11, 60].map((n, i) => msg({ id: String(i), subject: "Your receipt", snippet: "Thanks for your purchase. Total $20.00", date: d(n) }));
-    expect(classifyMailbox(list)).toEqual([]);
+    const [c] = classifyMailbox(list);
+    expect(c).toMatchObject({ vendor: "Acme", count: 3, confidence: "medium" });
+    expect(c.cycle).toBeUndefined();
+    expect(c.reason).toMatch(/not evenly spaced/);
   });
 
   it("a re-subscription after a cancellation is a candidate again", () => {
