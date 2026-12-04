@@ -169,4 +169,30 @@ $("auto").addEventListener("change", async (e) => {
 });
 
 $("clear").addEventListener("click", async () => { await send({ type: "clear-pending" }); refresh(); });
+$("clear-history").addEventListener("click", async () => { await send({ type: "clear-history" }); refreshHistory(); });
+
+  if (!minor) return "";
+  try { return new Intl.NumberFormat(undefined, { style: "currency", currency: cur || "USD", maximumFractionDigits: 0 }).format(minor / 100); } catch { return "$" + (minor / 100).toFixed(0); }
+};
+const cycleShort = { monthly: "/mo", yearly: "/yr", weekly: "/wk", quarterly: "/qtr" };
+
+async function refreshHistory() {
+  const r = await send({ type: "get-history" });
+  const list = r && r.history ? r.history : [];
+  const ul = $("history-list");
+  const empty = $("history-empty");
+  const clearBtn = $("clear-history");
+  ul.innerHTML = "";
+  if (!list.length) { ul.hidden = true; empty.hidden = false; clearBtn.hidden = true; return; }
+  empty.hidden = true; ul.hidden = false; clearBtn.hidden = false;
+  list.forEach(item => {
+    const li = document.createElement("li");
+    const price = item.amountMinor ? money(item.amountMinor, item.currency) + (cycleShort[item.cycle] || "") : "";
+    const when = item.caughtAt ? new Date(item.caughtAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
+    li.innerHTML = '<span class="hist-vendor" title="' + (item.vendor || "") + '">' + (item.vendor || "Unknown") + '</span><span class="hist-price">' + price + '</span><span class="hist-auto">' + when + '</span>';
+    ul.appendChild(li);
+  });
+}
+
 refresh();
+refreshHistory();

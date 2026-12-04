@@ -32,3 +32,10 @@ button.link { all: unset; color: var(--muted); text-decoration: underline; curso
 .switch input:checked + .track .thumb { transform: translateX(16px); }
 .switch input:focus-visible + .track { outline: 2px solid #e6c98a; outline-offset: 2px; }
 .switch .state { width: 24px; font-size: 11px; color: #a9a2b5; }
+
+.hist-list { list-style: none; padding: 0; margin: 0 0 6px; max-height: 180px; overflow-y: auto; }
+.hist-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 12px; }
+.hist-list li:last-child { border-bottom: none; }
+.hist-vendor { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
+.hist-price { color: #e6c98a; white-space: nowrap; flex-shrink: 0; }
+.hist-auto { font-size: 10px; color: #a9a2b5; flex-shrink: 0; }

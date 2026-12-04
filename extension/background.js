@@ -7,6 +7,14 @@ importScripts("detect.js", "guardian.js");
 const BRIDGE_ID = "possession-bridge";
 const DETECT_ID = "possession-detect";
 const MAX_PENDING = 50;
+const MAX_HISTORY = 50;
+const getHistory = async () => (await chrome.storage.local.get({ hauntHistory: [] })).hauntHistory;
+async function addHistory(candidate) {
+  const h = await getHistory();
+  const entry = { ...candidate, caughtAt: new Date().toISOString() };
+  await chrome.storage.local.set({ hauntHistory: [entry, ...h.filter(x => x.id !== candidate.id)].slice(0, MAX_HISTORY) });
+}
+
 /**
  * The official Houses. The bridge is declared for these in the manifest, so it runs there from the moment
  * the extension is installed: the House can see it is installed, and the first one you open connects itself.
@@ -49,6 +57,7 @@ async function enqueue(raw) {
   const list = await getPending();
   if (list.some((x) => x.id === candidate.id)) return { queued: false, reason: "duplicate" };
   await setPending([...list, candidate].slice(-MAX_PENDING));
+  await addHistory(candidate);
   return { queued: true, candidate };
 }
 
@@ -307,7 +316,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       switch (msg && msg.type) {
         case "get-state": {
           const s = await settings();
-          // The switch shows the truth: on only if Chrome still holds the permission it needs.
           if (s.autoDetect && !(await chrome.permissions.contains({ origins: ALL_SITES }))) {
             s.autoDetect = false;
             await chrome.storage.local.set({ autoDetect: false });
@@ -317,6 +325,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           sendResponse({ ...s, pending: (await getPending()).length, awaiting: awaiting ? { vendor: awaiting.vendor, origin: normalizeOrigin(awaiting.cancelUrl) } : null });
           break;
         }
+        case "get-history":
+          sendResponse({ history: await getHistory() });
+          break;
+        case "clear-history":
+          await chrome.storage.local.set({ hauntHistory: [] });
+          sendResponse({ ok: true });
+          break;
         case "configure-app": {
           const origin = normalizeOrigin(msg.origin);
           if (!origin) return sendResponse({ ok: false, reason: "That is not a valid address." });

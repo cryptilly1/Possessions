@@ -162,13 +162,24 @@
     var single = null;
     if (keys.length === 1) {
       single = distinct[keys[0]];
-    } else if (manual && facts.prices) {
-      // The price snippets are from the highlighted/selected region. If those agree on one amount, use it.
-      var priceOnly = readPrices(clean(facts.prices, 2000));
-      var pd = {};
-      priceOnly.forEach(function (p) { if (p.minor && p.cycle) pd[p.minor + ":" + p.cycle] = p; });
-      var pk = Object.keys(pd);
-      if (pk.length === 1) single = pd[pk[0]];
+    } else {
+      // On a plan picker, try to resolve using the page title and price snippets.
+      // The page title or meta description usually names the selected/highlighted plan only.
+      var titleText = clean(facts.headings, 600) + " " + clean(facts.prices, 2000);
+      var titlePrices = readPrices(titleText);
+      var td = {};
+      titlePrices.forEach(function (p) { if (p.minor && p.cycle) td[p.minor + ":" + p.cycle] = p; });
+      var tk = Object.keys(td);
+      // If only one price appears in the title/snippets, it is the selected plan.
+      if (tk.length === 1) single = td[tk[0]];
+      // If still ambiguous and manual: take the most expensive (the "Max" plan the user just selected).
+      if (!single && manual && keys.length > 0) {
+        var best = null;
+        prices.forEach(function (p) { if (p.minor && p.cycle && (!best || p.minor > best.minor)) best = p; });
+        // Only use "most expensive" if prices share the same cycle, to avoid picking yearly over monthly.
+        var cycles = new Set(prices.filter(function(p){ return p.minor && p.cycle; }).map(function(p){ return p.cycle; }));
+        if (cycles.size === 1 && best) single = best;
+      }
     }
 
     var cycle = single ? single.cycle : undefined;
