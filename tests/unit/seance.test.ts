@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyMailbox, orderRefsOf, parseAmount, senderDomain, tidy, vendorOf, type MailMessage } from "@/lib/seance/classify";
+import { classifyMailbox, orderRefsOf, parseAmount, senderDomain, tidy, totalOf, vendorOf, type MailMessage } from "@/lib/seance/classify";
 import { mockMailbox } from "@/lib/seance/mock-mailbox";
 
 const NOW = new Date("2026-11-29T12:00:00.000Z");
@@ -278,6 +278,55 @@ describe("attached PDFs add details, and cannot change what a message is", () =>
   it("the PDF's own text is never in what is shown or kept", () => {
     const list = classifyMailbox([acme("1", 2, "CONFIDENTIAL-PDF-MARKER Total $6.50")]);
     expect(JSON.stringify(list)).not.toContain("CONFIDENTIAL-PDF-MARKER");
+  });
+});
+
+describe("prices in other formats", () => {
+  it("reads codes before or after the number, and euro comma decimals", () => {
+    expect(parseAmount("EUR 20.00")).toEqual({ amountMinor: 2000, currency: "EUR" });
+    expect(parseAmount("Total 20.00 USD")).toEqual({ amountMinor: 2000, currency: "USD" });
+    expect(parseAmount("Total €20,00")).toEqual({ amountMinor: 2000, currency: "EUR" });
+    expect(parseAmount("€1.200,50")).toEqual({ amountMinor: 120050, currency: "EUR" });
+    expect(parseAmount("NGN 4,500.00")).toEqual({ amountMinor: 450000, currency: "NGN" });
+  });
+  it("still refuses a malformed thousands group in dollars", () => {
+    expect(parseAmount("$1,23")).toBeNull();
+  });
+  it("a Total line is found anywhere in the text, not only at the start", () => {
+    expect(totalOf("Subtotal $4.00 Total $6.50")).toEqual({ amountMinor: 650, currency: "USD" });
+    expect(totalOf("Nothing to total here")).toBeNull();
+  });
+});
+
+describe("the message body adds the price, and cannot change what a message is", () => {
+  const acme = (id: string, ago: number, body?: string, snippet = "Thanks for your payment."): MailMessage => ({
+    id,
+    from: "Acme <billing@acme.com>",
+    subject: "Your Acme receipt",
+    snippet,
+    date: new Date(NOW.getTime() - ago * 86_400_000).toISOString(),
+    bodyText: body,
+  });
+
+  it("a price written only in the body is found", () => {
+    const [c] = classifyMailbox([acme("1", 2, "Your plan. Total due $21.50 billed monthly.")]);
+    expect(c).toMatchObject({ amountMinor: 2150, currency: "USD", cycle: "monthly" });
+  });
+
+  it("the preview's total wins over a total in the body", () => {
+    const [c] = classifyMailbox([acme("1", 2, "Total $99.00", "Total $6.50 paid.")]);
+    expect(c.amountMinor).toBe(650);
+  });
+
+  it("the body's text is never in what is shown or kept", () => {
+    const list = classifyMailbox([acme("1", 2, "BODY-MARKER-XYZ Total $6.50")]);
+    expect(JSON.stringify(list)).not.toContain("BODY-MARKER-XYZ");
+  });
+
+  it("a body saying a subscription is cancelled does not hide a real one", () => {
+    const list = classifyMailbox([acme("1", 70, "Total $15.00"), acme("2", 40, "Total $15.00"), acme("3", 10, "Total $15.00. Your subscription has been cancelled.")]);
+    expect(list).toHaveLength(1);
+    expect(list[0].count).toBe(3);
   });
 });
 

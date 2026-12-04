@@ -7,7 +7,7 @@ import { Field } from "@/components/shared/field";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { friendlyAuthError, safeNext } from "@/lib/auth/guard";
-import { APP_MODE } from "@/lib/mode";
+import { APP_MODE, forgetDemoVisit } from "@/lib/mode";
 import { getSupabaseBrowser, supabaseConfigured } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -78,12 +78,16 @@ export function LoginForm({ nextPath }: { nextPath?: string } = {}) {
       } else if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(next)}` } });
         if (error) throw error;
-        if (data.session) window.location.assign(next);
+        if (data.session) {
+          forgetDemoVisit();
+          window.location.assign(next);
+        }
         else setNotice("Check your inbox. Click the link we sent to confirm your email, then come back and sign in.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        // A full load, so the proxy can end any demo visit and every module re-reads the mode.
+        // Forget the demo here too, then a full load, so every module re-reads the mode.
+        forgetDemoVisit();
         window.location.assign(next);
       }
     } catch (err) {
@@ -95,6 +99,7 @@ export function LoginForm({ nextPath }: { nextPath?: string } = {}) {
 
   const google = async () => {
     setError(null);
+    forgetDemoVisit();
     const { error } = await getSupabaseBrowser().auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(next)}` },

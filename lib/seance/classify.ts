@@ -26,6 +26,11 @@ export interface MailMessage {
    * hide a subscription or invent one on its own.
    */
   attachmentText?: string;
+  /**
+   * The text of the message body, read in memory for the price and cycle. Same rules as attachmentText: it is never
+   * stored or shown, and it cannot set a signal, a cancellation or a vendor name.
+   */
+  bodyText?: string;
 }
 
 export type Signal = "receipt" | "renewal" | "trial" | "price_change";
@@ -88,16 +93,75 @@ export function vendorOf(from: string): string {
   return sld ? titleCase(sld) : "Unknown";
 }
 
-export function parseAmount(text: string): { amountMinor: number; currency: string } | null {
-  // The lookahead refuses to stop in the middle of a longer number, so "$99999999999" is rejected
-  // rather than read as "$999".
-  const re = /(US\$|\$|€|£|₦|₹)\s?(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)(?![\d,])/;
-  const m = text.match(re);
-  if (!m) return null;
-  const n = Number(m[2].replace(/,/g, ""));
-  const minor = Math.round(n * 100);
+/**
+ * A number as written in an email, normalised to minor units. Thousands and decimal separators differ by country:
+ * "1,299.50" and "1.299,50" are both read correctly. A comma is a decimal only for euros ("€20,00"), so "$1,23"
+ * stays malformed and is rejected rather than read as $1.23.
+ */
+function minorOf(token: string, currency: string): number | null {
+  const lastComma = token.lastIndexOf(",");
+  const lastDot = token.lastIndexOf(".");
+  let s: string | null = token;
+  if (lastComma >= 0 && lastDot >= 0) {
+    s = lastComma > lastDot ? token.replace(/\./g, "").replace(",", ".") : token.replace(/,/g, "");
+  } else if (lastComma >= 0) {
+    const frac = token.length - lastComma - 1;
+    if (frac === 3 && /^\d{1,3}(,\d{3})+$/.test(token)) s = token.replace(/,/g, "");
+    else if (currency === "EUR" && token.indexOf(",") === lastComma && frac >= 1 && frac <= 2) s = token.replace(",", ".");
+    else s = null;
+  } else if (lastDot >= 0) {
+    const frac = token.length - lastDot - 1;
+    if (frac === 3 && /^\d{1,3}(\.\d{3})+$/.test(token)) s = token.replace(/\./g, "");
+    else if (frac >= 1 && frac <= 2 && token.indexOf(".") === lastDot) s = token;
+    else s = null;
+  }
+  if (s === null) return null;
+  const minor = Math.round(Number(s) * 100);
   if (!Number.isFinite(minor) || minor <= 0 || minor > 1_000_000_00) return null;
-  return { amountMinor: minor, currency: SYMBOL_CURRENCY[m[1]] ?? "USD" };
+  return minor;
+}
+
+const NUMBER = "\\d(?:[\\d.,]*\\d)?";
+const CODES = "USD|EUR|GBP|NGN|INR";
+/** Each pattern says how to read its own match: which part is the number and which is the currency. */
+const AMOUNT_PATTERNS: { re: RegExp; read: (m: RegExpMatchArray) => { token: string; currency: string } }[] = [
+  // "$20.00", "US$20.00", "€20,00": the symbol first
+  {
+    re: new RegExp(`(US\\$|\\$|€|£|₦|₹)\\s?(${NUMBER})(?!\\d)(?![,.]\\d)`),
+    read: (m) => ({ currency: SYMBOL_CURRENCY[m[1]] ?? "USD", token: m[2] }),
+  },
+  // "USD 20.00", "EUR 20,00": the code first
+  {
+    re: new RegExp(`(?<![A-Za-z])(${CODES})\\s?(${NUMBER})(?!\\d)(?![,.]\\d)`, "i"),
+    read: (m) => ({ currency: m[1].toUpperCase(), token: m[2] }),
+  },
+  // "20.00 USD": the code after
+  {
+    re: new RegExp(`(?<![\\d.,])(${NUMBER})\\s?(${CODES})(?![A-Za-z])`, "i"),
+    read: (m) => ({ currency: m[2].toUpperCase(), token: m[1] }),
+  },
+];
+
+/** Reads the first valid amount in the text. A number must not stop inside a longer one: "$99999999999" is rejected, not read as "$999". */
+export function parseAmount(text: string): { amountMinor: number; currency: string } | null {
+  let best: { index: number; amountMinor: number; currency: string } | null = null;
+  for (const { re, read } of AMOUNT_PATTERNS) {
+    const m = text.match(re);
+    if (!m || m.index === undefined) continue;
+    const { token, currency } = read(m);
+    const amountMinor = minorOf(token, currency);
+    if (amountMinor !== null && (!best || m.index < best.index)) best = { index: m.index, amountMinor, currency };
+  }
+  return best ? { amountMinor: best.amountMinor, currency: best.currency } : null;
+}
+
+/** The amount on a "Total" line, wherever it appears. Receipts list items first, so the first price is often not the total. */
+export function totalOf(text: string): { amountMinor: number; currency: string } | null {
+  for (const m of text.matchAll(/\btotal\b/gi)) {
+    const amount = parseAmount(text.slice(m.index ?? 0, (m.index ?? 0) + 40));
+    if (amount) return amount;
+  }
+  return null;
 }
 
 const cycleFromText = (t: string): BillingCycle | undefined => (YEARLY.test(t) ? "yearly" : MONTHLY.test(t) ? "monthly" : undefined);
@@ -165,16 +229,16 @@ function tag(m: MailMessage): Tagged | null {
   return { m, vendor: forwardedVendor(m.subject) ?? vendorOf(m.from), domain: senderDomain(m.from), signals, cancelled, oneOff };
 }
 
-/** Everything a message says about its money, cycle and numbers: subject, preview and any attached PDF. */
-const textOf = (t: Tagged) => `${t.m.subject} ${t.m.snippet} ${t.m.attachmentText ?? ""}`;
+/** Everything a message says about its money, cycle and numbers: subject, preview, body and any attached PDF. */
+const textOf = (t: Tagged) => `${t.m.subject} ${t.m.snippet} ${t.m.attachmentText ?? ""} ${t.m.bodyText ?? ""}`;
 
-/** The amount on a "Total" line. Receipts list items first, so the first price in a PDF is often not the total. */
-const TOTAL_LINE = /\btotal(?:\s+(?:due|paid|charged|amount))?\b[^\n$€£₦₹]{0,25}?((?:US\$|\$|€|£|₦|₹)\s?(?:\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?))(?!\d)(?![,.]\d)/i;
-
-/** Amount for matching. A PDF's total line wins; otherwise the first price in the subject and preview. */
+/**
+ * The message's amount. A receipt's total in its PDF is the most reliable; then a total in the subject or preview;
+ * then a total in the body text, which is only read when nothing better is there.
+ */
 const amountOf = (t: Tagged) => {
-  const total = t.m.attachmentText?.match(TOTAL_LINE);
-  return (total && parseAmount(total[1])) || parseAmount(`${t.m.subject} ${t.m.snippet}`);
+  const own = `${t.m.subject} ${t.m.snippet}`;
+  return (t.m.attachmentText && totalOf(t.m.attachmentText)) || totalOf(own) || parseAmount(own) || (t.m.bodyText && totalOf(t.m.bodyText)) || null;
 };
 type Amount = NonNullable<ReturnType<typeof parseAmount>>;
 

@@ -24,3 +24,4 @@
 - [x] 21. Evidence files open from the drawer, the Evidence page and the evidence room, with a visible reason when a file is missing
 - [x] 22. Attached PDF receipts are read for amount, cycle and receipt number, on our server, never stored or shown _R2.1 to R2.3, R2.6_
 - [x] 23. Each find opens a details drawer; a plan the House already holds can be added anyway as a separate plan; a price-less find is shown as possible, not held _R1.3_
+- [x] 24. Prices in the body text, and in more formats (codes before or after, euro decimals), read in memory and never stored or shown _R2.1, R2.3, R2.6_

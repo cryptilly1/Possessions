@@ -40,9 +40,13 @@ export function startDemo() {
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load is required so every module re-reads the mode
   window.location.assign("/house");
 }
+/** Forget the demo visit in this browser. Called before any sign-in, so the next page reads the real mode. */
+export function forgetDemoVisit() {
+  document.cookie = `${DEMO_COOKIE}=; path=/; max-age=0; samesite=lax`;
+}
 /** Leave the demo and go back to the real sign-in. */
 export function endDemo() {
-  document.cookie = `${DEMO_COOKIE}=; path=/; max-age=0; samesite=lax`;
+  forgetDemoVisit();
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load drops the demo House from memory
   window.location.assign("/login");
 }

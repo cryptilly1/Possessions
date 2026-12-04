@@ -143,6 +143,49 @@ function fakeInbox(items: InboxItem[], opts: { attachmentStatus?: number } = {})
   return { fetchImpl: fetchImpl as unknown as typeof fetch, calls };
 }
 
+describe("message body text", () => {
+  const b64 = (s: string) => Buffer.from(s, "utf8").toString("base64url");
+  const withParts = (id: string, subject: string, parts: Record<string, unknown>[]) => ({
+    id,
+    snippet: "Thanks for your payment.",
+    internalDate: String(Date.UTC(2026, 10, 1)),
+    payload: { headers: [{ name: "From", value: "Acme <billing@acme.com>" }, { name: "Subject", value: subject }], parts },
+  });
+
+  it("reads a plain-text body, for the price and cycle", async () => {
+    const g = fakeGmail([withParts("aaaaaa1", "Your receipt", [{ mimeType: "text/plain", body: { size: 30, data: b64("Total $21.50 billed monthly.") } }])]);
+    const [m] = await fetchMailbox("tok", { fetchImpl: g.fetchImpl });
+    expect(m.bodyText).toBe("Total $21.50 billed monthly.");
+  });
+
+  it("turns an HTML body into text, without its scripts or markup", async () => {
+    const html = "<html><head><style>p{}</style></head><body><p>Total</p><table><tr><td>&#36;21.50</td></tr></table><script>EVIL()</script></body></html>";
+    const g = fakeGmail([withParts("aaaaaa1", "Your receipt", [{ mimeType: "text/html", body: { size: 200, data: b64(html) } }])]);
+    const [m] = await fetchMailbox("tok", { fetchImpl: g.fetchImpl });
+    expect(m.bodyText).toContain("Total $21.50");
+    expect(m.bodyText).not.toMatch(/EVIL|<|p\{\}/);
+  });
+
+  it("a body part that is an attachment is not read as the body", async () => {
+    const g = fakeGmail([withParts("aaaaaa1", "Your receipt", [{ mimeType: "text/plain", filename: "notes.txt", body: { attachmentId: "ATT_T", size: 9, data: b64("Total $99.00") } }])]);
+    const [m] = await fetchMailbox("tok", { fetchImpl: g.fetchImpl });
+    expect(m.bodyText).toBeUndefined();
+  });
+
+  it("a very large body is skipped rather than read", async () => {
+    const g = fakeGmail([withParts("aaaaaa1", "Your receipt", [{ mimeType: "text/plain", body: { size: 400_000, data: "A".repeat(400_000) } }])]);
+    const [m] = await fetchMailbox("tok", { fetchImpl: g.fetchImpl });
+    expect(m.bodyText).toBeUndefined();
+  });
+
+  it("the body is read with the message and carries no raw bytes into the output", async () => {
+    const g = fakeGmail([withParts("aaaaaa1", "Your receipt", [{ mimeType: "text/plain", body: { size: 30, data: b64("BODY-MARKER Total $21.50") } }])]);
+    const [m] = await fetchMailbox("tok", { fetchImpl: g.fetchImpl });
+    expect(m.bodyText).toContain("BODY-MARKER");
+    expect(JSON.stringify(m)).not.toContain("data");
+  });
+});
+
 describe("PDF attachments on bills", () => {
   it("reads a real PDF's text, and passes it on with the message", async () => {
     const pdf = makePdf(["Acme receipt", "Basic plan $5.00", "Total $6.50"]);
@@ -227,7 +270,7 @@ describe("fetchProfileEmail", () => {
 });
 
 describe("fetchMailbox reads the minimum", () => {
-  it("asks for headers, snippet and attachment info only, never message text, and only bill-shaped mail", async () => {
+  it("asks for headers, snippet, attachment info and body text, never raw messages, and only bill-shaped mail", async () => {
     const g = fakeGmail([msg("aaaaaa1", "Hulu <b@hulu.com>", "Receipt", "Total $17.99"), msg("bbbbbb2", "Acme <a@acme.com>", "Invoice", "Due")]);
     const out = await fetchMailbox("tok", { fetchImpl: g.fetchImpl });
     expect(out).toHaveLength(2);
@@ -235,8 +278,9 @@ describe("fetchMailbox reads the minimum", () => {
     for (const url of g.calls.slice(1)) {
       const fields = decodeURIComponent(new URL(url).searchParams.get("fields") ?? "");
       expect(url).toContain("format=full");
+      expect(url).not.toMatch(/format=raw/);
       expect(fields).toContain("attachmentId");
-      expect(fields).not.toMatch(/\bdata\b/); // message text and attachment bytes are not asked for
+      expect(fields).toContain("data"); // inline body text of text parts, and only that
     }
     // Every request stays inside Gmail.
     expect(g.calls.every((u) => u.startsWith("https://gmail.googleapis.com/"))).toBe(true);

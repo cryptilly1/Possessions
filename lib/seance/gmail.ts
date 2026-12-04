@@ -6,8 +6,8 @@ import { tidy } from "./classify";
  * Gmail access for the Séance. Read-only, and the token is never stored.
  *
  *  - scope: gmail.readonly (it cannot send, delete or modify anything)
- *  - we ask Gmail for sender, subject, date, its own short snippet, and which attachments exist. We never ask for
- *    message text: the request itself leaves out every body field.
+ *  - we ask Gmail for sender, subject, date, its own short snippet, which attachments exist, and the text of the body.
+ *    The body is read in memory for the price and cycle only. Nothing is stored or sent to a model.
  *  - a PDF attached to a bill is read on our server, for its text only (amounts, dates, receipt numbers). That text
  *    is used in memory during the scan and then dropped. Other attachments are never downloaded.
  *  - the access token lives in an httpOnly cookie for under an hour. There is no refresh token and no database row.
@@ -20,6 +20,9 @@ export const MAX_PDF_BYTES = 5 * 1024 * 1024;
 const MAX_PDFS_PER_MAILBOX = 25;
 /** The part of a PDF that is kept for matching. Receipts put their totals near the top. */
 const PDF_TEXT_CHARS = 4000;
+/** The part of a message body that is kept for matching, and the largest body part that is read at all. */
+const BODY_TEXT_CHARS = 8000;
+const BODY_DATA_MAX = 300_000; // base64url characters, roughly 225 KB of text
 
 /** Messages likely to be bills. A search narrows what we touch, so a mailbox is never swept wholesale. */
 export const GMAIL_QUERY =
@@ -121,11 +124,47 @@ interface GmailMessageMeta {
 }
 
 /**
- * What Gmail is asked to return. `body.data` is not in this list, so message text and attachment bytes never come
- * back with the message. The attachment is fetched separately, and only when it is a PDF.
+ * What Gmail is asked to return. Inline body data comes back for text parts only: an attachment has no inline data,
+ * so PDF bytes are never in this response. A PDF is fetched separately, and only when it is a bill's PDF.
  */
-const PART_FIELDS = "mimeType,filename,body(attachmentId,size)";
+const PART_FIELDS = "mimeType,filename,body(attachmentId,size,data)";
 const MESSAGE_FIELDS = `snippet,internalDate,payload(headers,${PART_FIELDS},parts(${PART_FIELDS},parts(${PART_FIELDS},parts(${PART_FIELDS}))))`;
+
+/** The first part of a given type that carries its own text, not an attachment. */
+function textPart(part: GmailPart | undefined, mime: string, depth = 0): GmailPart | null {
+  if (!part || depth > 6) return null;
+  if (part.mimeType?.toLowerCase() === mime && part.body?.data && !part.filename) return part;
+  for (const child of part.parts ?? []) {
+    const found = textPart(child, mime, depth + 1);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** Removes markup and scripts, and turns line-ending markup into spaces, so "Total</td><td>$20" reads as "Total $20". */
+export function htmlToText(html: string): string {
+  return html
+    .replace(/<(script|style|head)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&#(\d{1,7});/g, (_, n) => String.fromCodePoint(Math.min(Number(n), 0x10ffff)))
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/g, "'");
+}
+
+/** The message body as plain text: the plain part if there is one, otherwise the HTML with its markup removed. */
+export function bodyTextOf(payload: GmailPart | undefined): string | undefined {
+  const plain = textPart(payload, "text/plain");
+  const html = plain ? null : textPart(payload, "text/html");
+  const part = plain ?? html;
+  const data = part?.body?.data;
+  if (!part || !data || data.length > BODY_DATA_MAX) return undefined;
+  const raw = Buffer.from(data, "base64url").toString("utf8");
+  return tidy(html ? htmlToText(raw) : raw, BODY_TEXT_CHARS) || undefined;
+}
 
 /** Reads a PDF's text. Injected in tests; the real one is local and sends nothing anywhere. */
 export type PdfReader = (bytes: Uint8Array) => Promise<string>;
@@ -222,6 +261,7 @@ export async function fetchMailbox(token: string, opts: { max?: number; fetchImp
     batch.forEach((m, j) => {
       const ms = Number(m.internalDate);
       const attachmentTextValue = texts[j];
+      const bodyTextValue = bodyTextOf(m.payload);
       out.push({
         id: m.id,
         from: tidy(header(m, "From"), 200),
@@ -229,6 +269,7 @@ export async function fetchMailbox(token: string, opts: { max?: number; fetchImp
         snippet: tidy(m.snippet ?? "", 300),
         date: Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : new Date(header(m, "Date") || Date.now()).toISOString(),
         ...(attachmentTextValue ? { attachmentText: attachmentTextValue } : {}),
+        ...(bodyTextValue ? { bodyText: bodyTextValue } : {}),
       });
     });
   }
