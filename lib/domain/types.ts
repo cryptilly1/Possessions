@@ -263,6 +263,35 @@ export type AlertState = z.infer<typeof alertState>;
 export const aiCategory = z.enum(["feeders", "wards", "licenses", "curses", "dungeon"]);
 export type AiCategory = z.infer<typeof aiCategory>;
 
+/**
+ * One subscription the Séance found. Only derived facts are kept: never an email, a subject line or a snippet.
+ * `orderRefs` and `dates` are only there to tell "this is the receipt already on file" from "this is another plan".
+ */
+export const seanceFind = z.object({
+  key: z.string().max(200),
+  vendor: z.string().max(60),
+  amountMinor: minor.optional(),
+  currency: currencyCode.optional(),
+  cycle: billingCycle.optional(),
+  signals: z.array(z.enum(["receipt", "renewal", "trial", "price_change"])).max(4),
+  count: z.number().int().nonnegative(),
+  lastSeen: isoDate,
+  confidence: z.enum(["high", "medium"]),
+  reason: z.string().max(300),
+  orderRefs: z.array(z.string().max(40)).max(12).default([]),
+  dates: z.array(z.string().max(10)).max(12).default([]),
+  mailboxes: z.array(z.string().max(120)).max(3).default([]),
+});
+export type SeanceFind = z.infer<typeof seanceFind>;
+
+/** The latest mailbox scan, kept with the House so it survives leaving the page. Cleared on request. */
+export const seanceStore = z.object({
+  scannedAt: isoDate,
+  scanned: z.number().int().nonnegative(),
+  finds: z.array(seanceFind).max(60),
+});
+export type SeanceStore = z.infer<typeof seanceStore>;
+
 export const houseSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -277,6 +306,7 @@ export const houseSchema = z.object({
     }),
   }),
   alertStates: z.record(z.string(), alertState).default({}),
+  seance: seanceStore.optional(),
   crossing: z
     .object({
       houseNamed: z.boolean().default(false),

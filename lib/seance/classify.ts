@@ -18,11 +18,15 @@ export interface MailMessage {
   snippet: string;
   /** ISO date. */
   date: string;
+  /** Which connected mailbox this came from, when more than one is connected. */
+  mailbox?: string;
 }
 
 export type Signal = "receipt" | "renewal" | "trial" | "price_change";
 
 export interface SeanceCandidate {
+  /** One plan from one company: vendor and price. Two plans from the same company have two keys. */
+  key: string;
   vendor: string;
   amountMinor?: number;
   currency?: string;
@@ -31,11 +35,17 @@ export interface SeanceCandidate {
   /** How many messages support this. */
   count: number;
   lastSeen: string;
-  /** Subject of the most recent supporting message, trimmed. */
+  /** Subject of the most recent supporting message, trimmed. Shown on screen, never saved. */
   subject: string;
   confidence: "high" | "medium";
   /** Plain-language why, for the review screen. */
   reason: string;
+  /** Receipt or order numbers seen in the supporting mail. Used to tell a receipt already on file from a new plan. */
+  orderRefs: string[];
+  /** YYYY-MM-DD of the supporting messages. */
+  dates: string[];
+  /** Which connected mailboxes hold the supporting mail. */
+  mailboxes: string[];
 }
 
 const RECEIPT = /\b(receipt|invoice|payment (?:received|confirmation|successful|processed)|thanks? for your (?:payment|purchase|order)|you paid|order confirmation|billing statement|your .{0,20}bill)\b/i;
@@ -85,6 +95,18 @@ export function parseAmount(text: string): { amountMinor: number; currency: stri
 }
 
 const cycleFromText = (t: string): BillingCycle | undefined => (YEARLY.test(t) ? "yearly" : MONTHLY.test(t) ? "monthly" : undefined);
+
+const ORDER_REF = /(?:#\s?|\b(?:order|invoice|receipt|confirmation|reference|ref)\s*(?:no\.?|number|id|#)?\s*[:#]?\s*)([A-Z0-9][A-Z0-9-]{4,24})/gi;
+
+/** Receipt or order numbers in a message: "#2302-0566", "Invoice INV-10234". A number needs a digit, so ordinary words never count. */
+export function orderRefsOf(text: string): string[] {
+  const out = new Set<string>();
+  for (const m of text.matchAll(ORDER_REF)) if (/\d/.test(m[1])) out.add(m[1]);
+  return [...out];
+}
+
+/** Compare receipt numbers without caring about case, dashes or spaces. */
+export const normRef = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 interface Tagged {
   m: MailMessage;
@@ -137,18 +159,123 @@ function tag(m: MailMessage): Tagged | null {
   return { m, vendor: forwardedVendor(m.subject) ?? vendorOf(m.from), domain: senderDomain(m.from), signals, cancelled, oneOff };
 }
 
+const textOf = (t: Tagged) => `${t.m.subject} ${t.m.snippet}`;
+const amountOf = (t: Tagged) => parseAmount(textOf(t));
+type Amount = NonNullable<ReturnType<typeof parseAmount>>;
+
+/**
+ * Two plans from one company (a personal plan and a family plan, say) have receipts at clearly different prices.
+ * Receipts within 10% of each other are one plan. Other notices follow the plan whose price is closest, and
+ * anything without a price goes to the biggest plan. With one price, nothing is split.
+ */
+function splitPlans(group: Tagged[]): Tagged[][] {
+  const priced = group
+    .filter((t) => t.signals.includes("receipt") && !t.oneOff)
+    .map((t) => ({ t, a: amountOf(t) }))
+    .filter((x): x is { t: Tagged; a: Amount } => !!x.a)
+    .sort((x, y) => x.a.amountMinor - y.a.amountMinor);
+  const clusters: { ref: Amount; items: Tagged[] }[] = [];
+  for (const { t, a } of priced) {
+    const c = clusters.find((k) => k.ref.currency === a.currency && a.amountMinor <= k.ref.amountMinor * 1.1);
+    if (c) c.items.push(t);
+    else clusters.push({ ref: a, items: [t] });
+  }
+  if (clusters.length < 2) return [group];
+
+  const plans = clusters.map((c) => [...c.items]);
+  const placed = new Set(clusters.flatMap((c) => c.items));
+  const biggest = plans.reduce((best, p, i) => (p.length > plans[best].length ? i : best), 0);
+  for (const t of group) {
+    if (placed.has(t)) continue;
+    const a = amountOf(t);
+    let idx = biggest;
+    if (a) {
+      let bestDiff = Infinity;
+      clusters.forEach((c, i) => {
+        if (c.ref.currency !== a.currency) return;
+        const d = Math.abs(c.ref.amountMinor - a.amountMinor);
+        if (d < bestDiff) {
+          bestDiff = d;
+          idx = i;
+        }
+      });
+    }
+    plans[idx].push(t);
+  }
+  return plans.map((p) => p.sort((x, y) => x.m.date.localeCompare(y.m.date)));
+}
+
+/** One candidate from the messages of one plan, or null when they are not billing at all. */
+function candidateFor(plan: Tagged[]): SeanceCandidate | null {
+  const latest = plan[plan.length - 1];
+  const billing = plan.filter((t) => !t.oneOff && t.signals.some((s) => s === "receipt" || s === "renewal" || s === "trial" || s === "price_change"));
+  if (billing.length === 0) return null;
+  const signals = [...new Set(billing.flatMap((t) => t.signals))] as Signal[];
+
+  const receipts = billing.filter((t) => t.signals.includes("receipt"));
+  const amounts = receipts.map(amountOf).filter((a): a is Amount => !!a);
+  const newest = [...billing].reverse().map((t) => ({ t, a: amountOf(t) })).find((x) => x.a);
+  const amount = newest?.a ?? undefined;
+
+  // Regular spacing across receipts proves recurrence better than any keyword.
+  const gaps = receipts.slice(1).map((t, i) => (new Date(t.m.date).getTime() - new Date(receipts[i].m.date).getTime()) / 86_400_000);
+  const gapCycle = gaps.map(cycleOf).filter(Boolean);
+  const regular = receipts.length >= 2 && gapCycle.length >= Math.ceil(gaps.length * 0.6);
+  const hintText = billing.map(textOf).join(" ");
+  const cycle: BillingCycle | undefined = regular ? (gapCycle[gapCycle.length - 1] as BillingCycle) : cycleFromText(hintText);
+  const similar = amounts.length >= 2 && Math.max(...amounts.map((a) => a.amountMinor)) <= Math.min(...amounts.map((a) => a.amountMinor)) * 1.25;
+
+  // A lone receipt may be a first payment. It is never saved on its own: every candidate goes to review.
+  const confidence = (regular && similar) || (signals.includes("renewal") && !!amount && !!cycle) ? "high" : "medium";
+  const reason = regular
+    ? `${receipts.length} receipts about ${cycle === "yearly" ? "a year" : cycle === "weekly" ? "a week" : "a month"} apart${amount ? `, latest ${(amount.amountMinor / 100).toFixed(2)} ${amount.currency}` : ""}`
+    : signals.includes("trial")
+      ? "A free trial is ending, so a charge is coming"
+      : signals.includes("price_change")
+        ? "They announced a price change"
+        : signals.includes("renewal")
+          ? `A renewal notice${amount ? ` for ${(amount.amountMinor / 100).toFixed(2)} ${amount.currency}` : ""}`
+          : cycle && RECURRING_HINT.test(hintText)
+            ? "A receipt that mentions a subscription"
+            : receipts.length > 1
+              ? "Several receipts that are not evenly spaced. Check whether this is a subscription"
+              : "A single receipt, possibly a first payment. Check whether this is a subscription";
+
+  const vendor = tidy(latest.vendor, 60);
+  return {
+    key: [vendor.toLowerCase(), amount?.currency ?? "", amount?.amountMinor ?? ""].join("|"),
+    vendor,
+    amountMinor: amount?.amountMinor,
+    currency: amount?.currency,
+    cycle,
+    signals,
+    count: billing.length,
+    lastSeen: latest.m.date,
+    subject: tidy(latest.m.subject, 140),
+    confidence,
+    reason,
+    orderRefs: [...new Set(billing.flatMap((t) => orderRefsOf(textOf(t))).map((r) => tidy(r, 40)))].slice(0, 12),
+    dates: [...new Set(billing.map((t) => t.m.date.slice(0, 10)))].slice(0, 12),
+    mailboxes: [...new Set(billing.map((t) => t.m.mailbox).filter((x): x is string => !!x))].slice(0, 3),
+  };
+}
+
 export function classifyMailbox(messages: MailMessage[]): SeanceCandidate[] {
   const byVendor = new Map<string, Tagged[]>();
+  const seen = new Set<string>();
   for (const msg of messages) {
     const t = tag(msg);
     if (!t || t.vendor === "Unknown") continue;
+    // The same receipt can sit in two mailboxes, or be forwarded. It counts once.
+    const same = [t.vendor.toLowerCase(), t.m.date.slice(0, 10), amountOf(t)?.amountMinor ?? "", orderRefsOf(textOf(t)).join(","), t.signals.join(",")].join("|");
+    if (seen.has(same)) continue;
+    seen.add(same);
     byVendor.set(t.vendor.toLowerCase(), [...(byVendor.get(t.vendor.toLowerCase()) ?? []), t]);
   }
 
   const out: SeanceCandidate[] = [];
   for (const group of byVendor.values()) {
     const sorted = [...group].sort((a, b) => a.m.date.localeCompare(b.m.date));
-    const latest = sorted[sorted.length - 1];
 
     // A cancellation after the last bill means it is already defeated. Do not haunt the user about it.
     // But a display name is free text: anyone can write "Netflix" on an email. So a cancellation only counts when
@@ -158,51 +285,18 @@ export function classifyMailbox(messages: MailMessage[]): SeanceCandidate[] {
     const lastCancel = [...sorted].reverse().find((t) => t.cancelled && (!lastBill || t.domain === lastBill.domain));
     if (lastCancel && (!lastBill || lastCancel.m.date >= lastBill.m.date)) continue;
 
-    const billing = sorted.filter((t) => !t.oneOff && t.signals.some((s) => s === "receipt" || s === "renewal" || s === "trial" || s === "price_change"));
-    if (billing.length === 0) continue;
-    const signals = [...new Set(billing.flatMap((t) => t.signals))] as Signal[];
+    for (const plan of splitPlans(sorted)) {
+      const c = candidateFor(plan);
+      if (c) out.push(c);
+    }
+  }
 
-    const receipts = billing.filter((t) => t.signals.includes("receipt"));
-    const amounts = receipts.map((t) => parseAmount(`${t.m.snippet} ${t.m.subject}`)).filter((a): a is NonNullable<typeof a> => !!a);
-    const newest = [...billing].reverse().map((t) => ({ t, a: parseAmount(`${t.m.snippet} ${t.m.subject}`) })).find((x) => x.a);
-    const amount = newest?.a ?? undefined;
-
-    // Regular spacing across receipts proves recurrence better than any keyword.
-    const gaps = receipts.slice(1).map((t, i) => (new Date(t.m.date).getTime() - new Date(receipts[i].m.date).getTime()) / 86_400_000);
-    const gapCycle = gaps.map(cycleOf).filter(Boolean);
-    const regular = receipts.length >= 2 && gapCycle.length >= Math.ceil(gaps.length * 0.6);
-    const hintText = billing.map((t) => `${t.m.subject} ${t.m.snippet}`).join(" ");
-    const cycle: BillingCycle | undefined = regular ? (gapCycle[gapCycle.length - 1] as BillingCycle) : cycleFromText(hintText);
-    const similar = amounts.length >= 2 && Math.max(...amounts.map((a) => a.amountMinor)) <= Math.min(...amounts.map((a) => a.amountMinor)) * 1.25;
-
-    // A lone receipt may be a first payment. It is never saved on its own: every candidate goes to review.
-    const confidence = (regular && similar) || (signals.includes("renewal") && !!amount && !!cycle) ? "high" : "medium";
-    const reason = regular
-      ? `${receipts.length} receipts about ${cycle === "yearly" ? "a year" : cycle === "weekly" ? "a week" : "a month"} apart${amount ? `, latest ${(amount.amountMinor / 100).toFixed(2)} ${amount.currency}` : ""}`
-      : signals.includes("trial")
-        ? "A free trial is ending, so a charge is coming"
-        : signals.includes("price_change")
-          ? "They announced a price change"
-          : signals.includes("renewal")
-            ? `A renewal notice${amount ? ` for ${(amount.amountMinor / 100).toFixed(2)} ${amount.currency}` : ""}`
-            : cycle && RECURRING_HINT.test(hintText)
-              ? "A receipt that mentions a subscription"
-              : receipts.length > 1
-                ? "Several receipts that are not evenly spaced. Check whether this is a subscription"
-                : "A single receipt, possibly a first payment. Check whether this is a subscription";
-
-    out.push({
-      vendor: tidy(latest.vendor, 60),
-      amountMinor: amount?.amountMinor,
-      currency: amount?.currency,
-      cycle,
-      signals,
-      count: billing.length,
-      lastSeen: latest.m.date,
-      subject: tidy(latest.m.subject, 140),
-      confidence,
-      reason,
-    });
+  // Keys must be unique so the review screen can tell plans apart.
+  const used = new Map<string, number>();
+  for (const c of out) {
+    const n = (used.get(c.key) ?? 0) + 1;
+    used.set(c.key, n);
+    if (n > 1) c.key = `${c.key}|${n}`;
   }
   return out.sort((a, b) => (a.confidence === b.confidence ? (b.amountMinor ?? 0) - (a.amountMinor ?? 0) : a.confidence === "high" ? -1 : 1));
 }

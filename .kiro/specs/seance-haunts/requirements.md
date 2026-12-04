@@ -7,16 +7,16 @@ Three ways to find subscriptions you forgot, all ending in one review inbox. Non
 ### R1. Haunts are proposals
 1. THE SYSTEM SHALL put every detection (mailbox, statement, extension) in the Haunts inbox, never directly in the House.
 2. WHEN the user welcomes a haunt, THE SYSTEM SHALL open a pre-filled form and save only on confirmation.
-3. THE SYSTEM SHALL NOT offer a vendor that is already a live possession or already waiting as a haunt.
+3. THE SYSTEM SHALL NOT offer a find that is already a live possession or already waiting as a haunt. One company MAY have several plans: a find counts as already held only when the price and cycle match, or its order number or receipt date matches a record already kept, or it is a price-change notice. A find at a different price SHALL be offered, with a note of what the House already holds.
 
 ### R2. The Séance (mailbox)
 1. THE SYSTEM SHALL request read-only Gmail access, fetch only sender, subject, date and Gmail's short snippet for mail that looks like a bill, and never fetch message bodies.
 2. THE SYSTEM SHALL classify by fixed rules on the server and SHALL NOT send mailbox content to any language model or third party.
-3. THE SYSTEM SHALL NOT store mailbox content, and SHALL keep the access token only in an httpOnly cookie that lasts under an hour, with no refresh token.
+3. THE SYSTEM SHALL NOT store mailbox content (no subject, snippet or sender line), and SHALL keep each access token only in an httpOnly cookie that lasts under an hour, with no refresh token. THE SYSTEM MAY save the derived result of a scan (vendor, price, cycle, dates, receipt numbers and the mailbox address it came from) with the user's House, so it survives leaving the page. The user SHALL be able to clear it, and disconnecting the last mailbox SHALL clear it.
 4. THE SYSTEM SHALL protect the sign-in with an anti-forgery state and reject a mismatch without contacting Google.
-5. THE SYSTEM SHALL let the user disconnect, which revokes the token at Google and deletes the cookie.
+5. THE SYSTEM SHALL let the user disconnect, which revokes the token at Google and deletes the cookie. THE SYSTEM SHALL let the user connect up to 3 mailboxes, each separate from the account used to sign in, scan them together, count the same receipt once, and disconnect each on its own. A 4th mailbox SHALL be refused with a plain explanation.
 6. THE SYSTEM SHALL treat email text as untrusted data: trimmed, stripped of control characters, and incapable of instructing anything.
-7. THE SYSTEM SHALL ignore one-off orders and shipping notices, marketing and newsletters. A single receipt with no other sign of recurrence SHALL be shown for review as a possible first payment, and SHALL NOT be saved without the user's confirmation.
+7. THE SYSTEM SHALL ignore one-off orders and shipping notices, marketing and newsletters. A single receipt with no other sign of recurrence SHALL be shown for review as a possible first payment, and SHALL NOT be saved without the user's confirmation. Receipts from one company at clearly different prices (more than 10% apart) SHALL be shown as separate plans.
 8. IF a cancellation notice comes from a different domain than the vendor's bills, THEN THE SYSTEM SHALL ignore it, so a forged cancellation cannot hide a real subscription.
 9. WHEN a service was cancelled after its last bill, THE SYSTEM SHALL NOT propose it.
 10. THE SYSTEM SHALL tick the Séance step of the Crossing only after a real Gmail connection, never for the demo mailbox.

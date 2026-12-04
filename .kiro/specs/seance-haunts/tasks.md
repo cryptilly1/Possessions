@@ -18,3 +18,7 @@
 - [ ] 15. Firefox and Safari builds
 - [x] 16. Scan errors report Google's real reason: 401 is "expired", 403 is "refused" with the reason shown
 - [x] 17. Single receipts shown for review as possible first payments; order notices stay out; forwarded receipts take the vendor from the subject _R2.7_
+- [x] 18. Several plans from one company: plan-level matching by price and cycle, order number or date _R1.3, R2.7_
+- [x] 19. Scanned finds are saved with the House (derived facts only), with a clear button _R2.3_
+- [x] 20. Up to 3 connected mailboxes, scanned together, disconnected one by one _R2.5_
+- [x] 21. Evidence files open from the drawer, the Evidence page and the evidence room, with a visible reason when a file is missing

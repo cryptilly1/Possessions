@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import * as React from "react";
-import { ExternalLink, FileText, Link2, ScrollText, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { FileText, Link2, ScrollText, Trash2 } from "lucide-react";
 import { GemIcon } from "@/components/cauldron/gem";
+import { OpenEvidence, useEvidenceLinks } from "@/components/evidence/open-evidence";
 import { StatementImport } from "@/components/evidence/statement-import";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -15,7 +15,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { gemsFor } from "@/lib/cauldron/gems";
 import type { Evidence } from "@/lib/domain/types";
 import { formatDate } from "@/lib/engine";
-import { evidenceUrl } from "@/lib/evidence/storage";
 import { useHouse } from "@/lib/repo/house-provider";
 import { useUi } from "@/lib/ui-store";
 
@@ -26,11 +25,7 @@ export default function EvidencePage() {
   const sorted = [...snapshot.evidence].sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
   const loose = sorted.filter((e) => !e.possessionId).length;
 
-  const open = async (e: Evidence) => {
-    const url = await evidenceUrl(e.url);
-    if (url) window.open(url, "_blank", "noopener,noreferrer");
-    else toast("The original file is not available.", { description: "In the demo, files only live in this browser session." });
-  };
+  const links = useEvidenceLinks(sorted);
 
   return (
     <>
@@ -82,9 +77,7 @@ export default function EvidencePage() {
                         </p>
                       </div>
                       <div className="flex gap-1">
-                        <Button size="sm" variant="outline" onClick={() => void open(e)}>
-                          Open file <ExternalLink />
-                        </Button>
+                        <OpenEvidence evidence={e} link={links[e.id]} variant="button" />
                         <Button size="icon-sm" variant="ghost" aria-label={`Delete ${e.title}`} onClick={() => setToDelete(e)}>
                           <Trash2 />
                         </Button>

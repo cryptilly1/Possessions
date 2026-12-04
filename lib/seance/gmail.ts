@@ -62,6 +62,22 @@ export async function exchangeCode(cfg: GoogleConfig, code: string, fetchImpl: F
   return { accessToken: json.access_token, expiresIn: Math.max(60, Math.min(json.expires_in ?? 3300, 3300)) };
 }
 
+/** The mailbox address, so several connected mailboxes can be told apart. Null if Google will not say. */
+export async function fetchProfileEmail(token: string, fetchImpl: Fetch = fetch): Promise<string | null> {
+  try {
+    const res = await fetchImpl("https://gmail.googleapis.com/gmail/v1/users/me/profile", {
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json().catch(() => ({}))) as { emailAddress?: string };
+    const email = json.emailAddress?.trim().toLowerCase();
+    return email && email.length <= 120 && /^[^\s@]+@[^\s@]+$/.test(email) ? email : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Best effort: tell Google to forget the token. */
 export async function revokeToken(token: string, fetchImpl: Fetch = fetch): Promise<void> {
   try {

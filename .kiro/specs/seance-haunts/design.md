@@ -15,7 +15,10 @@ Messages are tagged `receipt`, `renewal`, `trial`, `price_change`, or `cancelled
 - `callback`: refuses a missing or mismatched `state` before any network call, exchanges the code, refuses a token without the expected scope, and puts the token in an httpOnly cookie capped under an hour. The token never appears in a URL or a response body.
 - `scan`: searches for bill-shaped mail, fetches `format=metadata` only, classifies, returns candidates. Message ids from the response are validated before they are used in a URL. The test asserts every outbound request goes to Google.
 - Errors: a 401 from Google means the token expired, so the cookie is cleared and the user is asked to connect again. A 403 means Google refused the request (for example the Gmail API is not enabled, or the scope was not granted). The cookie is kept and the response gives a plain reason. The token is never included in any error.
-- `disconnect`: revokes at Google and clears the cookie.
+- `disconnect`: revokes at Google and clears the cookie. With a body `{id}` it forgets that mailbox only.
+- Mailboxes: each connection is its own cookie `seance_acct_<id>` (path `/api/seance`, value `{email, token}`), at most 3. The address comes from Gmail's profile and is only a label. `GET /api/seance/accounts` lists `{id, email}` and never a token. `scan` reads each mailbox in turn, tags messages with their mailbox, counts a repeated receipt once, and reports a status per mailbox, so one expired mailbox does not lose the others.
+- Plans: receipts from one vendor are clustered by price (within 10%), so two plans become two finds with their own keys. Each find carries receipt numbers and dates. `ownedPlan` and `queuedPlan` (`lib/domain/known-vendor.ts`) decide whether a find is already held: same price and cycle, a matching order number or date, or a price-change notice.
+- Saved results: the derived finds (no subject or snippet) are stored in `house.seance`, shown again when the page is reopened, and removed by "Clear saved results" or by disconnecting the last mailbox. They are not sent to the Confessor.
 
 Routes read cookies from the plain `Request`, so they are testable without Next's request context, and they do not exist in demo mode.
 

@@ -5,7 +5,8 @@ import { FileText, Link2, Loader2, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Evidence, HouseSnapshot, Possession } from "@/lib/domain/types";
 import { formatDate } from "@/lib/engine";
-import { evidenceUrl, storeEvidenceFile } from "@/lib/evidence/storage";
+import { OpenEvidence, useEvidenceLinks } from "@/components/evidence/open-evidence";
+import { storeEvidenceFile } from "@/lib/evidence/storage";
 import { useHouse } from "@/lib/repo/house-provider";
 
 const ACCEPT = "image/*,application/pdf,.pdf,.txt,.eml";
@@ -52,24 +53,7 @@ export function DrawerEvidence({ p, snapshot, evidence }: { p: Possession; snaps
     if (r.ok) toast.success("Evidence linked", { description: `Kept with ${p.name}.` });
   };
 
-  const open = async (e: Evidence) => {
-    if (e.url?.startsWith("blob:") || e.url?.startsWith("http")) {
-      window.open(e.url, "_blank", "noopener,noreferrer");
-      return;
-    }
-    // Stored files need a short-lived signed link. Open the tab during the click so it is not blocked,
-    // then send it to the link once it is ready.
-    const tab = window.open("", "_blank");
-    if (tab) tab.opener = null;
-    const href = await evidenceUrl(e.url);
-    if (!href) {
-      tab?.close();
-      toast.error("That file could not be opened.");
-      return;
-    }
-    if (tab) tab.location.href = href;
-    else window.open(href, "_blank", "noopener");
-  };
+  const links = useEvidenceLinks(evidence);
 
   return (
     <div className="space-y-3" data-testid="drawer-evidence">
@@ -123,11 +107,7 @@ export function DrawerEvidence({ p, snapshot, evidence }: { p: Possession; snaps
                   {e.fileName} · {formatDate(e.uploadedAt)}
                 </p>
               </div>
-              {e.url && (
-                <button type="button" onClick={() => void open(e)} className="shrink-0 text-xs text-blood underline-offset-4 hover:underline">
-                  Open
-                </button>
-              )}
+              <OpenEvidence evidence={e} link={links[e.id]} />
             </li>
           ))}
         </ul>

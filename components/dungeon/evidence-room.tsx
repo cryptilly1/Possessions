@@ -3,6 +3,7 @@
 import { CheckCircle2, Circle, FileText } from "lucide-react";
 import * as React from "react";
 import { Creature } from "@/components/art/creature";
+import { OpenEvidence, useEvidenceLinks } from "@/components/evidence/open-evidence";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Possession } from "@/lib/domain/types";
 import { estimatedValueMinor, formatDate, formatMoney, wardStatus } from "@/lib/engine";
@@ -56,11 +57,13 @@ export function EvidenceRoom() {
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const selected = objects.find((p) => p.id === selectedId) ?? objects.find((p) => p.kind === "ward") ?? objects[0];
 
+  const evidence = selected ? snapshot.evidence.filter((e) => e.possessionId === selected.id || selected.evidenceIds.includes(e.id)) : [];
+  const links = useEvidenceLinks(evidence);
+
   if (!selected) {
     return <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Nothing to investigate. Summon a possession first.</p>;
   }
 
-  const evidence = snapshot.evidence.filter((e) => e.possessionId === selected.id || selected.evidenceIds.includes(e.id));
   const chain = chainFor(selected, now, evidence.map((e) => e.title));
   const c = creatureFor(selected, now, snapshot);
   const curse = snapshot.curses.find((x) => x.possessionId === selected.id && x.status === "active");
@@ -129,6 +132,7 @@ export function EvidenceRoom() {
                   <li key={e.id} className="flex items-center gap-2">
                     <FileText className="size-4 text-muted-foreground" /> {e.title}
                     <span className="text-xs text-muted-foreground">{formatDate(e.uploadedAt)}</span>
+                    <OpenEvidence evidence={e} link={links[e.id]} />
                   </li>
                 ))}
               </ul>

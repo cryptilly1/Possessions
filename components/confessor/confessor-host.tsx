@@ -25,7 +25,11 @@ export function ConfessorHost() {
     () =>
       new DefaultChatTransport({
         api: "/api/confess",
-        prepareSendMessagesRequest: ({ messages }) => ({ body: { messages, snapshot: latestSnapshot() } }),
+        prepareSendMessagesRequest: ({ messages }) => {
+          const current = latestSnapshot();
+          // Mailbox finds are saved with the House but never travel to the AI route.
+          return { body: { messages, snapshot: current ? { ...current, house: { ...current.house, seance: undefined } } : current } };
+        },
       }),
     [],
   );

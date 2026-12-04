@@ -6,11 +6,16 @@ import {
   fetchMailbox,
   GMAIL_QUERY,
   GMAIL_SCOPE,
+  fetchProfileEmail,
   GmailAuthError,
   GmailRateError,
   GmailRefusedError,
   googleConfig,
 } from "@/lib/seance/gmail";
+import { accountIdFor, encodeAccount } from "@/lib/seance/accounts";
+
+/** The cookie a connected mailbox would send. */
+const acct = (email: string, token = "tok") => `seance_acct_${accountIdFor(email)}=${encodeURIComponent(encodeAccount({ email, token }))}`;
 
 const cfg = { clientId: "cid.apps.example", clientSecret: "shh", redirectUri: "http://localhost:3000/api/seance/google/callback" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -68,6 +73,20 @@ describe("exchangeCode", () => {
   it("fails clearly when Google rejects the code", async () => {
     const f = vi.fn(async () => json({ error: "invalid_grant" }, 400)) as unknown as typeof fetch;
     await expect(exchangeCode(cfg, "code", f)).rejects.toThrow(/did not accept/);
+  });
+});
+
+describe("fetchProfileEmail", () => {
+  const give = (body: unknown, status = 200) => vi.fn(async () => json(body, status)) as unknown as typeof fetch;
+  it("returns the mailbox address, lower-cased, from Gmail itself", async () => {
+    const f = vi.fn(async (u: RequestInfo | URL) => (expect(String(u)).toBe("https://gmail.googleapis.com/gmail/v1/users/me/profile"), json({ emailAddress: "Me@Example.COM" }))) as unknown as typeof fetch;
+    expect(await fetchProfileEmail("tok", f)).toBe("me@example.com");
+  });
+  it("returns null when Google will not say, or the value is not an address", async () => {
+    expect(await fetchProfileEmail("tok", give({}, 403))).toBeNull();
+    expect(await fetchProfileEmail("tok", give({ emailAddress: "not an address" }))).toBeNull();
+    expect(await fetchProfileEmail("tok", give({ emailAddress: `${"a".repeat(130)}@example.com` }))).toBeNull();
+    expect(await fetchProfileEmail("tok", vi.fn(async () => { throw new Error("offline"); }) as unknown as typeof fetch)).toBeNull();
   });
 });
 
@@ -150,7 +169,7 @@ describe("the routes", () => {
 
   it("none of them exist in the demo", async () => {
     vi.stubEnv("NEXT_PUBLIC_APP_MODE", "judge");
-    for (const [p, method] of [["google/start", "GET"], ["google/callback", "GET"], ["scan", "POST"]] as const) {
+    for (const [p, method] of [["google/start", "GET"], ["google/callback", "GET"], ["scan", "POST"], ["accounts", "GET"]] as const) {
       expect((await post(p, { method })).res.status, p).toBe(404);
     }
   });
@@ -192,23 +211,62 @@ describe("the routes", () => {
     expect(res.headers.get("location")).toContain("error=denied");
   });
 
-  it("callback: exchanges the code and puts the token in an httpOnly cookie, never in the URL", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => json({ access_token: "secret-token", expires_in: 3000, scope: GMAIL_SCOPE })));
+  const googleStub = (email: string | null = "me@example.com") =>
+    vi.fn(async (u: RequestInfo | URL) =>
+      String(u).includes("/profile") ? (email ? json({ emailAddress: email }) : json({}, 403)) : json({ access_token: "secret-token", expires_in: 3000, scope: GMAIL_SCOPE }),
+    );
+
+  it("callback: exchanges the code and puts the token in an httpOnly cookie for that mailbox, never in the URL", async () => {
+    vi.stubGlobal("fetch", googleStub("Me@Example.com"));
     const { res } = await post("google/callback?code=abc&state=real", { method: "GET", cookie: "seance_state=real" });
     expect(res.headers.get("location")).toContain("/seance?connected=1");
     expect(res.headers.get("location")).not.toContain("secret-token");
-    const tok = setCookies(res).find((c) => c.startsWith("seance_token="))!;
-    expect(tok).toContain("secret-token");
+    const tok = setCookies(res).find((c) => c.startsWith(`seance_acct_${accountIdFor("me@example.com")}=`))!;
+    expect(decodeURIComponent(tok)).toContain("secret-token");
+    expect(decodeURIComponent(tok)).toContain("me@example.com"); // the address is kept so mailboxes can be told apart
     expect(tok.toLowerCase()).toContain("httponly");
     expect(tok).toContain("Max-Age=3000");
     expect(setCookies(res).find((c) => c.startsWith("seance_state="))).toContain("Max-Age=0"); // the one-time state is spent
+    expect(setCookies(res).find((c) => c.startsWith("seance_token="))).toContain("Max-Age=0"); // the old single-mailbox cookie is retired
+  });
+
+  it("callback: a mailbox whose address Google will not give is still kept", async () => {
+    vi.stubGlobal("fetch", googleStub(null));
+    const { res } = await post("google/callback?code=abc&state=real", { method: "GET", cookie: "seance_state=real" });
+    expect(res.headers.get("location")).toContain("/seance?connected=1");
+    expect(setCookies(res).some((c) => c.startsWith("seance_acct_") && decodeURIComponent(c).includes("Gmail account"))).toBe(true);
+  });
+
+  it("callback: a fourth mailbox is refused, but connecting one that is already connected replaces it", async () => {
+    vi.stubGlobal("fetch", googleStub("d@example.com"));
+    const three = ["a@example.com", "b@example.com", "c@example.com"].map((e) => acct(e)).join("; ");
+    const { res: fourth } = await post("google/callback?code=abc&state=real", { method: "GET", cookie: `seance_state=real; ${three}` });
+    expect(fourth.headers.get("location")).toContain("error=limit");
+    expect(setCookies(fourth).some((c) => c.startsWith("seance_acct_") && !c.includes("Max-Age=0"))).toBe(false);
+
+    vi.stubGlobal("fetch", googleStub("b@example.com"));
+    const { res: again } = await post("google/callback?code=abc&state=real", { method: "GET", cookie: `seance_state=real; ${three}` });
+    expect(again.headers.get("location")).toContain("/seance?connected=1");
   });
 
   it("callback: a failed exchange is reported without setting a token", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({ error: "invalid_grant" }, 400)));
     const { res } = await post("google/callback?code=abc&state=real", { method: "GET", cookie: "seance_state=real" });
     expect(res.headers.get("location")).toContain("error=exchange");
-    expect(setCookies(res).some((c) => c.startsWith("seance_token=") && c.includes("secret"))).toBe(false);
+    expect(setCookies(res).some((c) => c.startsWith("seance_acct_") && !c.includes("Max-Age=0"))).toBe(false);
+  });
+
+  it("accounts: lists the connected mailboxes by address, never a token", async () => {
+    const { res } = await post("accounts", { method: "GET", cookie: `${acct("a@example.com", "secret-a")}; ${acct("b@example.com", "secret-b")}` });
+    const body = await res.json();
+    expect(body.accounts.map((a: { email: string }) => a.email).sort()).toEqual(["a@example.com", "b@example.com"]);
+    expect(body.max).toBe(3);
+    expect(JSON.stringify(body)).not.toContain("secret");
+  });
+
+  it("accounts: ignores a cookie that is not one of ours", async () => {
+    const { res } = await post("accounts", { method: "GET", cookie: "seance_acct_zz=garbage; seance_acct_abcdef012345=%7Bnot-json" });
+    expect((await res.json()).accounts).toEqual([]);
   });
 
   it("scan: needs a connection", async () => {
@@ -224,46 +282,88 @@ describe("the routes", () => {
       msg("bbbbbb2", "Hulu <b@hulu.com>", "Your Hulu receipt", "Thanks for your payment. Total $17.99 billed monthly.", Date.UTC(2026, 9, 1)),
     ]);
     vi.stubGlobal("fetch", vi.fn(async (u: RequestInfo | URL, i?: RequestInit) => (hosts.push(new URL(String(u)).host), g.fetchImpl(u, i))));
-    const { res } = await post("scan", { method: "POST", cookie: "seance_token=tok" });
+    const { res } = await post("scan", { method: "POST", cookie: acct("me@example.com") });
     const body = await res.json();
     expect(body.scanned).toBe(2);
-    expect(body.candidates[0]).toMatchObject({ vendor: "Hulu", cycle: "monthly", amountMinor: 1799 });
+    expect(body.candidates[0]).toMatchObject({ vendor: "Hulu", cycle: "monthly", amountMinor: 1799, mailboxes: ["me@example.com"] });
+    expect(body.accounts).toMatchObject([{ email: "me@example.com", status: "ok", scanned: 2 }]);
     expect(new Set(hosts)).toEqual(new Set(["gmail.googleapis.com"]));
-    expect(JSON.stringify(body)).not.toContain("tok"); // the token never comes back to the browser
+    expect(JSON.stringify(body)).not.toContain('"tok"'); // the token never comes back to the browser
   });
 
-  it("scan: an expired token clears the cookie and says to reconnect", async () => {
+  it("scan: an expired token clears that mailbox's cookie and says to reconnect", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({}, 401)));
-    const { res } = await post("scan", { method: "POST", cookie: "seance_token=tok" });
+    const { res } = await post("scan", { method: "POST", cookie: acct("me@example.com") });
     expect(res.status).toBe(401);
     expect((await res.json()).error).toBe("expired");
-    expect(setCookies(res).find((c) => c.startsWith("seance_token="))).toContain("Max-Age=0");
+    expect(setCookies(res).find((c) => c.startsWith(`seance_acct_${accountIdFor("me@example.com")}=`))).toContain("Max-Age=0");
+  });
+
+  it("scan: reads every connected mailbox together, and one expiring does not lose the other", async () => {
+    const g = fakeGmail([
+      msg("aaaaaa1", "Hulu <b@hulu.com>", "Your Hulu receipt", "Thanks for your payment. Total $17.99 billed monthly.", Date.UTC(2026, 10, 1)),
+      msg("bbbbbb2", "Hulu <b@hulu.com>", "Your Hulu receipt", "Thanks for your payment. Total $17.99 billed monthly.", Date.UTC(2026, 9, 1)),
+    ]);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (u: RequestInfo | URL, i?: RequestInit) => ((i?.headers as Record<string, string>)?.authorization === "Bearer stale" ? json({}, 401) : g.fetchImpl(u, i))),
+    );
+    const cookie = `${acct("good@example.com", "tok")}; ${acct("old@example.com", "stale")}`;
+    const { res } = await post("scan", { method: "POST", cookie });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.candidates[0]).toMatchObject({ vendor: "Hulu", mailboxes: ["good@example.com"] });
+    expect(body.accounts.find((a: { email: string }) => a.email === "old@example.com")).toMatchObject({ status: "expired" });
+    expect(body.accounts.find((a: { email: string }) => a.email === "good@example.com")).toMatchObject({ status: "ok" });
+    expect(setCookies(res).find((c) => c.startsWith(`seance_acct_${accountIdFor("old@example.com")}=`))).toContain("Max-Age=0");
+    expect(setCookies(res).some((c) => c.startsWith(`seance_acct_${accountIdFor("good@example.com")}=`))).toBe(false); // the good one is untouched
+  });
+
+  it("scan: the same receipt in two mailboxes counts once", async () => {
+    const one = msg("aaaaaa1", "Hulu <b@hulu.com>", "Your Hulu receipt #INV-2001", "Thanks for your payment. Total $17.99.", Date.UTC(2026, 10, 1));
+    const g = fakeGmail([one]);
+    vi.stubGlobal("fetch", vi.fn(async (u: RequestInfo | URL, i?: RequestInit) => g.fetchImpl(u, i)));
+    const { res } = await post("scan", { method: "POST", cookie: `${acct("a@example.com")}; ${acct("b@example.com")}` });
+    const body = await res.json();
+    expect(body.scanned).toBe(2); // two mailboxes were read
+    expect(body.candidates).toHaveLength(1);
+    expect(body.candidates[0].count).toBe(1); // but it is one payment
   });
 
   it("scan: a refused request keeps the connection and says why", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({ error: { status: "PERMISSION_DENIED", errors: [{ reason: "accessNotConfigured" }] } }, 403)));
-    const { res } = await post("scan", { method: "POST", cookie: "seance_token=tok" });
+    const { res } = await post("scan", { method: "POST", cookie: acct("me@example.com") });
     expect(res.status).toBe(403);
     const body = await res.json();
     expect(body.error).toBe("refused");
     expect(body.message).toMatch(/Gmail API is not enabled/);
-    expect(setCookies(res).some((c) => c.startsWith("seance_token=") && c.includes("Max-Age=0"))).toBe(false);
+    expect(setCookies(res).some((c) => c.startsWith("seance_acct_") && c.includes("Max-Age=0"))).toBe(false);
   });
 
   it("scan: is rate limited", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({ messages: [] })));
     vi.resetModules();
     const mod = await import("@/app/api/seance/scan/route");
-    const call = () => mod.POST(new Request("http://localhost/api/seance/scan", { method: "POST", headers: { cookie: "seance_token=tok", "x-forwarded-for": "9.9.9.9" } }));
+    const call = () => mod.POST(new Request("http://localhost/api/seance/scan", { method: "POST", headers: { cookie: acct("me@example.com"), "x-forwarded-for": "9.9.9.9" } }));
     for (let i = 0; i < 10; i++) expect((await call()).status).toBe(200);
     expect((await call()).status).toBe(429);
   });
 
-  it("disconnect: revokes the token at Google and clears the cookie", async () => {
+  it("disconnect: revokes every token at Google and clears every mailbox cookie", async () => {
     const f = vi.fn<typeof fetch>(async () => json({}));
     vi.stubGlobal("fetch", f);
-    const { res } = await post("disconnect", { method: "POST", cookie: "seance_token=tok" });
-    expect(f.mock.calls[0][0]).toBe("https://oauth2.googleapis.com/revoke");
-    expect(setCookies(res).find((c) => c.startsWith("seance_token="))).toContain("Max-Age=0");
+    const { res } = await post("disconnect", { method: "POST", cookie: `${acct("a@example.com")}; ${acct("b@example.com")}` });
+    expect(f.mock.calls.map((c) => c[0])).toEqual(["https://oauth2.googleapis.com/revoke", "https://oauth2.googleapis.com/revoke"]);
+    for (const e of ["a@example.com", "b@example.com"]) expect(setCookies(res).find((c) => c.startsWith(`seance_acct_${accountIdFor(e)}=`))).toContain("Max-Age=0");
+  });
+
+  it("disconnect: with an id it forgets that mailbox only", async () => {
+    const f = vi.fn<typeof fetch>(async () => json({}));
+    vi.stubGlobal("fetch", f);
+    const { res } = await post("disconnect", { method: "POST", cookie: `${acct("a@example.com", "tok-a")}; ${acct("b@example.com", "tok-b")}`, body: JSON.stringify({ id: accountIdFor("a@example.com") }) });
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(String(f.mock.calls[0][1]?.body)).toContain("tok-a");
+    expect(setCookies(res).find((c) => c.startsWith(`seance_acct_${accountIdFor("a@example.com")}=`))).toContain("Max-Age=0");
+    expect(setCookies(res).some((c) => c.startsWith(`seance_acct_${accountIdFor("b@example.com")}=`))).toBe(false);
   });
 });

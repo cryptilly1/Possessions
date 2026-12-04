@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyMailbox, parseAmount, senderDomain, tidy, vendorOf, type MailMessage } from "@/lib/seance/classify";
+import { classifyMailbox, orderRefsOf, parseAmount, senderDomain, tidy, vendorOf, type MailMessage } from "@/lib/seance/classify";
 import { mockMailbox } from "@/lib/seance/mock-mailbox";
 
 const NOW = new Date("2026-11-29T12:00:00.000Z");
@@ -183,5 +183,66 @@ describe("edge cases", () => {
 
   it("promotional mail that mentions subscriptions is not a bill", () => {
     expect(classifyMailbox([msg({ subject: "Black Friday sale: 50% off a subscription", snippet: "Limited time deal" })])).toEqual([]);
+  });
+});
+
+describe("two plans from the same company", () => {
+  const d = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString();
+  const rcpt = (id: string, ago: number, amount: string): MailMessage => ({
+    id,
+    from: "Acme <billing@acme.com>",
+    subject: "Your receipt",
+    snippet: `Payment received. Total $${amount} billed monthly.`,
+    date: d(ago),
+  });
+
+  it("receipts at clearly different prices are two plans, each with its own key", () => {
+    const list = classifyMailbox([rcpt("1", 70, "15.00"), rcpt("2", 40, "15.00"), rcpt("3", 10, "15.00"), rcpt("4", 65, "30.00"), rcpt("5", 35, "30.00"), rcpt("6", 5, "30.00")]);
+    expect(list).toHaveLength(2);
+    expect(list.map((c) => c.amountMinor).sort((a, b) => (a ?? 0) - (b ?? 0))).toEqual([1500, 3000]);
+    expect(new Set(list.map((c) => c.key)).size).toBe(2);
+    for (const c of list) expect(c).toMatchObject({ vendor: "Acme", cycle: "monthly", count: 3, confidence: "high" });
+  });
+
+  it("receipts within 10% of each other are one plan", () => {
+    const list = classifyMailbox([rcpt("1", 70, "15.00"), rcpt("2", 40, "15.50"), rcpt("3", 10, "16.00")]);
+    expect(list).toHaveLength(1);
+    expect(list[0].count).toBe(3);
+  });
+
+  it("a price-change notice follows the plan it is closest to instead of becoming a plan of its own", () => {
+    const notice: MailMessage = { id: "n", from: "Acme <billing@acme.com>", subject: "Price change", snippet: "Our new monthly price is $16.00.", date: d(2) };
+    const list = classifyMailbox([rcpt("1", 70, "15.00"), rcpt("2", 40, "15.00"), rcpt("3", 10, "15.00"), rcpt("4", 65, "30.00"), rcpt("5", 35, "30.00"), rcpt("6", 5, "30.00"), notice]);
+    expect(list).toHaveLength(2);
+    const noticed = list.filter((c) => c.signals.includes("price_change"));
+    expect(noticed).toHaveLength(1);
+    expect(noticed[0].count).toBe(4);
+    expect(list.find((c) => !c.signals.includes("price_change"))?.count).toBe(3);
+  });
+
+  it("one price is never split", () => {
+    expect(classifyMailbox([rcpt("1", 70, "15.00"), rcpt("2", 40, "15.00"), rcpt("3", 10, "15.00")])).toHaveLength(1);
+  });
+
+  it("the same receipt seen twice, as when two mailboxes both hold it, counts once", () => {
+    const one: MailMessage = { ...rcpt("1", 10, "15.00"), subject: "Your receipt #INV-2001" };
+    const [c] = classifyMailbox([{ ...one, mailbox: "a@example.com" }, { ...one, id: "2", mailbox: "b@example.com" }]);
+    expect(c.count).toBe(1);
+  });
+
+  it("candidates carry the receipt numbers, dates and mailboxes that tell a plan apart", () => {
+    const [c] = classifyMailbox([
+      { id: "1", from: "Me <me@example.com>", subject: "Fwd: Your receipt from Exafunction, Inc. #2302-0566", snippet: "Thanks for your payment. Total $20.00", date: NOW.toISOString(), mailbox: "me@example.com" },
+    ]);
+    expect(c).toMatchObject({ key: "exafunction|USD|2000", orderRefs: ["2302-0566"], dates: [NOW.toISOString().slice(0, 10)], mailboxes: ["me@example.com"] });
+  });
+});
+
+describe("orderRefsOf", () => {
+  it("reads receipt and order numbers, and ignores ordinary words", () => {
+    expect(orderRefsOf("Your receipt from Exafunction, Inc. #2302-0566")).toEqual(["2302-0566"]);
+    expect(orderRefsOf("Invoice INV-10234 is ready")).toEqual(["INV-10234"]);
+    expect(orderRefsOf("Order number: 99887766")).toEqual(["99887766"]);
+    expect(orderRefsOf("Your receipt from Acme")).toEqual([]);
   });
 });
