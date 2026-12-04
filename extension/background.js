@@ -286,6 +286,8 @@ async function applyIntent() {
       await chrome.storage.local.remove("intent");
       await chrome.storage.local.set({ autoDetect: true });
       await registerAutoDetect(true, (await settings()).appOrigin);
+      // Small pause: let the storage write propagate before the popup's get-state reads it.
+      await new Promise(r => setTimeout(r, 80));
       return { ok: true, kind: "auto" };
     }
     if (intent.kind === "connect") {
