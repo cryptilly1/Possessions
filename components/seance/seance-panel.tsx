@@ -293,10 +293,10 @@ export function SeancePanel() {
               <ShieldCheck className="size-4 text-ecto" /> What this reads
             </p>
             <ul className="list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">
-              <li>Only sender, subject, date and Gmail&apos;s short preview of mail that looks like a bill. Never full messages or attachments.</li>
+              <li>Only sender, subject, date and Gmail&apos;s short preview of mail that looks like a bill, plus the text of a PDF receipt attached to it. Never full messages or other attachments.</li>
               <li>Read-only access. It cannot send, delete or change anything.</li>
               <li>Sorted by fixed rules on our server. No AI model sees your email.</li>
-              <li>Your mail itself is never stored. Access tokens last under an hour and can be revoked here. You can connect up to {maxMailboxes} mailboxes, and they need not be the one you sign in with.</li>
+              <li>Your mail is never stored. A PDF receipt is read in memory for its amount and dates, then dropped. Access tokens last under an hour and can be revoked here. You can connect up to {maxMailboxes} mailboxes, and they need not be the one you sign in with.</li>
               <li>The subscriptions found (company, price, dates and receipt numbers, never email text or subject lines) are saved with your House so they are still here when you come back. Clear them any time.</li>
               <li>Scans run when you ask. Automatic scans arrive with the Pro plan and are not built yet.</li>
             </ul>

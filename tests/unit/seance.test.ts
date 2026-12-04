@@ -238,6 +238,49 @@ describe("two plans from the same company", () => {
   });
 });
 
+describe("attached PDFs add details, and cannot change what a message is", () => {
+  const acme = (id: string, ago: number, attachmentText?: string): MailMessage => ({
+    id,
+    from: "Acme <billing@acme.com>",
+    subject: "Your Acme receipt",
+    snippet: "Thanks for your payment.",
+    date: new Date(NOW.getTime() - ago * 86_400_000).toISOString(),
+    attachmentText,
+  });
+
+  it("the amount comes from the PDF's Total line, not the first price listed", () => {
+    const [c] = classifyMailbox([acme("1", 2, "Basic plan $5.00 Tax $1.50 Total $6.50")]);
+    expect(c).toMatchObject({ vendor: "Acme", amountMinor: 650, currency: "USD" });
+  });
+
+  it("a Subtotal is not mistaken for the Total", () => {
+    const [c] = classifyMailbox([acme("1", 2, "Subtotal $4.00 Total $6.50")]);
+    expect(c.amountMinor).toBe(650);
+  });
+
+  it("the billing cycle and receipt number can come from the PDF", () => {
+    const [c] = classifyMailbox([acme("1", 2, "Billed monthly. Receipt #INV-55321. Total $6.50")]);
+    expect(c.cycle).toBe("monthly");
+    expect(c.orderRefs).toEqual(["INV-55321"]);
+  });
+
+  it("a PDF that says a subscription is cancelled does not hide a real one", () => {
+    const list = classifyMailbox([acme("1", 70, "Total $15.00"), acme("2", 40, "Total $15.00"), acme("3", 10, "Total $15.00 Your subscription has been cancelled.")]);
+    expect(list).toHaveLength(1);
+    expect(list[0].count).toBe(3);
+  });
+
+  it("a PDF alone cannot create a subscription from mail that is not a bill", () => {
+    const junk: MailMessage = { id: "1", from: "Shop <news@shop.com>", subject: "Hello there", snippet: "Catch up soon", date: NOW.toISOString(), attachmentText: "Receipt. Total $99.00 billed monthly" };
+    expect(classifyMailbox([junk])).toEqual([]);
+  });
+
+  it("the PDF's own text is never in what is shown or kept", () => {
+    const list = classifyMailbox([acme("1", 2, "CONFIDENTIAL-PDF-MARKER Total $6.50")]);
+    expect(JSON.stringify(list)).not.toContain("CONFIDENTIAL-PDF-MARKER");
+  });
+});
+
 describe("orderRefsOf", () => {
   it("reads receipt and order numbers, and ignores ordinary words", () => {
     expect(orderRefsOf("Your receipt from Exafunction, Inc. #2302-0566")).toEqual(["2302-0566"]);

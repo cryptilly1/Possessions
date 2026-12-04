@@ -11,6 +11,9 @@ import {
   GmailRateError,
   GmailRefusedError,
   googleConfig,
+  MAX_PDF_BYTES,
+  pdfAttachmentOf,
+  readPdfText,
 } from "@/lib/seance/gmail";
 import { accountIdFor, encodeAccount } from "@/lib/seance/accounts";
 
@@ -76,6 +79,139 @@ describe("exchangeCode", () => {
   });
 });
 
+/** A real, minimal PDF with the given lines of text. */
+function makePdf(lines: string[]): Uint8Array {
+  const stream = `BT /F1 12 Tf 72 720 Td ${lines.map((l, i) => `${i ? "0 -16 Td " : ""}(${l.replace(/[()\\]/g, "")}) Tj`).join(" ")} ET`;
+  const objs = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  objs.forEach((o, i) => {
+    offsets.push(pdf.length);
+    pdf += `${i + 1} 0 obj\n${o}\nendobj\n`;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n `).join("\n")}\ntrailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return new TextEncoder().encode(pdf);
+}
+
+interface InboxItem {
+  id: string;
+  message: Record<string, unknown>;
+  /** The attachment this message carries, if any, and its bytes. */
+  attachment?: { id: string; mimeType?: string; bytes: Uint8Array };
+}
+const withAttachment = (id: string, subject: string, snippet: string, att?: InboxItem["attachment"]): InboxItem => ({
+  id,
+  message: {
+    id,
+    snippet,
+    internalDate: String(Date.UTC(2026, 10, 1)),
+    payload: {
+      headers: [{ name: "From", value: "Acme <billing@acme.com>" }, { name: "Subject", value: subject }],
+      parts: [
+        { mimeType: "text/plain", body: { size: 40 } },
+        ...(att ? [{ mimeType: att.mimeType ?? "application/pdf", filename: "receipt.pdf", body: { attachmentId: att.id, size: att.bytes.length } }] : []),
+      ],
+    },
+  },
+  attachment: att,
+});
+
+/** A fake inbox that serves messages, and attachments when they are asked for. Records every URL. */
+function fakeInbox(items: InboxItem[], opts: { attachmentStatus?: number } = {}) {
+  const calls: string[] = [];
+  const base = "https://gmail.googleapis.com/gmail/v1/users/me/messages";
+  const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    calls.push(url);
+    if (url.startsWith(`${base}?`)) return json({ messages: items.map((i) => ({ id: i.id })) });
+    const att = url.match(/\/messages\/([^/?]+)\/attachments\/([^/?]+)/);
+    if (att) {
+      if (opts.attachmentStatus) return json({ error: { status: "X", errors: [{ reason: opts.attachmentStatus === 429 ? "rateLimitExceeded" : "" }] } }, opts.attachmentStatus);
+      const item = items.find((i) => i.id === att[1]);
+      return json({ data: Buffer.from(item!.attachment!.bytes).toString("base64url"), size: item!.attachment!.bytes.length });
+    }
+    const id = url.slice(`${base}/`.length).split("?")[0];
+    return json(items.find((i) => i.id === id)!.message);
+  });
+  return { fetchImpl: fetchImpl as unknown as typeof fetch, calls };
+}
+
+describe("PDF attachments on bills", () => {
+  it("reads a real PDF's text, and passes it on with the message", async () => {
+    const pdf = makePdf(["Acme receipt", "Basic plan $5.00", "Total $6.50"]);
+    const inbox = fakeInbox([withAttachment("aaaaaa1", "Your Acme receipt", "Thanks for your payment.", { id: "ATT_1", bytes: pdf })]);
+    const [m] = await fetchMailbox("tok", { fetchImpl: inbox.fetchImpl });
+    expect(m.attachmentText).toContain("Total $6.50");
+    expect(inbox.calls.some((u) => u.includes("/messages/aaaaaa1/attachments/ATT_1"))).toBe(true);
+  });
+
+  it("only downloads PDFs: other attachments are never requested", async () => {
+    const inbox = fakeInbox([withAttachment("aaaaaa1", "Your receipt", "Thanks for your payment.", { id: "ATT_IMG", mimeType: "image/png", bytes: new Uint8Array([1, 2]) })]);
+    const [m] = await fetchMailbox("tok", { fetchImpl: inbox.fetchImpl, readPdf: async () => "x" });
+    expect(m.attachmentText).toBeUndefined();
+    expect(inbox.calls.some((u) => u.includes("/attachments/"))).toBe(false);
+  });
+
+  it("a message without an attachment makes no attachment request", async () => {
+    const inbox = fakeInbox([withAttachment("aaaaaa1", "Your receipt", "Thanks for your payment.")]);
+    await fetchMailbox("tok", { fetchImpl: inbox.fetchImpl });
+    expect(inbox.calls.some((u) => u.includes("/attachments/"))).toBe(false);
+  });
+
+  it("a file that is not really a PDF is ignored, and the message is still kept", async () => {
+    const inbox = fakeInbox([withAttachment("aaaaaa1", "Your receipt", "Total $9.00", { id: "ATT_1", bytes: new TextEncoder().encode("hello, not a pdf") })]);
+    const out = await fetchMailbox("tok", { fetchImpl: inbox.fetchImpl, readPdf: async () => "should not be read" });
+    expect(out).toHaveLength(1);
+    expect(out[0].attachmentText).toBeUndefined();
+  });
+
+  it("a PDF that cannot be read keeps its message without text", async () => {
+    const inbox = fakeInbox([withAttachment("aaaaaa1", "Your receipt", "Total $9.00", { id: "ATT_1", bytes: new TextEncoder().encode("%PDF-1.4 broken") })]);
+    const out = await fetchMailbox("tok", { fetchImpl: inbox.fetchImpl, readPdf: async () => { throw new Error("damaged"); } });
+    expect(out).toHaveLength(1);
+    expect(out[0].attachmentText).toBeUndefined();
+  });
+
+  it("a rate-limited attachment costs only that PDF, not the mailbox", async () => {
+    const inbox = fakeInbox([withAttachment("aaaaaa1", "Your receipt", "Total $9.00", { id: "ATT_1", bytes: makePdf(["Total $9.00"]) })], { attachmentStatus: 429 });
+    const out = await fetchMailbox("tok", { fetchImpl: inbox.fetchImpl });
+    expect(out).toHaveLength(1);
+    expect(out[0].attachmentText).toBeUndefined();
+  });
+
+  it("an expired token while fetching an attachment still stops the scan", async () => {
+    const inbox = fakeInbox([withAttachment("aaaaaa1", "Your receipt", "Total $9.00", { id: "ATT_1", bytes: makePdf(["Total $9.00"]) })], { attachmentStatus: 401 });
+    await expect(fetchMailbox("tok", { fetchImpl: inbox.fetchImpl })).rejects.toBeInstanceOf(GmailAuthError);
+  });
+
+  it("downloads at most 25 PDFs per mailbox, however many bills there are", async () => {
+    const items = Array.from({ length: 30 }, (_, i) => withAttachment(`aaaaa${String(i).padStart(2, "0")}`, "Your receipt", "Thanks for your payment.", { id: `ATT${i}`, bytes: makePdf(["Total $1.00"]) }));
+    const inbox = fakeInbox(items);
+    const out = await fetchMailbox("tok", { fetchImpl: inbox.fetchImpl, max: 150, readPdf: async () => "Total $1.00" });
+    expect(out).toHaveLength(30);
+    expect(inbox.calls.filter((u) => u.includes("/attachments/"))).toHaveLength(25);
+  });
+
+  it("finds the PDF in nested parts, and skips ids Gmail should not be steered by", () => {
+    const nested = { mimeType: "multipart/mixed", parts: [{ mimeType: "multipart/alternative", parts: [{ mimeType: "text/plain", body: { size: 3 } }] }, { mimeType: "application/pdf", body: { attachmentId: "ATT_OK_1" } }] };
+    expect(pdfAttachmentOf(nested)).toEqual({ attachmentId: "ATT_OK_1" });
+    expect(pdfAttachmentOf({ mimeType: "application/pdf", body: { attachmentId: "../../etc" } })).toBeNull();
+    expect(pdfAttachmentOf({ mimeType: "application/pdf", body: { attachmentId: "ATT_OK_1", size: MAX_PDF_BYTES + 1 } })).toBeNull();
+    expect(pdfAttachmentOf({ mimeType: "application/pdf", body: { attachmentId: "ATT_OK_1", size: MAX_PDF_BYTES } })).toEqual({ attachmentId: "ATT_OK_1" });
+  });
+
+  it("the PDF reader returns its text, plain and capped", async () => {
+    expect(await readPdfText(makePdf(["Receipt for Acme", "Total $17.99"]))).toContain("Total $17.99");
+  });
+});
+
 describe("fetchProfileEmail", () => {
   const give = (body: unknown, status = 200) => vi.fn(async () => json(body, status)) as unknown as typeof fetch;
   it("returns the mailbox address, lower-cased, from Gmail itself", async () => {
@@ -91,14 +227,16 @@ describe("fetchProfileEmail", () => {
 });
 
 describe("fetchMailbox reads the minimum", () => {
-  it("fetches metadata only, never message bodies, and only bill-shaped mail", async () => {
+  it("asks for headers, snippet and attachment info only, never message text, and only bill-shaped mail", async () => {
     const g = fakeGmail([msg("aaaaaa1", "Hulu <b@hulu.com>", "Receipt", "Total $17.99"), msg("bbbbbb2", "Acme <a@acme.com>", "Invoice", "Due")]);
     const out = await fetchMailbox("tok", { fetchImpl: g.fetchImpl });
     expect(out).toHaveLength(2);
     expect(g.calls[0]).toContain(encodeURIComponent(GMAIL_QUERY));
     for (const url of g.calls.slice(1)) {
-      expect(url).toContain("format=metadata");
-      expect(url).not.toMatch(/format=(full|raw)/);
+      const fields = decodeURIComponent(new URL(url).searchParams.get("fields") ?? "");
+      expect(url).toContain("format=full");
+      expect(fields).toContain("attachmentId");
+      expect(fields).not.toMatch(/\bdata\b/); // message text and attachment bytes are not asked for
     }
     // Every request stays inside Gmail.
     expect(g.calls.every((u) => u.startsWith("https://gmail.googleapis.com/"))).toBe(true);

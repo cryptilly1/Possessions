@@ -22,3 +22,4 @@
 - [x] 19. Scanned finds are saved with the House (derived facts only), with a clear button _R2.3_
 - [x] 20. Up to 3 connected mailboxes, scanned together, disconnected one by one _R2.5_
 - [x] 21. Evidence files open from the drawer, the Evidence page and the evidence room, with a visible reason when a file is missing
+- [x] 22. Attached PDF receipts are read for amount, cycle and receipt number, on our server, never stored or shown _R2.1 to R2.3, R2.6_

@@ -1,14 +1,25 @@
+import { extractText, getDocumentProxy } from "unpdf";
 import type { MailMessage } from "./classify";
 import { tidy } from "./classify";
 
 /**
- * Gmail access for the Séance. Read-only, metadata only, and the token is never stored.
+ * Gmail access for the Séance. Read-only, and the token is never stored.
  *
  *  - scope: gmail.readonly (it cannot send, delete or modify anything)
- *  - we ask Gmail for sender, subject, date and its own short snippet. We never request message bodies.
+ *  - we ask Gmail for sender, subject, date, its own short snippet, and which attachments exist. We never ask for
+ *    message text: the request itself leaves out every body field.
+ *  - a PDF attached to a bill is read on our server, for its text only (amounts, dates, receipt numbers). That text
+ *    is used in memory during the scan and then dropped. Other attachments are never downloaded.
  *  - the access token lives in an httpOnly cookie for under an hour. There is no refresh token and no database row.
  */
 export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
+
+/** Receipts are small. Anything bigger is not read. */
+export const MAX_PDF_BYTES = 5 * 1024 * 1024;
+/** Per mailbox, per scan. Keeps a scan inside its time limit. */
+const MAX_PDFS_PER_MAILBOX = 25;
+/** The part of a PDF that is kept for matching. Receipts put their totals near the top. */
+const PDF_TEXT_CHARS = 4000;
 
 /** Messages likely to be bills. A search narrows what we touch, so a mailbox is never swept wholesale. */
 export const GMAIL_QUERY =
@@ -96,11 +107,47 @@ interface GmailHeader {
   name: string;
   value: string;
 }
+interface GmailPart {
+  mimeType?: string;
+  filename?: string;
+  body?: { attachmentId?: string; size?: number; data?: string };
+  parts?: GmailPart[];
+}
 interface GmailMessageMeta {
   id: string;
   snippet?: string;
   internalDate?: string;
-  payload?: { headers?: GmailHeader[] };
+  payload?: GmailPart & { headers?: GmailHeader[] };
+}
+
+/**
+ * What Gmail is asked to return. `body.data` is not in this list, so message text and attachment bytes never come
+ * back with the message. The attachment is fetched separately, and only when it is a PDF.
+ */
+const PART_FIELDS = "mimeType,filename,body(attachmentId,size)";
+const MESSAGE_FIELDS = `snippet,internalDate,payload(headers,${PART_FIELDS},parts(${PART_FIELDS},parts(${PART_FIELDS},parts(${PART_FIELDS}))))`;
+
+/** Reads a PDF's text. Injected in tests; the real one is local and sends nothing anywhere. */
+export type PdfReader = (bytes: Uint8Array) => Promise<string>;
+
+export async function readPdfText(bytes: Uint8Array): Promise<string> {
+  const pdf = await getDocumentProxy(bytes);
+  const { text } = await extractText(pdf, { mergePages: true });
+  return text.replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, PDF_TEXT_CHARS);
+}
+
+/** The first PDF attachment a message carries, if it is a small enough one with an id Gmail can serve. */
+export function pdfAttachmentOf(part: GmailPart | undefined, depth = 0): { attachmentId: string } | null {
+  if (!part || depth > 6) return null;
+  const id = part.body?.attachmentId;
+  if (part.mimeType?.toLowerCase() === "application/pdf" && id && /^[A-Za-z0-9_-]{4,300}$/.test(id) && (part.body?.size ?? 0) <= MAX_PDF_BYTES) {
+    return { attachmentId: id };
+  }
+  for (const child of part.parts ?? []) {
+    const found = pdfAttachmentOf(child, depth + 1);
+    if (found) return found;
+  }
+  return null;
 }
 
 const header = (m: GmailMessageMeta, name: string) => m.payload?.headers?.find((h) => h.name.toLowerCase() === name.toLowerCase())?.value ?? "";
@@ -126,32 +173,64 @@ async function gmailGet<T>(url: string, token: string, fetchImpl: Fetch): Promis
   return (await res.json()) as T;
 }
 
-/** Fetch up to `max` likely-bill messages as metadata only. */
-export async function fetchMailbox(token: string, opts: { max?: number; fetchImpl?: Fetch } = {}): Promise<MailMessage[]> {
+/**
+ * One PDF's text, or undefined when there is nothing usable. Google's auth and refusal errors still stop the scan,
+ * because the whole mailbox is affected. A rate limit or an unreadable file only costs that one PDF.
+ */
+async function attachmentText(token: string, base: string, messageId: string, attachmentId: string, fetchImpl: Fetch, readPdf: PdfReader): Promise<string | undefined> {
+  let data: string | undefined;
+  try {
+    data = (await gmailGet<{ data?: string }>(`${base}/${messageId}/attachments/${attachmentId}`, token, fetchImpl)).data;
+  } catch (e) {
+    if (e instanceof GmailAuthError || e instanceof GmailRefusedError) throw e;
+    return undefined;
+  }
+  if (!data) return undefined;
+  try {
+    const bytes = Buffer.from(data, "base64url");
+    if (bytes.length > MAX_PDF_BYTES || bytes.subarray(0, 5).toString("latin1") !== "%PDF-") return undefined;
+    return tidy(await readPdf(new Uint8Array(bytes)), PDF_TEXT_CHARS) || undefined;
+  } catch {
+    return undefined; // a damaged or scanned-only PDF: nothing to read, and nothing is shown about it
+  }
+}
+
+/** Fetch up to `max` likely-bill messages: headers, snippet, and the text of up to 25 attached PDFs. */
+export async function fetchMailbox(token: string, opts: { max?: number; fetchImpl?: Fetch; readPdf?: PdfReader } = {}): Promise<MailMessage[]> {
   const max = Math.max(1, Math.min(opts.max ?? 80, 150));
   const fetchImpl = opts.fetchImpl ?? fetch;
+  const readPdf = opts.readPdf ?? readPdfText;
   const base = "https://gmail.googleapis.com/gmail/v1/users/me/messages";
 
   const list = await gmailGet<{ messages?: { id: string }[] }>(`${base}?q=${encodeURIComponent(GMAIL_QUERY)}&maxResults=${max}`, token, fetchImpl);
   const ids = (list.messages ?? []).map((m) => m.id).filter((id) => /^[A-Za-z0-9_-]{6,40}$/.test(id));
 
   const out: MailMessage[] = [];
+  let pdfBudget = MAX_PDFS_PER_MAILBOX;
   for (let i = 0; i < ids.length; i += 10) {
     const batch = await Promise.all(
-      ids.slice(i, i + 10).map((id) =>
-        gmailGet<GmailMessageMeta>(`${base}/${id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`, token, fetchImpl),
-      ),
+      ids.slice(i, i + 10).map((id) => gmailGet<GmailMessageMeta>(`${base}/${id}?format=full&fields=${encodeURIComponent(MESSAGE_FIELDS)}`, token, fetchImpl)),
     );
-    for (const m of batch) {
+    const texts = await Promise.all(
+      batch.map((m) => {
+        const pdf = pdfAttachmentOf(m.payload);
+        if (!pdf || pdfBudget <= 0) return undefined;
+        pdfBudget -= 1;
+        return attachmentText(token, base, m.id, pdf.attachmentId, fetchImpl, readPdf);
+      }),
+    );
+    batch.forEach((m, j) => {
       const ms = Number(m.internalDate);
+      const attachmentTextValue = texts[j];
       out.push({
         id: m.id,
         from: tidy(header(m, "From"), 200),
         subject: tidy(header(m, "Subject"), 300),
         snippet: tidy(m.snippet ?? "", 300),
         date: Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : new Date(header(m, "Date") || Date.now()).toISOString(),
+        ...(attachmentTextValue ? { attachmentText: attachmentTextValue } : {}),
       });
-    }
+    });
   }
   return out;
 }

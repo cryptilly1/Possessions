@@ -20,6 +20,12 @@ export interface MailMessage {
   date: string;
   /** Which connected mailbox this came from, when more than one is connected. */
   mailbox?: string;
+  /**
+   * The text of a PDF attached to the message, when there is one. Read on our server, used for amounts, cycles and
+   * receipt numbers only, and never stored or shown. It cannot set a signal or a cancellation, so a PDF cannot
+   * hide a subscription or invent one on its own.
+   */
+  attachmentText?: string;
 }
 
 export type Signal = "receipt" | "renewal" | "trial" | "price_change";
@@ -159,8 +165,17 @@ function tag(m: MailMessage): Tagged | null {
   return { m, vendor: forwardedVendor(m.subject) ?? vendorOf(m.from), domain: senderDomain(m.from), signals, cancelled, oneOff };
 }
 
-const textOf = (t: Tagged) => `${t.m.subject} ${t.m.snippet}`;
-const amountOf = (t: Tagged) => parseAmount(textOf(t));
+/** Everything a message says about its money, cycle and numbers: subject, preview and any attached PDF. */
+const textOf = (t: Tagged) => `${t.m.subject} ${t.m.snippet} ${t.m.attachmentText ?? ""}`;
+
+/** The amount on a "Total" line. Receipts list items first, so the first price in a PDF is often not the total. */
+const TOTAL_LINE = /\btotal(?:\s+(?:due|paid|charged|amount))?\b[^\n$€£₦₹]{0,25}?((?:US\$|\$|€|£|₦|₹)\s?(?:\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?))(?!\d)(?![,.]\d)/i;
+
+/** Amount for matching. A PDF's total line wins; otherwise the first price in the subject and preview. */
+const amountOf = (t: Tagged) => {
+  const total = t.m.attachmentText?.match(TOTAL_LINE);
+  return (total && parseAmount(total[1])) || parseAmount(`${t.m.subject} ${t.m.snippet}`);
+};
 type Amount = NonNullable<ReturnType<typeof parseAmount>>;
 
 /**
