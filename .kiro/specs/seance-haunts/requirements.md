@@ -7,7 +7,7 @@ Three ways to find subscriptions you forgot, all ending in one review inbox. Non
 ### R1. Haunts are proposals
 1. THE SYSTEM SHALL put every detection (mailbox, statement, extension) in the Haunts inbox, never directly in the House.
 2. WHEN the user welcomes a haunt, THE SYSTEM SHALL open a pre-filled form and save only on confirmation.
-3. THE SYSTEM SHALL NOT offer a find that is already a live possession or already waiting as a haunt. One company MAY have several plans: a find counts as already held only when the price and cycle match, or its order number or receipt date matches a record already kept, or it is a price-change notice. A find at a different price SHALL be offered, with a note of what the House already holds.
+3. THE SYSTEM SHALL NOT offer a find that is already waiting as a haunt. A find that matches a plan the House already holds (same price and cycle, a receipt number or date on file, or a price-change notice) SHALL NOT be offered for selection, but the user MAY open its details and add it anyway as a separate plan, which then goes to Haunts for judgment like any other. One company MAY have several plans. A find at a different price SHALL be offered, with a note of what the House already holds. A find with no price in the mail SHALL NOT be treated as held: it SHALL be offered with a note that it may already be in the House.
 
 ### R2. The Séance (mailbox)
 1. THE SYSTEM SHALL request read-only Gmail access, fetch only sender, subject, date and Gmail's short snippet for mail that looks like a bill, and never fetch message text. For such mail that carries a PDF, THE SYSTEM SHALL read that PDF's text (no other attachment, no image, and no body) for up to 25 PDFs of 5 MB or less per mailbox per scan.

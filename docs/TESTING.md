@@ -334,7 +334,7 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
 - [ ] The lanterns sit straight on the drawer with no border or separate panel.
 - [ ] Without the extension, "The way out" says to install it if you want the Exorcist to cancel for you.
 - [ ] Check Toshiba: the Overview shows the hex with its hazard and remedy.
-- [ ] **Evidence tab → Add evidence**: pick one or more photos or PDFs. The toast "Evidence filed" appears and each one is listed with its file name, and on the Evidence page linked to this item. If the House holds documents not linked to anything, **Or link one already in the House…** files one here. **Open** opens the file (in local mode through a short-lived signed link).
+- [ ] **Evidence tab → Add evidence**: pick one or more photos or PDFs. The toast "Evidence filed" appears and each one is listed with its file name, and on the Evidence page linked to this item. If the House holds documents not linked to anything, **Or link one already in the House…** files one here. **Open** shows the file in a window inside the app: a PDF or photo is displayed, text is shown as plain text, anything else offers only a download. **Download** saves it, and PDFs and photos also have **Open in a new tab**. In the demo, files are kept in this browser and are still there after a reload. A record with no file says **No file kept**.
 
 ### 4.3 Quick Summon (header button)
 

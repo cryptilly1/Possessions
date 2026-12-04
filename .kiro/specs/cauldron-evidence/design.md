@@ -38,7 +38,7 @@ stateDiagram-v2
 `lib/evidence/csv.ts` parses quoted fields and delimiters, reads US and EU number formats, reads dates unambiguously where it can, and groups charges by a normalised merchant. A subscription needs at least two charges at a regular interval with amounts within 25 percent. The whole analysis runs in the browser.
 
 ## Storage
-Demo: a browser URL that lives for the session. Local: the private `evidence` bucket under `{houseId}/`, protected by RLS, opened through short-lived signed URLs.
+Demo: the file is kept in the browser's own database (IndexedDB) and survives a reload; it never leaves the browser. Local: the private `evidence` bucket under `{houseId}/`, protected by RLS, read with the signed-in user's own session. Either way the file is read in the page and shown in an in-app viewer (`components/evidence/evidence-viewer.tsx`): PDFs and safe images are displayed, text is shown as plain text, other types are download only, and only PDFs and safe images can be opened in a new tab, so a file can never run scripts at the app's address.
 
 ## Test strategy
 Unit: machine transitions, gems, normalisation, CSV, the route (mock reader, validation, limits). Playwright: the whole ritual including gems, form, error, retry, skip, picker, reduced motion, plan gating, statement import and haunts. The live vision model was verified by hand with real receipt images.

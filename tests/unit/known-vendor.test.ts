@@ -48,13 +48,26 @@ describe("ownedPlan: one company can hold several plans", () => {
 
   it("a clearly different price, or a different cycle, is another plan, and says what is held", () => {
     const other = ownedPlan(s, { ...netflix, amountMinor: 2599 });
-    expect(other.state).toBe("other_plan");
-    expect(other.held).toEqual([{ name: "Netflix", amountMinor: 1299, currency: "USD", cycle: "monthly" }]);
+    expect(other).toEqual({ state: "other_plan", held: [{ name: "Netflix", amountMinor: 1299, currency: "USD", cycle: "monthly" }] });
     expect(ownedPlan(s, { ...netflix, amountMinor: 1299, cycle: "yearly" }).state).toBe("other_plan");
   });
 
-  it("with no price in the mail, plans cannot be told apart, so it counts as the one held", () => {
-    expect(ownedPlan(s, { vendor: "Netflix" }).state).toBe("same");
+  it("with no price in the mail, plans cannot be told apart: it is possible, not held", () => {
+    const r = ownedPlan(s, { vendor: "Netflix" });
+    expect(r.state).toBe("possible");
+    expect(r).toMatchObject({ held: [{ name: "Netflix", amountMinor: 1299, cycle: "monthly" }] });
+  });
+
+  it("says which record made it the same plan", () => {
+    expect(ownedPlan(s, { ...netflix, amountMinor: 1299 })).toEqual({ state: "same", by: "the same price and cycle" });
+    const h = withEvidence({ title: "Netflix receipt #INV-77 2026" });
+    expect(ownedPlan(h, { ...netflix, amountMinor: 2599, orderRefs: ["INV-77"] })).toEqual({ state: "same", by: "a receipt number on file" });
+    expect(ownedPlan(s, { ...netflix, amountMinor: 1299, signals: ["price_change"] })).toEqual({ state: "same", by: "a price-change notice" });
+  });
+
+  it("a receipt number or date that matches makes a priceless find the same plan", () => {
+    const h = withEvidence({ title: "Netflix receipt #INV-77 2026" });
+    expect(ownedPlan(h, { vendor: "Netflix", orderRefs: ["INV-77"] }).state).toBe("same");
   });
 
   it("a price change is news about the plan already held", () => {

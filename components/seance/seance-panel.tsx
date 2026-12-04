@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ownedPlan, queuedPlan, type HeldPlan, type PlanProbe } from "@/lib/domain/known-vendor";
+import { ownedPlan, queuedPlan, type PlanProbe } from "@/lib/domain/known-vendor";
 import type { SeanceFind } from "@/lib/domain/types";
 import { formatDate, formatMoney, usage } from "@/lib/engine";
 import { isJudgeMode } from "@/lib/mode";
@@ -16,6 +16,7 @@ import { useHouse } from "@/lib/repo/house-provider";
 import { classifyMailbox, type SeanceCandidate } from "@/lib/seance/classify";
 import { mockMailbox } from "@/lib/seance/mock-mailbox";
 import { cn } from "@/lib/utils";
+import { FindDrawer, type Standing } from "./find-drawer";
 
 const ERRORS: Record<string, string> = {
   not_configured: "Gmail is not set up on this server yet. Add the Google client ID, secret and redirect URI to .env.local.",
@@ -56,9 +57,6 @@ interface View {
   savedAt?: string;
 }
 
-/** Where a find stands against what the House already holds. */
-type Standing = { kind: "free" } | { kind: "owned" } | { kind: "queued" } | { kind: "other"; held: HeldPlan[] };
-
 /** What is saved with the House: the facts found, never the email subject. */
 const toFind = (c: SeanceCandidate): SeanceFind => {
   const { subject, ...rest } = c;
@@ -75,6 +73,9 @@ export function SeancePanel() {
   const router = useRouter();
   const [live, setLive] = React.useState<View | null>(null);
   const [off, setOff] = React.useState<{ id: string; keys: Set<string> }>({ id: "", keys: NO_KEYS });
+  // Plans the user chose to add although the House already holds them. Per saved or live result, like `off`.
+  const [extra, setExtra] = React.useState<{ id: string; keys: Set<string> }>({ id: "", keys: NO_KEYS });
+  const [detailKey, setDetailKey] = React.useState<string | null>(null);
   const [accounts, setAccounts] = React.useState<Mailbox[]>([]);
   const [maxMailboxes, setMaxMailboxes] = React.useState(3);
   const [busy, setBusy] = React.useState(false);
@@ -98,16 +99,34 @@ export function SeancePanel() {
   const standing = (c: SeanceCandidate): Standing => {
     const probe: PlanProbe = { vendor: c.vendor, amountMinor: c.amountMinor, currency: c.currency, cycle: c.cycle, signals: c.signals, orderRefs: c.orderRefs, dates: c.dates };
     const owned = ownedPlan(snapshot, probe);
-    if (owned.state === "same") return { kind: "owned" };
+    if (owned.state === "same") return { kind: "owned", by: owned.by };
     if (queuedPlan(snapshot, probe)) return { kind: "queued" };
-    if (owned.state === "other_plan") return { kind: "other", held: owned.held ?? [] };
+    if (owned.state === "other_plan") return { kind: "other", held: owned.held };
+    if (owned.state === "possible") return { kind: "possible", held: owned.held };
     return { kind: "free" };
   };
-  const offered = (c: SeanceCandidate) => {
+  const forcedKeys = extra.id === viewId ? extra.keys : NO_KEYS;
+  // A plan the House holds is locked, unless the user chose to add it anyway. A plan already waiting in Haunts stays locked.
+  const locked = (c: SeanceCandidate) => {
     const k = standing(c).kind;
-    return k === "free" || k === "other";
+    return k === "queued" || (k === "owned" && !forcedKeys.has(c.key));
   };
+  const offered = (c: SeanceCandidate) => !locked(c);
   const chosen = (view?.finds ?? []).filter((c) => offered(c) && !unpicked.has(c.key));
+
+  const setPicked = (c: SeanceCandidate, on: boolean) => {
+    const keys = new Set(unpicked);
+    if (on) keys.delete(c.key);
+    else keys.add(c.key);
+    setOff({ id: viewId, keys });
+  };
+  const addAnyway = (c: SeanceCandidate) => {
+    const keys = new Set(forcedKeys);
+    keys.add(c.key);
+    setExtra({ id: viewId, keys });
+    setPicked(c, true);
+  };
+  const detail = view?.finds.find((c) => c.key === detailKey) ?? null;
 
   const loadAccounts = React.useCallback(async (): Promise<Mailbox[]> => {
     if (isJudgeMode) return [];
@@ -329,7 +348,8 @@ export function SeancePanel() {
               <ul className="divide-y divide-border rounded-lg border border-border bg-card" data-testid="seance-candidates">
                 {view.finds.map((c, i) => {
                   const st = standing(c);
-                  const known = st.kind === "owned" ? "already in the House" : st.kind === "queued" ? "already waiting as a haunt" : null;
+                  const known =
+                    st.kind === "owned" ? (forcedKeys.has(c.key) ? "added anyway" : "already in the House") : st.kind === "queued" ? "already waiting as a haunt" : st.kind === "possible" ? "maybe already in the House" : null;
                   const held = st.kind === "other" ? st.held[0] : undefined;
                   return (
                     <li key={c.key} className="flex items-start gap-3 px-3 py-3 text-sm" data-testid={`candidate-${c.vendor}`}>
@@ -338,13 +358,8 @@ export function SeancePanel() {
                         id={`seance-${i}`}
                         className="mt-1 size-4 accent-[var(--blood)]"
                         checked={offered(c) && !unpicked.has(c.key)}
-                        disabled={!!known}
-                        onChange={(e) => {
-                          const keys = new Set(unpicked);
-                          if (e.target.checked) keys.delete(c.key);
-                          else keys.add(c.key);
-                          setOff({ id: viewId, keys });
-                        }}
+                        disabled={locked(c)}
+                        onChange={(e) => setPicked(c, e.target.checked)}
                       />
                       <label htmlFor={`seance-${i}`} className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-2">
@@ -353,6 +368,7 @@ export function SeancePanel() {
                             {c.confidence} confidence
                           </Badge>
                           {known && <span className="text-xs text-muted-foreground">· {known}</span>}
+                          {st.kind === "possible" && <span className="text-xs text-muted-foreground">· no price in the mail to tell plans apart</span>}
                           {held && (
                             <span className="text-xs text-muted-foreground">
                               · another plan: the House already holds {held.name} at {formatMoney(held.amountMinor, held.currency)} {held.cycle}
@@ -371,6 +387,9 @@ export function SeancePanel() {
                         {c.amountMinor ? formatMoney(c.amountMinor, c.currency ?? currency) : "Unknown"}
                         {c.cycle && <span className="block text-xs text-muted-foreground">{c.cycle}</span>}
                       </span>
+                      <Button variant="ghost" size="sm" className="shrink-0" onClick={() => setDetailKey(c.key)} aria-label={`Details for ${c.vendor}`} data-testid={`details-${c.vendor}`}>
+                        Details
+                      </Button>
                     </li>
                   );
                 })}
@@ -389,6 +408,18 @@ export function SeancePanel() {
                 </Button>
               </div>
             </>
+          )}
+          {detail && (
+            <FindDrawer
+              find={detail}
+              standing={standing(detail)}
+              included={offered(detail) && !unpicked.has(detail.key)}
+              forced={forcedKeys.has(detail.key)}
+              currency={currency}
+              onInclude={(on) => setPicked(detail, on)}
+              onAddAnyway={() => addAnyway(detail)}
+              onClose={() => setDetailKey(null)}
+            />
           )}
         </section>
       )}

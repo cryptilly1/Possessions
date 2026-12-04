@@ -41,23 +41,32 @@ export interface HeldPlan {
   cycle: BillingCycle;
 }
 
+/** Why a find matches a plan the House holds, in plain words for the review screen. */
+export type OwnedBy = "a price-change notice" | "a receipt number on file" | "a receipt date on file" | "the same price and cycle";
+
 /**
  * Is this plan already in the House? One company can hold several plans (a personal plan and a family plan), so
  * the vendor name alone is not enough.
- *  - "same": a receipt or order number on file matches, or a receipt date matches a record with a compatible price,
- *    or the price and cycle match a feeder, or the mail gives no price to tell plans apart.
- *  - "other_plan": the company is in the House but at a different price. `held` says what the House already has.
+ *  - "same": a price-change notice; a receipt or order number on file; a receipt date on file with a compatible
+ *    price; or the same price and cycle as a feeder. `by` says which.
+ *  - "possible": the company is in the House, but the mail gives no price, so the plan cannot be told apart.
+ *    `held` says what the House has. The user decides; it is not treated as held.
+ *  - "other_plan": the company is in the House at a different price. `held` says what the House already has.
  *  - "none": the company is not in the House.
+ * A ward, licence or document from the same company is always "same": it is not a subscription plan.
  */
-export function ownedPlan(
-  s: Pick<HouseSnapshot, "possessions" | "evidence">,
-  probe: PlanProbe,
-): { state: "same" | "other_plan" | "none"; held?: HeldPlan[] } {
+export type Ownership =
+  | { state: "none" }
+  | { state: "same"; by: OwnedBy | "the same company's record" }
+  | { state: "possible"; held: HeldPlan[] }
+  | { state: "other_plan"; held: HeldPlan[] };
+
+export function ownedPlan(s: Pick<HouseSnapshot, "possessions" | "evidence">, probe: PlanProbe): Ownership {
   const v = norm(probe.vendor);
   const owners = v ? s.possessions.filter((p) => matchesVendor(p, v)) : [];
   if (!owners.length) return { state: "none" };
   // A price change is news about the plan the House already holds.
-  if (probe.signals?.includes("price_change")) return { state: "same" };
+  if (probe.signals?.includes("price_change")) return { state: "same", by: "a price-change notice" };
 
   const ids = new Set(owners.map((p) => p.id));
   const evidence = s.evidence.filter((e) => (e.possessionId && ids.has(e.possessionId)) || owners.some((p) => p.evidenceIds.includes(e.id)));
@@ -66,7 +75,7 @@ export function ownedPlan(
   const refs = (probe.orderRefs ?? []).map(compact).filter(Boolean);
   if (refs.length) {
     const haystack = [...owners.flatMap((p) => [p.name, p.notes ?? ""]), ...evidence.flatMap((e) => [e.title, e.fileName, e.note ?? ""])].map(compact).join(" ");
-    if (refs.some((r) => haystack.includes(r))) return { state: "same" };
+    if (refs.some((r) => haystack.includes(r))) return { state: "same", by: "a receipt number on file" };
   }
 
   // 2. The same date as a receipt or a start date on file, unless that record clearly has another price.
@@ -77,16 +86,21 @@ export function ownedPlan(
       ...owners.map((p) => (p.kind === "feeder" ? { date: day(p.startedAt), amountMinor: p.amountMinor } : { date: "" })),
     ];
     const compatible = (k: { amountMinor?: number }) => probe.amountMinor === undefined || k.amountMinor === undefined || close(k.amountMinor, probe.amountMinor);
-    if (known.some((k) => k.date && dates.has(k.date) && compatible(k))) return { state: "same" };
+    if (known.some((k) => k.date && dates.has(k.date) && compatible(k))) return { state: "same", by: "a receipt date on file" };
   }
 
-  // 3. Price and cycle. Without a price in the mail, plans cannot be told apart, so it counts as the one held.
-  if (probe.amountMinor === undefined) return { state: "same" };
+  // Only subscriptions can be told apart by price. A ward or document from the same company is simply that company.
   const feeders = owners.filter((p): p is Extract<Possession, { kind: "feeder" }> => p.kind === "feeder");
-  if (feeders.length < owners.length) return { state: "same" }; // a ward, license or document from the same company
-  const match = feeders.some((f) => (!probe.currency || f.currency === probe.currency) && close(f.amountMinor, probe.amountMinor!) && (!probe.cycle || probe.cycle === f.cycle));
-  if (match) return { state: "same" };
-  return { state: "other_plan", held: feeders.map((f) => ({ name: f.name, amountMinor: f.amountMinor, currency: f.currency, cycle: f.cycle })) };
+  if (feeders.length < owners.length) return { state: "same", by: "the same company's record" };
+  const held: HeldPlan[] = feeders.map((f) => ({ name: f.name, amountMinor: f.amountMinor, currency: f.currency, cycle: f.cycle }));
+
+  // 3. No price in the mail: it cannot be told apart from the plan held, so it is shown as possible, not as held.
+  if (probe.amountMinor === undefined) return { state: "possible", held };
+
+  // 4. Price and cycle.
+  const match = feeders.find((f) => (!probe.currency || f.currency === probe.currency) && close(f.amountMinor, probe.amountMinor!) && (!probe.cycle || probe.cycle === f.cycle));
+  if (match) return { state: "same", by: "the same price and cycle" };
+  return { state: "other_plan", held };
 }
 
 /** Is a haunt for this exact plan already waiting? A different price from the same company is another plan. */

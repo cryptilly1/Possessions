@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { evidenceUrl, removeEvidenceFiles, storeEvidenceFile } from "@/lib/evidence/storage";
+import { evidenceBlob, removeEvidenceFiles, storeEvidenceFile } from "@/lib/evidence/storage";
 
 /** A tiny in-memory stand-in for IndexedDB: just the calls the file store makes. */
 function fakeIndexedDb() {
@@ -44,31 +44,31 @@ afterEach(() => {
 });
 
 describe("demo evidence files survive a reload", () => {
-  it("keeps the file in the browser and gives a fresh link for it every time", async () => {
+  it("keeps the file in the browser and gives the same file back", async () => {
     const idb = fakeIndexedDb();
     vi.stubGlobal("indexedDB", idb.indexedDB);
-    const made: string[] = [];
-    vi.spyOn(URL, "createObjectURL").mockImplementation(() => (made.push(`blob:fresh-${made.length}`), made[made.length - 1]));
+    const file = new File(["hello"], "Receipt 1.pdf", { type: "application/pdf" });
 
-    const ref = await storeEvidenceFile(new File(["hello"], "Receipt 1.pdf", { type: "application/pdf" }), "house");
+    const ref = await storeEvidenceFile(file, "house");
     expect(ref).toMatch(/^idb:/);
     expect(ref).not.toContain(" "); // the name is made safe
     expect(idb.data.size).toBe(1);
 
-    expect(await evidenceUrl(ref)).toBe("blob:fresh-0");
-    expect(await evidenceUrl(ref)).toBe("blob:fresh-0"); // the same link is reused, not leaked again
+    expect(await evidenceBlob(ref)).toBe(file);
   });
 
   it("says the file is gone when it is no longer in the browser", async () => {
     vi.stubGlobal("indexedDB", fakeIndexedDb().indexedDB);
-    expect(await evidenceUrl("idb:never-stored")).toBeUndefined();
+    expect(await evidenceBlob("idb:never-stored")).toBeUndefined();
   });
 
   it("does not offer an old blob link that died with its page", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))));
-    expect(await evidenceUrl("blob:http://localhost/dead")).toBeUndefined();
+    expect(await evidenceBlob("blob:http://localhost/dead")).toBeUndefined();
     vi.stubGlobal("fetch", vi.fn(async () => new Response("ok")));
-    expect(await evidenceUrl("blob:http://localhost/alive")).toBe("blob:http://localhost/alive");
+    expect(await (await evidenceBlob("blob:http://localhost/alive"))?.text()).toBe("ok");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("no", { status: 404 })));
+    expect(await evidenceBlob("blob:http://localhost/missing")).toBeUndefined();
   });
 
   it("falls back to a link for this visit when the browser will not keep files", async () => {
@@ -87,6 +87,6 @@ describe("demo evidence files survive a reload", () => {
   });
 
   it("has nothing to open for a record with no file", async () => {
-    expect(await evidenceUrl(undefined)).toBeUndefined();
+    expect(await evidenceBlob(undefined)).toBeUndefined();
   });
 });

@@ -34,9 +34,6 @@ async function idbRun<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore) => 
   }
 }
 
-/** One live link per stored file for this page, so reopening never leaks another. */
-const liveLinks = new Map<string, string>();
-
 /**
  * Keep the original file. Judge mode has no server, so the file is kept in the browser's own storage (it survives
  * a reload, and never leaves this browser). Local mode stores it in the private `evidence` bucket under
@@ -75,36 +72,31 @@ function uploadFailed(reason: string) {
   });
 }
 
-/** A link the browser can open, or undefined when the file is gone. Stored paths become short-lived signed URLs. */
-export async function evidenceUrl(url: string | undefined): Promise<string | undefined> {
+/**
+ * The stored file itself, or undefined when it is gone. Read here, in the page, so the viewer can show it in the app
+ * and offer a download. Nothing is opened from a script and no link has to outlive the page.
+ */
+export async function evidenceBlob(url: string | undefined): Promise<Blob | undefined> {
   if (!url) return undefined;
   if (url.startsWith(IDB_PREFIX)) {
-    const key = url.slice(IDB_PREFIX.length);
-    const known = liveLinks.get(key);
-    if (known) return known;
     try {
-      const blob = await idbRun<Blob | undefined>("readonly", (s) => s.get(key));
-      if (!blob) return undefined;
-      const link = URL.createObjectURL(blob);
-      liveLinks.set(key, link);
-      return link;
+      return await idbRun<Blob | undefined>("readonly", (s) => s.get(url.slice(IDB_PREFIX.length)));
     } catch {
       return undefined;
     }
   }
-  if (url.startsWith("blob:")) {
-    // Records from before files were kept: the link died when the page that made it closed. Say so, do not offer it.
+  // Records from before files were kept, or a link to a file elsewhere. A blob link dies with the page that made it.
+  if (url.startsWith("blob:") || url.startsWith("http")) {
     try {
-      await fetch(url);
-      return url;
+      const res = await fetch(url);
+      return res.ok ? await res.blob() : undefined;
     } catch {
       return undefined;
     }
   }
-  if (url.startsWith("http")) return url;
   try {
-    const { data } = await getSupabaseBrowser().storage.from("evidence").createSignedUrl(url, 3600);
-    return data?.signedUrl;
+    const { data } = await getSupabaseBrowser().storage.from("evidence").download(url);
+    return data ?? undefined;
   } catch {
     return undefined;
   }
@@ -115,12 +107,8 @@ export async function removeEvidenceFiles(urls: (string | undefined)[]): Promise
   const mine = urls.filter((u): u is string => !!u);
   const local = mine.filter((u) => u.startsWith(IDB_PREFIX));
   for (const u of local) {
-    const key = u.slice(IDB_PREFIX.length);
-    const link = liveLinks.get(key);
-    if (link) URL.revokeObjectURL(link);
-    liveLinks.delete(key);
     try {
-      await idbRun("readwrite", (s) => s.delete(key));
+      await idbRun("readwrite", (s) => s.delete(u.slice(IDB_PREFIX.length)));
     } catch {
       // see above
     }

@@ -5,7 +5,7 @@ import { FileText, Link2, Loader2, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Evidence, HouseSnapshot, Possession } from "@/lib/domain/types";
 import { formatDate } from "@/lib/engine";
-import { OpenEvidence, useEvidenceLinks } from "@/components/evidence/open-evidence";
+import { OpenEvidence } from "@/components/evidence/open-evidence";
 import { storeEvidenceFile } from "@/lib/evidence/storage";
 import { useHouse } from "@/lib/repo/house-provider";
 
@@ -52,8 +52,6 @@ export function DrawerEvidence({ p, snapshot, evidence }: { p: Possession; snaps
     const r = await apply({ type: "evidence.link", evidenceId, possessionId: p.id });
     if (r.ok) toast.success("Evidence linked", { description: `Kept with ${p.name}.` });
   };
-
-  const links = useEvidenceLinks(evidence);
 
   return (
     <div className="space-y-3" data-testid="drawer-evidence">
@@ -107,7 +105,7 @@ export function DrawerEvidence({ p, snapshot, evidence }: { p: Possession; snaps
                   {e.fileName} · {formatDate(e.uploadedAt)}
                 </p>
               </div>
-              <OpenEvidence evidence={e} link={links[e.id]} />
+              <OpenEvidence evidence={e} />
             </li>
           ))}
         </ul>

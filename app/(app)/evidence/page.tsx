@@ -4,7 +4,7 @@ import Link from "next/link";
 import * as React from "react";
 import { FileText, Link2, ScrollText, Trash2 } from "lucide-react";
 import { GemIcon } from "@/components/cauldron/gem";
-import { OpenEvidence, useEvidenceLinks } from "@/components/evidence/open-evidence";
+import { OpenEvidence } from "@/components/evidence/open-evidence";
 import { StatementImport } from "@/components/evidence/statement-import";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -24,8 +24,6 @@ export default function EvidencePage() {
   const [toDelete, setToDelete] = React.useState<Evidence | null>(null);
   const sorted = [...snapshot.evidence].sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
   const loose = sorted.filter((e) => !e.possessionId).length;
-
-  const links = useEvidenceLinks(sorted);
 
   return (
     <>
@@ -77,7 +75,7 @@ export default function EvidencePage() {
                         </p>
                       </div>
                       <div className="flex gap-1">
-                        <OpenEvidence evidence={e} link={links[e.id]} variant="button" />
+                        <OpenEvidence evidence={e} variant="button" />
                         <Button size="icon-sm" variant="ghost" aria-label={`Delete ${e.title}`} onClick={() => setToDelete(e)}>
                           <Trash2 />
                         </Button>
