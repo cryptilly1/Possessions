@@ -102,7 +102,7 @@ test("data: export downloads the whole House as JSON", async ({ page }) => {
   expect(d.suggestedFilename()).toMatch(/^possession-the-hollow-house-\d{4}-\d{2}-\d{2}\.json$/);
   const body = JSON.parse(await (await import("node:fs/promises")).readFile((await d.path())!, "utf8"));
   expect(body.house.name).toBe("The Hollow House");
-  expect(body.possessions.length).toBe(9);
+  expect(body.possessions.length).toBe(10);
 });
 
 test("data: retention cleanup removes old finished records and keeps live ones", async ({ page }) => {

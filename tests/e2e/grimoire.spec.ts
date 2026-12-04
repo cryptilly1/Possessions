@@ -27,12 +27,12 @@ test("the Grimoire lists the way out for each vendor, searches, and knows what l
 test("the Confessor answers 'how do I cancel' from the Grimoire, with a way to its page", async ({ page }) => {
   await page.goto("/house");
   await page.getByTestId("mini-mirror").click();
-  await page.getByLabel("Message the Confessor").fill("How do I cancel Amazon Prime?");
+  await page.getByLabel("Message the Confessor").fill("How do I cancel Hulu?");
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Leaving Amazon Prime: 4 of 5 (hard).")).toBeVisible();
+  await expect(page.getByText("Leaving Hulu: 2 of 5 (easy).")).toBeVisible();
   await page.getByRole("link", { name: /Open the Grimoire/ }).click();
-  await expect(page).toHaveURL(/\/grimoire\?q=Amazon/);
-  await expect(page.getByTestId("grimoire-amazon-prime")).toBeVisible();
+  await expect(page).toHaveURL(/\/grimoire\?q=Hulu/);
+  await expect(page.getByTestId("grimoire-hulu")).toBeVisible();
 });
 
 test("a feeder with no cancel steps of its own shows the Grimoire's way out in its details", async ({ page }) => {

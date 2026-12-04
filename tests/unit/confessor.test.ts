@@ -38,10 +38,10 @@ describe("purchase parsing", () => {
 });
 
 describe("toolkit numbers come from the engine", () => {
-  it("monthly_drain totals $50.96", () => {
+  it("monthly_drain totals $90.96", () => {
     const r = runTool("monthly_drain", {}, ctx()) as { total: string; feeders: unknown[] };
-    expect(r.total).toBe("$50.96 / month");
-    expect(r.feeders).toHaveLength(4);
+    expect(r.total).toBe("$90.96 / month");
+    expect(r.feeders).toHaveLength(5);
   });
 
   it("exorcise_candidates names Adobe with the verdict", () => {
@@ -143,7 +143,7 @@ describe("confirm before save", () => {
 describe("canned replies", () => {
   it("answers the spine questions with engine numbers and a next step", () => {
     const drain = ask("What's draining me this month?");
-    expect(drain.text).toContain("$50.96 / month");
+    expect(drain.text).toContain("$90.96 / month");
     expect(drain.navigate?.[0].href).toBe("/dungeon?room=feeding");
 
     const ex = ask("What can I exorcise?");

@@ -79,8 +79,8 @@ describe("tools over a real MCP connection", () => {
   it("answers with the engine's own numbers", async () => {
     const c = await connect(write("b.json", house()));
     const drain = await call(c, "monthly_drain");
-    expect(drain.json.total).toBe("$50.96 / month");
-    expect((drain.json.feeders as unknown[]).length).toBe(4);
+    expect(drain.json.total).toBe("$90.96 / month");
+    expect((drain.json.feeders as unknown[]).length).toBe(5);
 
     const ex = await call(c, "exorcise_candidates");
     expect((ex.json.items as { name: string; verdict: string }[])[0]).toMatchObject({ name: "Adobe Creative Cloud", verdict: "SAFE TO EXORCISE" });
@@ -108,7 +108,7 @@ describe("tools over a real MCP connection", () => {
     const c = await connect(write("d.json", house()));
     await expect(c.callTool({ name: "upcoming_rituals", arguments: { days: 99999 } })).resolves.toMatchObject({ isError: true });
     await expect(c.callTool({ name: "find_possession", arguments: {} })).resolves.toMatchObject({ isError: true });
-    expect((await call(c, "monthly_drain")).json.total).toBe("$50.96 / month"); // still alive
+    expect((await call(c, "monthly_drain")).json.total).toBe("$90.96 / month"); // still alive
   }, 30_000);
 
   it("cannot be asked to write, approve or execute anything", async () => {
@@ -125,7 +125,7 @@ describe("privacy follows the House's own settings", () => {
     const drain = await call(c, "monthly_drain");
     expect(drain.json.blocked).toBe(true);
     expect(drain.text).not.toContain("Adobe");
-    expect(drain.text).not.toContain("$50.96");
+    expect(drain.text).not.toContain("$90.96");
     expect((await call(c, "weakening_wards")).text).toContain("Warranty expires in 18 days.");
     expect((await call(c, "find_possession", { query: "netflix" })).json.matches).toEqual([]);
   }, 40_000);
@@ -143,11 +143,11 @@ describe("the export file", () => {
   it("picks up a fresh export without restarting", async () => {
     const file = write("live.json", house());
     const c = await connect(file);
-    expect((await call(c, "monthly_drain")).json.total).toBe("$50.96 / month");
+    expect((await call(c, "monthly_drain")).json.total).toBe("$90.96 / month");
     writeFileSync(file, JSON.stringify(house((s) => (s.possessions = s.possessions.filter((p) => p.id !== "feeder_adobe")))));
     const later = new Date(Date.now() + 5000);
     utimesSync(file, later, later); // make the change visible even on coarse file systems
-    expect((await call(c, "monthly_drain")).json.total).toBe("$30.97 / month");
+    expect((await call(c, "monthly_drain")).json.total).toBe("$70.97 / month");
   }, 40_000);
 
   it("survives the file being replaced by something broken", async () => {

@@ -41,7 +41,7 @@ describe("POST /api/confess (deterministic mode)", () => {
     const res = await post({ messages: [user("What's draining me this month?")], snapshot: snapshot() });
     expect(res.status).toBe(200);
     const out = await read(res);
-    expect(out.text).toContain("$50.96 / month");
+    expect(out.text).toContain("$90.96 / month");
     expect(out.data.some((d) => d.type === "data-navigate")).toBe(true);
   });
 

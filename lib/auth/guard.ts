@@ -64,6 +64,22 @@ export function safeNext(next: string | null | undefined, fallback = "/house"): 
   }
 }
 
+/** The sign-in page, remembering where the visitor was going. The login page re-checks `next` with safeNext. */
+export function signInUrl(pathname: string, search = ""): string {
+  const here = safeNext(pathname + search, "");
+  return here ? `/login?next=${encodeURIComponent(here)}` : "/login";
+}
+
+/**
+ * The House can find itself signed out after the server let the page through (an old tab, the Back button).
+ * Send the visitor to sign in, but only once in a while: if the sign-in page sends them straight back,
+ * stop and show the screen instead of bouncing between the two forever.
+ */
+export const SIGN_IN_RETRY_MS = 10_000;
+export function shouldRedirectToSignIn(lastAt: number | null, now: number): boolean {
+  return lastAt === null || !Number.isFinite(lastAt) || now - lastAt > SIGN_IN_RETRY_MS;
+}
+
 /** Plain-language messages for the errors Supabase Auth returns. */
 export function friendlyAuthError(message: string | undefined | null): string {
   const m = (message ?? "").toLowerCase();

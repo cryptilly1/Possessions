@@ -63,11 +63,11 @@ describe("seed", () => {
 });
 
 describe("feeding room", () => {
-  it("totals the monthly drain to $50.96", () => {
+  it("totals the monthly drain to $90.96", () => {
     const d = monthlyDrain(seed());
-    expect(d.totalMinor).toBe(5096);
-    expect(formatMoney(d.totalMinor, d.currency)).toBe("$50.96");
-    expect(d.lines.map((l) => l.feeder.name)).toEqual(["Adobe Creative Cloud", "Netflix", "Spotify Premium", "Calm"]);
+    expect(d.totalMinor).toBe(9096);
+    expect(formatMoney(d.totalMinor, d.currency)).toBe("$90.96");
+    expect(d.lines.map((l) => l.feeder.name)).toEqual(["Kiro Pro+", "Adobe Creative Cloud", "Netflix", "Spotify Premium", "Calm"]);
   });
 
   it("flags Adobe as dormant, paid for 9 months without use", () => {
@@ -118,9 +118,9 @@ describe("drain trajectory", () => {
   it("ends at today's drain and remembers past prices and the exorcised feeder", () => {
     const series = drainSeries(seed(), NOW, 12);
     expect(series).toHaveLength(12);
-    expect(series.at(-1)!.totalMinor).toBe(5096);
-    // A month ago: Netflix cost 10.99 and Dropbox (exorcised 21 days ago) still fed.
-    expect(series.at(-2)!.totalMinor).toBe(1999 + 1099 + 999 + 799 + 1199);
+    expect(series.at(-1)!.totalMinor).toBe(9096);
+    // A month ago: Netflix cost 10.99, Dropbox (exorcised 21 days ago) still fed, and Kiro (started 2 months ago) too.
+    expect(series.at(-2)!.totalMinor).toBe(1999 + 1099 + 999 + 799 + 1199 + 4000);
     // Before Calm (6 months) and Adobe (11 months) began, the drain was smaller.
     expect(series[0].totalMinor).toBeLessThan(series.at(-2)!.totalMinor);
   });

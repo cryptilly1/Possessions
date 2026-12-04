@@ -11,7 +11,7 @@ const log = (page: import("@playwright/test").Page) => page.getByTestId("confess
 test("suggested intents answer from the engine and point to the next step", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "What's draining me this month?" }).click();
-  await expect(log(page)).toContainText("$50.96 / month");
+  await expect(log(page)).toContainText("$90.96 / month");
   await expect(log(page).getByRole("link", { name: /Open the Feeding Room/ })).toBeVisible();
 
   await page.getByLabel("Message the Confessor").fill("What can I exorcise?");
@@ -49,7 +49,7 @@ test("confirming saves it, and offers a ritual", async ({ page }) => {
   await expect(card).toContainText("Ritual set for 3 days before");
 
   await page.getByRole("button", { name: "Close the Confessor" }).click();
-  await expect(page.getByTestId("monthly-drain")).toHaveText("$59.95");
+  await expect(page.getByTestId("monthly-drain")).toHaveText("$99.95");
   await expect(page.getByTestId("possessions").getByText("Hulu")).toBeVisible();
 });
 
@@ -60,7 +60,7 @@ test("declining leaves the House untouched", async ({ page }) => {
   await page.getByTestId("proposal-card").getByRole("button", { name: "Not now" }).click();
   await expect(page.getByTestId("proposal-card")).toContainText("Nothing was saved");
   await page.getByRole("button", { name: "Close the Confessor" }).click();
-  await expect(page.getByTestId("monthly-drain")).toHaveText("$50.96");
+  await expect(page.getByTestId("monthly-drain")).toHaveText("$90.96");
 });
 
 test("Ask the Confessor from an alert opens it with the question answered", async ({ page }) => {

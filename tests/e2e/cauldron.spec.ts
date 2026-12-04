@@ -47,7 +47,7 @@ test("dragging a file turns the app into the dungeon, and the ritual ends in a p
 
   // Nothing is saved until the human presses the button.
   const drainBefore = await page.evaluate(() => JSON.parse(localStorage.getItem("possession.house.v1")!).possessions.length);
-  expect(drainBefore).toBe(9);
+  expect(drainBefore).toBe(10);
 
   await form.getByRole("button", { name: "Summon into the House" }).click();
   await expect(rite(page)).toHaveCount(0);
@@ -98,7 +98,7 @@ test("skip jumps straight to the form, and Escape closes without saving", async 
   await page.keyboard.press("Escape");
   await expect(rite(page)).toHaveCount(0);
   const n = await page.evaluate(() => JSON.parse(localStorage.getItem("possession.house.v1")!).possessions.length);
-  expect(n).toBe(9);
+  expect(n).toBe(10);
 });
 
 test("dragging out of the window cancels, and a non-file drag does nothing", async ({ page }) => {

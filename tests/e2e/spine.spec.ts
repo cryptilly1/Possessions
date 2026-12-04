@@ -13,7 +13,7 @@ test("scene 1-3: the House moves, the Dungeon investigates, the verdict is safe 
   await expect(page.getByTestId("dungeon-vitality")).toBeVisible();
 
   await page.getByRole("tab", { name: "Feeding Room" }).click();
-  await expect(page.getByTestId("feeding-total")).toContainText("$50.96");
+  await expect(page.getByTestId("feeding-total")).toContainText("$90.96");
   const adobe = page.getByTestId("investigation-feeder_adobe");
   await expect(adobe).toContainText(/unknown feeder detected/i);
   await expect(adobe).toContainText("9 months");
@@ -46,7 +46,7 @@ test("exorcism is human gated end to end and pays out in the Graveyard", async (
   await expect(page.getByTestId("graveyard-total")).toHaveText("$383.76"); // Dropbox 143.88 + Adobe 239.88
 
   await page.goto("/house");
-  await expect(page.getByTestId("monthly-drain")).toHaveText("$30.97");
+  await expect(page.getByTestId("monthly-drain")).toHaveText("$70.97");
 });
 
 test("the agent inbox pauses a rite until the human answers", async ({ page }) => {

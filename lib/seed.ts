@@ -7,7 +7,7 @@ export const SEED_HOUSE_ID = "house_demo";
  * The demo story spine, built relative to `now` so the numbers always read true:
  * Adobe is dormant and safe to exorcise, the MacBook ward expires in 18 days,
  * a Toshiba adapter carries a real CPSC recall, and Dropbox already lies in the Graveyard.
- * Monthly drain: 19.99 + 12.99 + 9.99 + 7.99 = 50.96.
+ * Monthly drain: 19.99 + 12.99 + 9.99 + 7.99 + 40.00 = 90.96.
  */
 export function buildSeed(now: Date = new Date()): HouseSnapshot {
   const iso = (d: Date) => d.toISOString();
@@ -103,6 +103,24 @@ export function buildSeed(now: Date = new Date()): HouseSnapshot {
       lastUsedAt: iso(daysAgo(9)),
       priceHistory: [{ at: iso(monthsAgo(6)), amountMinor: 799 }],
       createdAt: iso(monthsAgo(6)),
+      evidenceIds: [],
+    },
+    {
+      id: "feeder_kiro",
+      houseId,
+      kind: "feeder",
+      subtype: "software",
+      name: "Kiro Pro+",
+      brand: "Kiro",
+      status: "active",
+      amountMinor: 4000,
+      currency: "USD",
+      cycle: "monthly",
+      startedAt: iso(monthsAgo(2)),
+      nextRenewalAt: iso(inDays(9)),
+      lastUsedAt: iso(daysAgo(0)),
+      priceHistory: [{ at: iso(monthsAgo(2)), amountMinor: 4000 }],
+      createdAt: iso(monthsAgo(2)),
       evidenceIds: [],
     },
     {

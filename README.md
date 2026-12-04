@@ -15,16 +15,34 @@ The hosted demo needs no account. It opens a seeded House that lives only in you
 
 A 3-minute path through it:
 
-1. **The House** (`/house`): vitality, monthly drain ($50.96), and something moving.
+1. **The House** (`/house`): vitality, monthly drain ($90.96), and something moving.
 2. **Enter the Dungeon**, then the **Feeding Room**: Adobe Creative Cloud has been paid for 9 months without use. Verdict: `SAFE TO EXORCISE`, with a cancel-before date.
 3. **Rites** (`/dungeon/rites`): approve, let the agent prepare the packet, then execute. Only a human can execute a high-risk rite. The money lands in the **Graveyard**, and every exorcised feeder gets a **death certificate**: an image to download, and a link anyone can open.
 4. **The sample checkout** (`/demo-store/checkout`): a Ward at the door shows when the first charge lands, the yearly cost, and how hard leaving is. **Possess with protection** adds it with a ritual two days before the first charge.
-5. **The Grimoire** (`/grimoire`): an open atlas of how to cancel 29 vendors, with a 1 to 5 difficulty and only the tricks on the public record. Ask the Confessor "How do I cancel Amazon Prime?".
+5. **The Grimoire** (`/grimoire`): an open atlas of how to cancel 29 vendors, with a 1 to 5 difficulty and only the tricks on the public record. Ask the Confessor "How do I cancel Hulu?".
 6. **Practice on the sample store** (top of the Rites board): the live Exorcist opens a sample vendor in a new tab, walks its cancel flow, names each dark pattern on screen, and waits for your click before the last step. It brings the confirmation number home as Evidence.
 7. **Wards** (`/wards`): the MacBook's warranty expires in 18 days.
 8. **Hexes** (`/hexes`): a laptop adapter matched to a real CPSC recall. **Prepare the claim** builds the packet (recall number, model, remedy, the official notice, and what is missing). Mark it filed, record the replacement, and the money shows in the **Graveyard**.
 9. **The Cauldron Rite**: drag any receipt image onto the page. The app becomes an underground dungeon, the Exorcist stirs while the document is actually read, details rise as gems, and a prefilled form appears.
 10. **The Confessor** (header button): ask what is draining you, what you can exorcise, or say "I just bought…".
+
+### See the hex scare yourself
+
+A hex is a real product recall (from the US CPSC) matched to something you own. It is only checked for a **Ward** that has **both a brand and a model**.
+
+- **Instant:** open `/hexes` in a fresh tab. The seeded Toshiba laptop is already hexed, and about 1.6 seconds later the scare fires: "Your Toshiba Satellite laptop is hexed."
+- **Add your own hexed item:** press **Quick Summon**, choose **Ward**, then **Electronics**, then start from scratch. Fill in:
+
+  | Field | Enter |
+  |---|---|
+  | Name | `Galaxy Note 7` |
+  | Brand | `Samsung` |
+  | Model | `Galaxy Note 7` |
+
+  Leave the rest as it is (coverage starts today and lasts 12 months) and press **Summon**. About 1.5 seconds later: "Your Galaxy Note 7 is hexed." Press **See what to do** for the recall notice and the remedy.
+- **If the live recall feed is slow:** the app falls back to one bundled real recall. To see a hex with no network, use Brand `Toshiba` and Model `PA1750-04`.
+
+If the scare does not appear: an unrequested scare happens at most once every 2 minutes (the hex is still recorded on `/hexes`), the fright level must not be **Calm**, reduced motion must be off, and both the brand and the model have to appear in a real recall's text, so a made-up model such as `XQ-9000` matches nothing. Very short or generic models can match more than you expect. **Reset demo** in the sidebar puts everything back.
 
 ## What is real
 
@@ -39,7 +57,7 @@ A 3-minute path through it:
 | Statement CSV import, found entirely in the browser | Built |
 | Haunts review, Evidence page, Sanctum, plans, onboarding, ghost tour | Built |
 | Accounts (Supabase, email and Google), RLS, private file storage | Built, local mode only |
-| Séance: finds subscriptions in a mailbox | Built. The demo uses a built-in mailbox. Locally it connects to Gmail (read-only, metadata only, rule-based, nothing stored). **The Gmail connection is tested against a simulated Google, not a real account** |
+| Séance: finds subscriptions in a mailbox | Built. The demo uses a built-in mailbox. Locally it connects to Gmail (It can read the text of bill emails and attached PDF receipts, in memory, and keeps none of it). The Gmail connection is tested against a real Google account. |
 | Browser extension: catches subscription checkouts | Built and tested by loading the real files into Chromium. Loads unpacked (not on the Chrome Web Store). Reports checkouts only, not which sites you visit |
 | Pre-purchase protection: trial and price warning, leaving difficulty, Possess with protection | Built. Through the extension on detected checkouts, and on the sample checkout without it |
 | Shareable death certificates for exorcised feeders (PNG and a public link) | Built. The link carries only what is printed on the certificate, so it works with no account or server |

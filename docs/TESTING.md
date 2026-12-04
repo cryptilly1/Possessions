@@ -62,7 +62,7 @@ location.reload();
   - Netflix, $12.99/mo. It grew from $10.99 twenty days ago.
   - Spotify Premium, $9.99/mo. Renews in 5 days.
   - Calm, $7.99/mo.
-- **Monthly drain:** $50.96 (Per year $611.52).
+- **Monthly drain:** $90.96 (Per year $1,091.52).
 - **Graveyard:** Dropbox Plus, $143.88 a year recovered.
 - **Wards:**
   - MacBook Pro 14" (AppleCare+), expires in **18 days**.
@@ -133,6 +133,7 @@ Every jumpscare goes: silence, a hit, a shader face lunges at you for about 1.6 
 | **On demand** | Open any page with `?scare=1` (e.g. `/house?scare=1`), then click once anywhere. About 1 s later: "Got you." | The click is needed for audio |
 | **Scare me** | Sanctum → Appearance → **Scare me** | Ignores the 120 s gap |
 | **Hex** | Open `/hexes` (the seed has an active hex). After 1.6 s: "Your Toshiba Satellite laptop is hexed." → **Show me the remedy** | Once per tab session. Needs 120 s since the last scare, or a reload |
+| **Hex, your own item** | Quick Summon → **Ward** → **Electronics** → start from scratch. Name `Galaxy Note 7`, Brand `Samsung`, Model `Galaxy Note 7` → **Summon**. About 1.5 s later: "Your Galaxy Note 7 is hexed." → **See what to do**. See 4.5a | Needs the live CPSC feed. Offline, use Brand `Toshiba`, Model `PA1750-04`. Same 120 s gap applies |
 | **The Dungeon, third time** | Visit `/dungeon` three times in one tab session. On the 3rd the lights go out: a lantern follows your cursor, a heartbeat, footsteps. Then "It followed you down." → **Face it** | Shortcut: `sessionStorage.setItem("possession:dungeon-count","2")`, then open `/dungeon` |
 | **The mirror looks back** | Open the Confessor and type **who are you** (or "show yourself", "are you real"). After the answer: "You asked to see me." | Always fires |
 | **The mirror, unasked** | After 3 or more answers in the Confessor, a 25% chance per answer: "The mirror looked back." | Once per tab session |
@@ -217,7 +218,7 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
   - "Adobe Creative Cloud is gone." and "+$239.88 a year, back in your hands"
   - falling coins
 - [ ] It ends after about 5 s, or on click or Esc.
-- [ ] The toast "Adobe Creative Cloud exorcised" appears. The drain drops to **$30.97**, and the Graveyard gains Adobe.
+- [ ] The toast "Adobe Creative Cloud exorcised" appears. The drain drops to **$70.97**, and the Graveyard gains Adobe.
 
 ### 2.3 Alerts (Dungeon alerts panel)
 
@@ -248,7 +249,7 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
 
 | Ask | Expected (fixed reply mode, no key) |
 |---|---|
-| **What's draining me this month?** | "Your feeders drink $50.96…" with the per-feeder list and an **Open the Feeding Room** button |
+| **What's draining me this month?** | "Your feeders drink $90.96…" with the per-feeder list and an **Open the Feeding Room** button |
 | **What can I exorcise?** | Adobe: SAFE TO EXORCISE, saves $239.88 a year, with **Review the rites** and **Open the Feeding Room** |
 | **Which wards are weakening?** | The MacBook warranty is weakening, with **Open Wards** |
 | **What rituals hit in the next 30 days?** | The upcoming rituals |
@@ -303,7 +304,7 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
 
 ### 4.1 The House (`/house`)
 
-- [ ] Vitality vial and score, with up to 3 reasons. The Drain card shows **$50.96** every month and a 12-month chart.
+- [ ] Vitality vial and score, with up to 3 reasons. The Drain card shows **$90.96** every month and a 12-month chart.
 - [ ] The moon sits at the top right of the House page and scrolls away with it. Every 80 s it turns to a blood moon, and blood drips from it while it is red.
 - [ ] Without the extension connected, a card after about 2 s says the Exorcist travels in a browser extension, with **Try the Northwind checkout** and **Install the extension**. Dismiss (×) hides it for good.
 - [ ] The **Something moves** banner shows the top alert (e.g. "SAFE TO EXORCISE: Adobe Creative Cloud") with **Enter the Dungeon**.
@@ -378,6 +379,18 @@ Ambient moods skip while a dialog, the approach, a jumpscare or the Cauldron is 
 - [ ] The hex jumpscare (1.4) fires on the first visit each tab session.
 - [ ] **Scan for recalls** checks the real CPSC API ("Scanning…") and needs internet. A ward needs a **Model** to be matched.
 - [ ] **Ask the Confessor** on a hex opens the mirror with "Explain the recall on…".
+
+### 4.5a Make your own hex
+
+A hex needs a **Ward** with both a **Brand** and a **Model**. Only the Name is required to save a Ward, so a Ward without a model is saved but never matched.
+
+- [ ] Press **Quick Summon** → **Ward** → **Electronics** → start from scratch. Enter Name `Galaxy Note 7`, Brand `Samsung`, Model `Galaxy Note 7`. Leave the dates alone (starts today, 12 months). Press **Summon**.
+- [ ] The toast "Galaxy Note 7 summoned" appears. About 1.5 s later the hex scare fires: "Your Galaxy Note 7 is hexed." with **See what to do**.
+- [ ] **See what to do** opens `/hexes` with that recall, its hazard, the remedy and a cpsc.gov link. There is **one** hex card for the device, even if CPSC later expanded the recall.
+- [ ] Offline, or if the feed is slow: use Brand `Toshiba`, Model `PA1750-04`. The bundled recall (#24122) matches, and the toast on **Scan for recalls** says "(offline copy)".
+- [ ] No scare, but the hex is on `/hexes`: you saw another scare in the last 120 s, the fright level is Calm, or Reduce motion is on. This is expected.
+- [ ] A Ward with Brand `Samsung` and a made-up Model such as `XQ-9000` produces no hex. Both brand and model must appear in a real recall's text. (Avoid very short or generic models for this check: "Phone" can match "iPhone" in a real recall.)
+- [ ] **Reset demo** in the sidebar removes your Ward and its hex.
 
 ### 4.5b Claims that pay out
 
@@ -554,8 +567,8 @@ Expected: one haunt for Hulu (monthly, $7.99). The grocery charge is ignored.
 - [ ] **In my House** filter: Netflix, Spotify, Calm and Adobe. Hulu is not shown.
 - [ ] **Send the Exorcist** on an entry you own opens the same dispatch dialog as Part 6.
 - [ ] Open Netflix's details in the House. "The way out" now shows "The Grimoire rates leaving 1 of 5 (one click)" and the steps, even though Netflix has no steps of its own. Rites packets use the same fallback.
-- [ ] **Confessor:** ask **How do I cancel Amazon Prime?**.
-  - You get "Leaving Amazon Prime: 4 of 5 (hard)." with numbered steps, "On the public record: Roach motel.", the FTC settlement note, and an **Open the Grimoire** button.
+- [ ] **Confessor:** ask **How do I cancel Hulu?**.
+  - You get "Leaving Hulu: 2 of 5 (easy)." with numbered steps and an **Open the Grimoire** button.
   - Ask **How do I cancel Adobe?**. It adds that Adobe lives in your House and the Exorcist can walk it.
 - [ ] **MCP:** after an export (8.3), ask Kiro "how do I cancel Spotify?". It answers through the read-only `cancel_guide` tool.
 - [ ] **The file itself:** `grimoire/atlas.json`, its schema `grimoire/atlas.schema.json`, and the contribution rules in `grimoire/README.md`.

@@ -13,7 +13,7 @@ test("shell renders with persistent chrome", async ({ page }) => {
 });
 
 test("shows the demo story numbers", async ({ page }) => {
-  await expect(page.getByTestId("monthly-drain")).toHaveText("$50.96");
+  await expect(page.getByTestId("monthly-drain")).toHaveText("$90.96");
   await expect(page.getByTestId("possessions").getByText("Adobe Creative Cloud")).toBeVisible();
   await expect(page.getByText("Something moves", { exact: true })).toBeVisible();
 });
@@ -28,7 +28,7 @@ test("summoning a feeder updates the House and the drain", async ({ page }) => {
   await page.getByRole("button", { name: "Summon", exact: true }).click();
 
   await expect(page.getByTestId("possessions").getByText("Crunchy Roll")).toBeVisible();
-  await expect(page.getByTestId("monthly-drain")).toHaveText("$58.96");
+  await expect(page.getByTestId("monthly-drain")).toHaveText("$98.96");
 });
 
 test("quick summon explains invalid input", async ({ page }) => {
@@ -50,16 +50,16 @@ test("search filters possessions and edits persist across reload", async ({ page
   await page.getByRole("button", { name: "Edit Spotify Premium" }).click();
   await page.getByLabel(/Cost/).fill("11.99");
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByTestId("monthly-drain")).toHaveText("$52.96");
+  await expect(page.getByTestId("monthly-drain")).toHaveText("$92.96");
 
   await page.reload();
-  await expect(page.getByTestId("monthly-drain")).toHaveText("$52.96");
+  await expect(page.getByTestId("monthly-drain")).toHaveText("$92.96");
 });
 
 test("reset demo restores the story", async ({ page }) => {
   await page.getByRole("button", { name: "Delete Netflix" }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(page.getByTestId("monthly-drain")).toHaveText("$37.97");
+  await expect(page.getByTestId("monthly-drain")).toHaveText("$77.97");
   await page.getByRole("button", { name: "Reset demo" }).click();
-  await expect(page.getByTestId("monthly-drain")).toHaveText("$50.96");
+  await expect(page.getByTestId("monthly-drain")).toHaveText("$90.96");
 });
