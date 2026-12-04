@@ -6,7 +6,8 @@ Subscriptions become **feeders**. Warranties become **wards**. Recalls become **
 
 The horror vocabulary is the information architecture, not a skin: each term maps to a real concept (see [docs/PRODUCT.md](docs/PRODUCT.md)), and every scary headline ships with an obvious next action.
 
-> Built for the Kiroween hackathon, Costume Contest category.
+> Built for the Kiroween (Costume Contest) hackathon.
+> Live demo (no login needed): **https://possession-five.vercel.app**
 
 ## Try it (no login)
 

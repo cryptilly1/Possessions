@@ -2,9 +2,10 @@
 
 Paste each section into the matching Devpost field. Fill in the three links before submitting.
 
-- **Project name:** Possession
+- **Project name:** Possessions
 - **Category:** Costume Contest
 - **Tagline (one line):** A haunted house for everything that quietly drains your money: it scares you for real reasons, then walks you out.
+- **Vercel URL:** https://possession-five.vercel.app
 - **Demo:** `<Vercel URL>`, no login needed
 - **Video:** `<YouTube or Vimeo URL>`, under 3 minutes
 - **Code:** https://github.com/cryptilly1/possession (MIT)
@@ -43,8 +44,8 @@ Possession turns your subscriptions, warranties, recalls and receipts into a hau
 - **Horror:** three.js and React Three Fiber for the entrance, raymarched GLSL faces for the jumpscares, Web Audio for synthesized stings alongside CC0 recordings, and SVG for the certificates.
 - **MCP:** Possession ships a read-only MCP server, so an agent can investigate a House: what is draining it, what is safe to exorcise, how to cancel a vendor. It has no write tools, by design.
 - **Tests:**
-  - 454 unit tests (Vitest)
-  - 162 end-to-end tests (Playwright), including runs with the real extension loaded in Chromium, axe accessibility checks on every page, and phone and tablet layout checks
+  - 471 unit tests (Vitest)
+  - end-to-end tests (Playwright), including runs with the real extension loaded in Chromium, axe accessibility checks on every page, and phone and tablet layout checks
 
 ## How Kiro helped
 
