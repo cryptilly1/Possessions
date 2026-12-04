@@ -7,6 +7,7 @@ Three ways to find subscriptions you forgot, all ending in one review inbox. Non
 ### R1. Haunts are proposals
 1. THE SYSTEM SHALL put every detection (mailbox, statement, extension) in the Haunts inbox, never directly in the House.
 2. WHEN the user welcomes a haunt, THE SYSTEM SHALL open a pre-filled form and save only on confirmation.
+2a. WHEN the user opens a haunt's details, THE SYSTEM SHALL show its facts (amount, cycle, detected date, source, and the plain facts kept for review) and the same choices to welcome or banish it, with nothing saved until the user chooses.
 3. THE SYSTEM SHALL NOT offer a find that is already waiting as a haunt. A find that matches a plan the House already holds (same price and cycle, a receipt number or date on file, or a price-change notice) SHALL NOT be offered for selection, but the user MAY open its details and add it anyway as a separate plan, which then goes to Haunts for judgment like any other. One company MAY have several plans. A find at a different price SHALL be offered, with a note of what the House already holds. A find with no price in the mail SHALL NOT be treated as held: it SHALL be offered with a note that it may already be in the House.
 
 ### R2. The Séance (mailbox)

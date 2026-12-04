@@ -190,6 +190,8 @@ export const haunt = z.object({
   detectedAt: isoDate,
   status: z.enum(["pending", "approved", "dismissed"]),
   sourceRef: z.string().optional(),
+  /** Plain facts about where it came from, for the review. Never email text: the subject is not kept. */
+  notes: z.array(z.string().max(200)).max(8).optional(),
 });
 export type Haunt = z.infer<typeof haunt>;
 

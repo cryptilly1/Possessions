@@ -14,6 +14,7 @@ import type {
 } from "./types";
 import type { RiteProposal } from "@/lib/engine/rites";
 import { canTransition, newProposals } from "@/lib/engine/rites";
+import { tidyCurses } from "@/lib/curses/notice";
 import { feederMonthly } from "@/lib/engine/feeders";
 import { formatMoney } from "@/lib/engine/money";
 import { addDays } from "@/lib/engine/time";
@@ -366,10 +367,14 @@ export function applyOp(s: HouseSnapshot, op: HouseOp, ctx: OpContext = defaultC
 
     case "curse.upsert": {
       const existingIds = new Set(s.curses.map((c) => c.id));
-      const added = op.curses.filter((c) => !existingIds.has(c.id)).map((c) => ({ ...c, houseId: s.house.id }));
+      const offered = op.curses.filter((c) => !existingIds.has(c.id)).map((c) => ({ ...c, houseId: s.house.id }));
+      // One notice, one hex. This also merges duplicates saved before that rule, so a scan tidies the House.
+      const curses = tidyCurses([...offered, ...s.curses]);
+      const kept = new Set(curses.map((c) => c.id));
+      const added = offered.filter((c) => kept.has(c.id));
       return done({
         ...s,
-        curses: [...added, ...s.curses],
+        curses,
         activity: added.length
           ? [...added.map((c) => ({ id: ctx.newId("act"), houseId: s.house.id, at: now, kind: "curse", text: `A hex was matched: ${c.title}.`, possessionId: c.possessionId })), ...s.activity]
           : s.activity,

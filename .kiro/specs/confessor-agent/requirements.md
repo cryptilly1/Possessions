@@ -24,6 +24,7 @@ The Confessor is the conversational face of the House. It answers from the user'
 1. IF the model is unreachable, rate limited, or out of quota, THEN THE SYSTEM SHALL answer with the deterministic Confessor, using the same tools.
 2. IF a provider fails before producing any content, THEN THE SYSTEM SHALL try the next provider, then the deterministic Confessor, without showing the client a partial failure.
 3. THE SYSTEM SHALL limit requests per IP.
+4. THE SYSTEM SHALL send a question once. A question already on its way, or the same words sent a moment ago, SHALL NOT be sent again, and an answer, proposal card or button that repeats one already shown in the same message SHALL be shown once.
 
 ### R5. Navigation and tone
 1. AFTER answering, THE SYSTEM SHALL offer a button to the most relevant page.

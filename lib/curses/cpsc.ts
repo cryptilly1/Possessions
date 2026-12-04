@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Curse, Possession } from "@/lib/domain/types";
+import { tidyCurses } from "./notice";
 
 /** The slice of a CPSC recall record we use. Everything is optional because the feed is inconsistent. */
 export const cpscRecallSchema = z.object({
@@ -81,5 +82,6 @@ export function matchRecalls(objects: OwnedObject[], recalls: CpscRecall[], now:
       }
     }
   }
-  return [...out.values()];
+  // A recall and its later expansion are one notice for the device: one hex, the newest.
+  return tidyCurses([...out.values()]);
 }

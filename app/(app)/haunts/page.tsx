@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { Eye, Mail, Puzzle, FileSpreadsheet } from "lucide-react";
+import { Eye } from "lucide-react";
 import { toast } from "sonner";
 import { Creature } from "@/components/art/creature";
+import { HauntDrawer, SOURCE } from "@/components/haunts/haunt-drawer";
 import { SummonFields } from "@/components/summon/summon-fields";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
@@ -16,15 +17,10 @@ import { formatDate, formatMoney } from "@/lib/engine";
 import { useHouse } from "@/lib/repo/house-provider";
 import { buildPossession, emptyValues, type SummonValues } from "@/lib/summon";
 
-const SOURCE = {
-  extension: { label: "Browser haunt", icon: Puzzle },
-  seance: { label: "Séance", icon: Mail },
-  import: { label: "Statement", icon: FileSpreadsheet },
-} as const;
-
 export default function HauntsPage() {
   const { snapshot, apply } = useHouse();
   const [reviewing, setReviewing] = React.useState<Haunt | null>(null);
+  const [detail, setDetail] = React.useState<Haunt | null>(null);
   const pending = snapshot.haunts.filter((h) => h.status === "pending");
   const resolved = snapshot.haunts.filter((h) => h.status !== "pending");
 
@@ -65,6 +61,9 @@ export default function HauntsPage() {
                       {h.sourceRef && <p className="truncate text-xs text-muted-foreground">{h.sourceRef}</p>}
                     </div>
                     <div className="flex gap-2">
+                      <Button size="sm" variant="outline" onClick={() => setDetail(h)} data-testid={`haunt-details-${h.id}`}>
+                        Details
+                      </Button>
                       <Button size="sm" onClick={() => setReviewing(h)}>
                         <Eye /> Welcome it
                       </Button>
@@ -84,6 +83,23 @@ export default function HauntsPage() {
         <p className="mt-6 text-xs text-muted-foreground">
           {resolved.filter((h) => h.status === "approved").length} welcomed, {resolved.filter((h) => h.status === "dismissed").length} banished.
         </p>
+      )}
+
+      {detail && (
+        <HauntDrawer
+          key={detail.id}
+          haunt={detail}
+          currency={snapshot.house.currency}
+          onClose={() => setDetail(null)}
+          onWelcome={() => {
+            setReviewing(detail);
+            setDetail(null);
+          }}
+          onBanish={() => {
+            void apply({ type: "haunt.resolve", id: detail.id, decision: "dismissed" });
+            setDetail(null);
+          }}
+        />
       )}
 
       <Dialog open={!!reviewing} onOpenChange={(o) => !o && setReviewing(null)}>

@@ -37,6 +37,8 @@ The Dungeon is where the House is investigated. It is not a second dashboard: ev
 1. THE SYSTEM SHALL match a ward to an official CPSC recall only when brand and model both appear in the recall.
 2. IF the recall service is unreachable, THEN THE SYSTEM SHALL fall back to a bundled real recall and say it is an offline copy.
 3. THE SYSTEM SHALL NOT create a curse by hand.
+4. THE SYSTEM SHALL run recall scans one after another, never side by side.
+5. THE SYSTEM SHALL hold one hex per notice on a possession. Two recalls are one notice when they name the same product and one of them is an expansion of the other (CPSC words it "Expands Recall of…"), or when their titles are identical. The newest announcement is kept, and a hex the user already resolved or dismissed SHALL stay. Recalls of the same product that neither expand the other, and recalls of different products, SHALL remain separate hexes. Duplicates already saved SHALL be merged the next time a scan reports in.
 
 ### R7. Graveyard
 1. THE SYSTEM SHALL show each defeated feeder with months fed, lifetime spend and money recovered, and the total recovered.

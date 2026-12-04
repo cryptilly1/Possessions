@@ -3,6 +3,7 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import * as React from "react";
+import { shouldSend } from "@/lib/confessor/dedupe";
 import { latestSnapshot, publishSnapshot } from "@/lib/confessor/snapshot-bridge";
 import { useHouseContext } from "@/lib/repo/house-provider";
 import { useUi } from "@/lib/ui-store";
@@ -36,16 +37,28 @@ export function ConfessorHost() {
 
   const { messages, status, error, sendMessage, setMessages, stop } = useChat<ConfessorMessage>({ transport });
 
+  // Every send passes through here. A question goes out once: not while an answer is still being written,
+  // and not twice in a moment (a double trigger from voice, a seeded question, or a stray double click).
+  const statusRef = React.useRef(status);
+  const lastSent = React.useRef({ text: "", at: 0 });
+  React.useEffect(() => {
+    statusRef.current = status;
+  });
+  const guardedSend = React.useCallback(
+    (m: { text: string }) => shouldSend(statusRef.current, lastSent.current, m.text, Date.now()) ? ((lastSent.current = { text: m.text, at: Date.now() }), sendMessage(m)) : undefined,
+    [sendMessage],
+  );
+
   const chat: ChatApi = React.useMemo(
     () => ({
       messages,
       status,
       error,
-      sendMessage: (m) => sendMessage(m),
+      sendMessage: guardedSend,
       clear: () => setMessages([]),
       stop: () => void stop(),
     }),
-    [messages, status, error, sendMessage, setMessages, stop],
+    [messages, status, error, guardedSend, setMessages, stop],
   );
 
   // Mount lazily on first open, then keep the conversation alive while closed.

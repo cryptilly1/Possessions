@@ -25,3 +25,4 @@
 - [x] 22. Attached PDF receipts are read for amount, cycle and receipt number, on our server, never stored or shown _R2.1 to R2.3, R2.6_
 - [x] 23. Each find opens a details drawer; a plan the House already holds can be added anyway as a separate plan; a price-less find is shown as possible, not held _R1.3_
 - [x] 24. Prices in the body text, and in more formats (codes before or after, euro decimals), read in memory and never stored or shown _R2.1, R2.3, R2.6_
+- [x] 25. Each haunt opens a details drawer showing its facts before it is welcomed or banished _R1.2a_. The Séance keeps receipt numbers, dates and mailbox with the haunt, and never the email subject _R2.3_

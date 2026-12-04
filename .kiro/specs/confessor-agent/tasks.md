@@ -11,5 +11,6 @@
 - [x] 9. Speech input and opt-in spoken answers _R7_
 - [x] 10. Sanctum AI privacy switches wired to the tools _R3_
 - [x] 11. Live model verified by hand, repeat-answer and syntax-leak bugs fixed
+- [x] 11a. A question is sent once (seeded questions fire once per prompt; the host drops a duplicate send); repeated text, cards and buttons in one answer are shown once _R4.4_
 - [ ] 12. Evaluation set of questions with expected tool calls, run against the live model
 - [ ] 13. Help execute an already approved rite from chat (currently navigates to the Rites board)

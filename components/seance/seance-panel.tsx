@@ -215,6 +215,20 @@ export function SeancePanel() {
     toast(mailbox ? `${mailbox.email} disconnected` : "Gmail disconnected", { description: "The token was revoked and forgotten." });
   };
 
+  /** The facts a haunt keeps for its review: receipt numbers, dates, mailbox, and how it stands against the House. */
+  const notesFor = (c: SeanceCandidate): string[] => {
+    const st = standing(c);
+    const out: string[] = [];
+    out.push(`${c.count} message${c.count === 1 ? "" : "s"} found`);
+    if (c.orderRefs.length) out.push(`Receipt numbers: ${c.orderRefs.join(", ")}`);
+    if (c.dates.length) out.push(`Dates in the mail: ${c.dates.join(", ")}`);
+    if (c.mailboxes.length) out.push(`From: ${c.mailboxes.join(", ")}`);
+    if (st.kind === "owned") out.push(`Added as a separate plan: the House already holds one (matched by ${st.by})`);
+    if (st.kind === "possible") out.push(`May already be in the House: the mail has no price to tell the plans apart`);
+    if (st.kind === "other") out.push(`Another plan: the House holds ${st.held.map((h) => `${h.name} at ${formatMoney(h.amountMinor, h.currency)} ${h.cycle}`).join(", ")}`);
+    return out.map((x) => x.slice(0, 200)).slice(0, 8);
+  };
+
   const send = async () => {
     if (!chosen.length) return;
     setBusy(true);
@@ -229,7 +243,9 @@ export function SeancePanel() {
           currency: c.currency ?? currency,
           cycle: c.cycle,
           suggestedKind: "feeder" as const,
-          sourceRef: c.subject ? `Email: ${c.subject}` : `Séance${c.mailboxes[0] ? ` (${c.mailboxes[0]})` : ""}`,
+          // The subject is not kept: only the facts the review needs.
+          sourceRef: `Séance${c.mailboxes[0] ? ` (${c.mailboxes[0]})` : ""}`,
+          notes: notesFor(c),
         })),
       });
       if (r.ok) {

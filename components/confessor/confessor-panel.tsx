@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { MirrorGhost } from "./mirror-ghost";
+import { answerText, uniqueParts } from "@/lib/confessor/dedupe";
 import { followUps, type Pill } from "@/lib/confessor/follow-ups";
 import { stripWake } from "@/lib/voice/listen";
 import { useHouseContext } from "@/lib/repo/house-provider";
@@ -35,7 +36,7 @@ const isNavigate = (v: unknown): v is Navigation => !!v && typeof v === "object"
 function Parts({ message }: { message: ConfessorMessage }) {
   return (
     <>
-      {message.parts.map((part, i) => {
+      {uniqueParts(message.parts).map((part, i) => {
         if (part.type === "text") {
           return part.text ? (
             <p key={i} className="whitespace-pre-wrap">
@@ -155,11 +156,18 @@ export function ConfessorPanel({
     if (r.ok) toast.success(p.done);
   };
   // "Ask the Confessor" buttons elsewhere seed a question. Send it once the panel is free.
+  // Once per prompt: this effect can run again with the same prompt before the store clears it
+  // (React re-runs effects in development, and `chat` changes with every message), and that sent it twice.
+  const sentPrompt = React.useRef<string | null>(null);
   React.useEffect(() => {
-    if (prompt && !busy) {
-      void chat.sendMessage({ text: prompt.slice(0, 2000) });
-      onPromptHandled();
+    if (!prompt) {
+      sentPrompt.current = null;
+      return;
     }
+    if (busy || sentPrompt.current === prompt) return;
+    sentPrompt.current = prompt;
+    onPromptHandled();
+    void chat.sendMessage({ text: prompt.slice(0, 2000) });
   }, [prompt, busy, chat, onPromptHandled]);
 
   React.useEffect(() => {
@@ -171,7 +179,7 @@ export function ConfessorPanel({
   React.useEffect(() => {
     if (voiceOn && lastStatus.current !== "ready" && chat.status === "ready") {
       const last = [...chat.messages].reverse().find((m) => m.role === "assistant");
-      const text = last?.parts.filter((p) => p.type === "text").map((p) => (p as { text: string }).text).join(" ");
+      const text = last ? answerText(last.parts) : "";
       if (text) speak(text);
     }
     lastStatus.current = chat.status;
