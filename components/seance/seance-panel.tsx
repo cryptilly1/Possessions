@@ -264,8 +264,13 @@ export function SeancePanel() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {view && (
+                <Button variant="ghost" onClick={() => void forget()} disabled={busy} title="Forget the saved results so you can scan again from scratch">
+                  Clear saved results
+                </Button>
+              )}
               {isJudgeMode ? (
-                <Button onClick={scanDemo}>Open the demo mailbox</Button>
+                <Button onClick={scanDemo}>{view ? "Open the demo mailbox again" : "Open the demo mailbox"}</Button>
               ) : (
                 <>
                   {full ? (
@@ -278,7 +283,7 @@ export function SeancePanel() {
                     </a>
                   )}
                   <Button onClick={() => void scanGmail()} disabled={busy || !hasMailbox} variant={hasMailbox ? "default" : "outline"}>
-                    {busy ? "Reading…" : accounts.length > 1 ? `Scan ${accounts.length} mailboxes` : "Scan my mailbox"}
+                    {busy ? "Reading…" : view ? "Scan again" : accounts.length > 1 ? `Scan ${accounts.length} mailboxes` : "Scan my mailbox"}
                   </Button>
                 </>
               )}
@@ -395,11 +400,6 @@ export function SeancePanel() {
                 })}
               </ul>
               <div className="flex flex-wrap items-center justify-end gap-3">
-                {view.source === "gmail" && (
-                  <Button variant="ghost" size="sm" onClick={() => void forget()} disabled={busy}>
-                    Clear saved results
-                  </Button>
-                )}
                 <Link href="/haunts" className="text-xs text-muted-foreground underline underline-offset-2">
                   Open haunts
                 </Link>
