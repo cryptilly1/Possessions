@@ -14,6 +14,7 @@ Messages are tagged `receipt`, `renewal`, `trial`, `price_change`, or `cancelled
 - `start`: builds the consent URL with scope `gmail.readonly`, `access_type=online`, and a random `state` stored in an httpOnly cookie.
 - `callback`: refuses a missing or mismatched `state` before any network call, exchanges the code, refuses a token without the expected scope, and puts the token in an httpOnly cookie capped under an hour. The token never appears in a URL or a response body.
 - `scan`: searches for bill-shaped mail, fetches `format=metadata` only, classifies, returns candidates. Message ids from the response are validated before they are used in a URL. The test asserts every outbound request goes to Google.
+- Errors: a 401 from Google means the token expired, so the cookie is cleared and the user is asked to connect again. A 403 means Google refused the request (for example the Gmail API is not enabled, or the scope was not granted). The cookie is kept and the response gives a plain reason. The token is never included in any error.
 - `disconnect`: revokes at Google and clears the cookie.
 
 Routes read cookies from the plain `Request`, so they are testable without Next's request context, and they do not exist in demo mode.

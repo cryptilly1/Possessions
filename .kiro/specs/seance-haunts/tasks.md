@@ -12,6 +12,8 @@
 - [x] 10. `/extension` page and a sample checkout to try it on
 - [x] 11. Real extension loaded in Chromium and driven end to end
 - [ ] 12. Verify the Gmail flow with a real Google account (needs the owner to consent)
+  - Setup: Gmail API enabled in the Cloud project, redirect URI registered, the mailbox listed as a test user. The first attempt showed a 403 as "connection expired", which task 16 fixes.
 - [ ] 13. Extension reports visits to watched services, then set `webVisitsObserved` (see dungeon-intel 9c)
 - [ ] 14. Automatic mailbox scans for Pro (needs a safe way to hold a refresh token)
 - [ ] 15. Firefox and Safari builds
+- [x] 16. Scan errors report Google's real reason: 401 is "expired", 403 is "refused" with the reason shown

@@ -8,6 +8,7 @@ import {
   GMAIL_SCOPE,
   GmailAuthError,
   GmailRateError,
+  GmailRefusedError,
   googleConfig,
 } from "@/lib/seance/gmail";
 
@@ -109,6 +110,18 @@ describe("fetchMailbox reads the minimum", () => {
   it("maps failures to clear errors", async () => {
     await expect(fetchMailbox("tok", { fetchImpl: fakeGmail([], { listStatus: 401 }).fetchImpl })).rejects.toBeInstanceOf(GmailAuthError);
     await expect(fetchMailbox("tok", { fetchImpl: fakeGmail([msg("aaaaaa1", "a <a@a.com>", "s", "s")], { getStatus: 403 }).fetchImpl })).rejects.toBeInstanceOf(GmailRateError);
+  });
+
+  it("reports a 403 as refused with the reason, not as an expired token", async () => {
+    const f = vi.fn(async (u: RequestInfo | URL) =>
+      String(u).includes("/messages?")
+        ? json({ messages: [{ id: "aaaaaa1" }] })
+        : json({ error: { status: "PERMISSION_DENIED", errors: [{ reason: "accessNotConfigured" }] } }, 403),
+    ) as unknown as typeof fetch;
+    const err = await fetchMailbox("tok", { fetchImpl: f }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(GmailRefusedError);
+    expect(err).not.toBeInstanceOf(GmailAuthError);
+    expect((err as Error).message).toMatch(/Gmail API is not enabled/);
   });
 });
 
@@ -225,6 +238,16 @@ describe("the routes", () => {
     expect(res.status).toBe(401);
     expect((await res.json()).error).toBe("expired");
     expect(setCookies(res).find((c) => c.startsWith("seance_token="))).toContain("Max-Age=0");
+  });
+
+  it("scan: a refused request keeps the connection and says why", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({ error: { status: "PERMISSION_DENIED", errors: [{ reason: "accessNotConfigured" }] } }, 403)));
+    const { res } = await post("scan", { method: "POST", cookie: "seance_token=tok" });
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.error).toBe("refused");
+    expect(body.message).toMatch(/Gmail API is not enabled/);
+    expect(setCookies(res).some((c) => c.startsWith("seance_token=") && c.includes("Max-Age=0"))).toBe(false);
   });
 
   it("scan: is rate limited", async () => {

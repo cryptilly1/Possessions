@@ -15,6 +15,8 @@ export const GMAIL_QUERY =
   'newer_than:1y (subject:(receipt OR invoice OR renew OR renewal OR renews OR subscription OR "payment received" OR "payment confirmation" OR trial OR billing OR "price change" OR cancelled OR canceled) OR from:(billing OR receipts OR invoice OR payments))';
 
 export class GmailAuthError extends Error {}
+/** Google refused the request with a 403. The token may still be valid, so the connection is kept. */
+export class GmailRefusedError extends Error {}
 export class GmailRateError extends Error {}
 export class GmailError extends Error {}
 
@@ -87,6 +89,13 @@ interface GmailMessageMeta {
 
 const header = (m: GmailMessageMeta, name: string) => m.payload?.headers?.find((h) => h.name.toLowerCase() === name.toLowerCase())?.value ?? "";
 
+/** A plain reason for a 403, so the user knows what to fix. Never includes the token. */
+function refusalMessage(reason: string): string {
+  if (/accessNotConfigured|SERVICE_DISABLED/i.test(reason)) return "The Gmail API is not enabled for this Google Cloud project.";
+  if (/insufficient|scope/i.test(reason)) return "This connection does not have Gmail read access. Connect again and allow read-only access.";
+  return `Google refused the Gmail request${reason ? ` (${reason})` : ""}.`;
+}
+
 async function gmailGet<T>(url: string, token: string, fetchImpl: Fetch): Promise<T> {
   const res = await fetchImpl(url, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) });
   if (res.status === 401) throw new GmailAuthError("Your Gmail connection expired.");
@@ -94,7 +103,7 @@ async function gmailGet<T>(url: string, token: string, fetchImpl: Fetch): Promis
     const body = (await res.json().catch(() => ({}))) as { error?: { errors?: { reason?: string }[]; status?: string } };
     const reason = body.error?.errors?.[0]?.reason ?? body.error?.status ?? "";
     if (/rateLimit|quota/i.test(reason)) throw new GmailRateError("Gmail asked us to slow down.");
-    throw new GmailAuthError("Gmail access was refused. Reconnect and allow read-only access.");
+    throw new GmailRefusedError(refusalMessage(reason));
   }
   if (res.status === 429) throw new GmailRateError("Gmail asked us to slow down.");
   if (!res.ok) throw new GmailError(`Gmail returned ${res.status}.`);

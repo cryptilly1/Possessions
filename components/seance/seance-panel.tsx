@@ -70,7 +70,7 @@ export function SeancePanel() {
         if (body.error === "expired" && connected) await apply({ type: "house.update", patch: { crossing: { ...snapshot.house.crossing, seanceConnected: false } } });
         return;
       }
-      if (!res.ok || !body.candidates) return setMessage({ tone: "error", text: body.error ?? "Could not read the mailbox right now." });
+      if (!res.ok || !body.candidates) return setMessage({ tone: "error", text: body.error === "refused" ? (body.message ?? "Google refused the request.") : (body.error ?? "Could not read the mailbox right now.") });
       show(body.candidates, "gmail", body.scanned ?? 0);
       // A real connection exists now, so the Crossing step may honestly be ticked.
       if (!connected) await apply({ type: "house.update", patch: { crossing: { ...snapshot.house.crossing, seanceConnected: true } } });

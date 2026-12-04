@@ -3,7 +3,7 @@ import { resolveMode } from "@/lib/mode";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
 import { readCookie } from "@/lib/server/cookies";
 import { classifyMailbox } from "@/lib/seance/classify";
-import { fetchMailbox, GmailAuthError, GmailRateError } from "@/lib/seance/gmail";
+import { fetchMailbox, GmailAuthError, GmailRateError, GmailRefusedError } from "@/lib/seance/gmail";
 
 export const runtime = "nodejs";
 export const maxDuration = 45;
@@ -28,6 +28,8 @@ export async function POST(req: Request) {
       res.cookies.set("seance_token", "", { path: "/api/seance", maxAge: 0 });
       return res;
     }
+    // Google refused the request but the token is not known to be bad, so the connection stays.
+    if (e instanceof GmailRefusedError) return NextResponse.json({ error: "refused", message: e.message }, { status: 403 });
     if (e instanceof GmailRateError) return NextResponse.json({ error: "Gmail asked us to slow down. Try again in a minute." }, { status: 429 });
     return NextResponse.json({ error: "Could not read the mailbox right now." }, { status: 502 });
   }
