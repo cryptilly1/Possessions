@@ -95,3 +95,18 @@ describe("the extension's copy of the Grimoire", () => {
     expect(copy.updated).toBe(atlas.updated);
   });
 });
+
+describe("trial length wording on a checkout page", () => {
+  it("reads 'Your first 30 days are free' as a 30-day trial", () => {
+    expect(g.trialDays("Start Max Your first 30 days are free. Complete checkout.")).toBe(30);
+  });
+  it("reads 'Start my free month' as a month's trial", () => {
+    expect(g.trialDays("Start my free month. You'll finish checkout on Stripe.")).toBe(30);
+  });
+  it("keeps the older wording working", () => {
+    expect(g.trialDays("Try 14 days free")).toBe(14);
+    expect(g.trialDays("7-day free trial")).toBe(7);
+    expect(g.trialDays("Start your free trial")).toBe(-1);
+    expect(g.trialDays("Pay $10 a month")).toBe(0);
+  });
+});

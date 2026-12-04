@@ -148,3 +148,33 @@ describe("detectPage: Stripe and other checkout price formats", () => {
     expect(stripe("Country Afghanistan Albania ".repeat(300), { prices: "Pro $20.00 per month" })).toMatchObject({ amountMinor: 2000, cycle: "monthly" });
   });
 });
+
+describe("detectPage: plan pickers with allowances", () => {
+  // The "Start Max" checkout: the Max price is what you pay; the allowance is a limit you use.
+  const maxCheckout = {
+    url: "https://checkout.example.com/subscribe/max",
+    headings: "Start Max | Max plan | Included allowance",
+    buttons: "Start my free month",
+    prices: "Max plan $10 per seat / month | Included allowance $50 per seat / month",
+    excerpt:
+      "Start Max Your first 30 days are free. Max plan $10 per seat / month Included allowance $50 per seat / month Due today $0 After 30 days $10 / month. Every seat gets the same included allowance. Billed monthly.",
+  };
+
+  it("reads the $10 plan price, not the $50 allowance, when you press Haunt this page", () => {
+    expect(detectPage(page({ ...maxCheckout }), { manual: true })).toMatchObject({ amountMinor: 1000, currency: "USD", cycle: "monthly" });
+  });
+
+  it("reads the same price on automatic detection too", () => {
+    expect(detectPage(page({ ...maxCheckout }))).toMatchObject({ amountMinor: 1000, cycle: "monthly" });
+  });
+
+  it("an allowance listed before the real price does not colour the price after it", () => {
+    const r = detectPage(page({ url: "https://checkout.example.com/subscribe", buttons: "Subscribe now", excerpt: "Included allowance $50 per seat / month   Max plan $10 per seat / month" }), { manual: true });
+    expect(r).toMatchObject({ amountMinor: 1000 });
+  });
+
+  it("still does not guess when two real plan prices are shown and neither is an allowance", () => {
+    const r = detectPage(page({ url: "https://x.example.com/subscribe", buttons: "Subscribe now", excerpt: "Basic $5/month  Pro $12/month  Team $30/month" }));
+    expect(r!.amountMinor).toBeUndefined();
+  });
+});

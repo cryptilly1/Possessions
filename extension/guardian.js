@@ -55,10 +55,13 @@
   /** "7-day free trial", "free for 14 days", "1 month free" → days. */
   function trialDays(text) {
     var t = String(text || "");
-    var m = /(\d{1,3})[- ]day(?:s)?(?: free)? trial/i.exec(t) || /free for (\d{1,3}) days/i.exec(t) || /(\d{1,3}) days? free/i.exec(t);
+    var m = /(\d{1,3})[- ]day(?:s)?(?: free)? trial/i.exec(t) || /free for (\d{1,3}) days/i.exec(t) || /(\d{1,3}) days?(?: are| is)? free/i.exec(t);
     if (m) return Math.min(365, parseInt(m[1], 10));
     m = /(\d{1,2})[- ](week|month)s?(?: free)?(?: trial| free)/i.exec(t);
     if (m) return Math.min(365, parseInt(m[1], 10) * (/week/i.test(m[2]) ? 7 : 30));
+    // "Start my free month", "your free week": the length is the period itself.
+    m = /\b(?:a|your|my|the) free (month|week)\b/i.exec(t);
+    if (m) return /week/i.test(m[1]) ? 7 : 30;
     return /\bfree trial\b/i.test(t) ? -1 : 0; // -1: a trial, length not shown
   }
 

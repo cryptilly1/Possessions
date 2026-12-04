@@ -58,27 +58,41 @@
     if (base === "monthly" && n === 12) return "yearly";
     return undefined;
   }
+  /**
+   * A figure that is a limit you use, not the price you pay: "Included allowance $50 per seat / month".
+   * Judged by the words since the previous figure, so it cannot colour the price beside it.
+   */
+  var NOT_THE_PRICE = /\b(allowance|usage|overage|quota|included credits?)\b/i;
+
   /** Every recurring price in the text, at most twelve. */
   function readPrices(text) {
-    var out = [];
+    var found = [];
     var m;
     PRICE_BEFORE.lastIndex = 0;
-    while ((m = PRICE_BEFORE.exec(text)) !== null && out.length < 12) {
+    while ((m = PRICE_BEFORE.exec(text)) !== null) {
       var c1 = cycleOf(m[3], m[4] || "", m[5]);
       var a1 = amountMinor(m[2]);
-      if (c1 && a1) out.push({ minor: a1, currency: currencyOf(m[1]), cycle: c1 });
+      if (c1 && a1) found.push({ at: m.index, end: m.index + m[0].length, minor: a1, currency: currencyOf(m[1]), cycle: c1 });
     }
     PRICE_AFTER.lastIndex = 0;
-    while ((m = PRICE_AFTER.exec(text)) !== null && out.length < 12) {
+    while ((m = PRICE_AFTER.exec(text)) !== null) {
       var c2 = cycleOf(m[3], m[4] || "", m[5]);
       var a2 = amountMinor(m[1]);
-      if (c2 && a2) out.push({ minor: a2, currency: currencyOf(m[2]), cycle: c2 });
+      if (c2 && a2) found.push({ at: m.index, end: m.index + m[0].length, minor: a2, currency: currencyOf(m[2]), cycle: c2 });
     }
     PRICE_WORD_FIRST.lastIndex = 0;
-    while ((m = PRICE_WORD_FIRST.exec(text)) !== null && out.length < 12) {
+    while ((m = PRICE_WORD_FIRST.exec(text)) !== null) {
       var a3 = amountMinor(m[3]);
-      if (a3) out.push({ minor: a3, currency: currencyOf(m[2]), cycle: WORD_CYCLE[m[1].toLowerCase()] });
+      if (a3) found.push({ at: m.index, end: m.index + m[0].length, minor: a3, currency: currencyOf(m[2]), cycle: WORD_CYCLE[m[1].toLowerCase()] });
     }
+    found.sort(function (a, b) { return a.at - b.at; });
+    var out = [];
+    var prevEnd = 0;
+    found.forEach(function (p) {
+      var words = text.slice(prevEnd, p.at).slice(-48);
+      prevEnd = Math.max(prevEnd, p.end);
+      if (!NOT_THE_PRICE.test(words) && out.length < 12) out.push({ minor: p.minor, currency: p.currency, cycle: p.cycle });
+    });
     return out;
   }
 
